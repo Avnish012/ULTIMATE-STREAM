@@ -1,3 +1,12 @@
+## [0.8.1] - 2026-12-11
+
+### Configuration de l'administration
+- Correction de l'identifiant administrateur indiqué dans la documentation Render : `Avnish`.
+- Précision que `ADMIN_PASSWORD_HASH` doit contenir un hash scrypt au format `salt:hash` (32 caractères hexadécimaux, deux-points, puis 128 caractères hexadécimaux), et jamais le mot de passe en clair.
+- Ajout d'une procédure PowerShell utilisant une saisie sécurisée pour générer un nouveau hash localement.
+- Rappel du délai de cinq minutes après le déclenchement de la protection contre les tentatives de connexion répétées.
+- Aucun mot de passe, hash, jeton Plex ou autre secret n'est ajouté au dépôt. Les variables Render doivent être mises à jour manuellement par l'administrateur ; aucun secret Render n'a été modifié par ce commit.
+
 ## [0.8.0] - 2026-12-11
 
 ### Lecture Plex intégrée
