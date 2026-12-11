@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## [0.4.0] - 2026-12-11
+
+### Modifié
+- Refonte de l'interface Flutter avec une identité visuelle inspirée de Netflix : fond noir, accent rouge, typographie renforcée et grande zone de présentation.
+- Remplacement de l'accueil initial par une page d'accueil éditoriale avec cartes horizontales pour accéder aux sections Films, Séries et Ma liste.
+- Harmonisation de la navigation : barre inférieure sur les petits écrans et navigation supérieure sur les grands écrans et téléviseurs.
+- Refonte des pages Films, Séries et Ma liste avec des états d'attente explicites au lieu du simple message « Bientôt disponible ».
+- Ajout d'une fenêtre de recherche et d'un accès au profil avec indication claire des fonctions qui restent à développer.
+- Conservation de la connexion Plex exclusivement dans le site d'administration ; aucun identifiant ni jeton Plex ajouté à Flutter.
+
+### Tests et limites
+- Mise à jour des tests widget pour vérifier l'accueil, l'absence de bouton de connexion Plex dans Flutter et l'ouverture des sections Films / Séries.
+- Les tests Flutter et les compilations Android / Windows doivent encore être confirmés par GitHub Actions.
+- Le catalogue réel, les profils fonctionnels, la liste persistante, le lecteur vidéo et les tests de télécommande sur Android TV / Google TV restent à développer.
+
 ## [0.3.0] - 2026-12-11
 
 ### Ajouté
