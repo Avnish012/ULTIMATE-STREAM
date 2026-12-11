@@ -750,18 +750,27 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
         }
         final items = snapshot.data ?? [];
         if (items.isEmpty) {
-          return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.movie_outlined, size: 52, color: _muted),
-            const SizedBox(height: 14),
-            Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            const Text('Cette bibliothèque Plex ne contient pas encore de contenu.', style: TextStyle(color: _muted)),
-            const SizedBox(height: 16),
-            FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
-          ]));
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.movie_outlined, size: 52, color: _muted),
+                const SizedBox(height: 14),
+                Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                const Text('Cette bibliothèque Plex ne contient pas encore de contenu.', style: TextStyle(color: _muted)),
+                const SizedBox(height: 16),
+                FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
+              ],
+            ),
+          );
         }
         return RefreshIndicator(
-          onRefresh: () async => _refresh(),
+          onRefresh: () async {
+            final next = _loadCatalog();
+            setState(() => _catalogFuture = next);
+            await next;
+          },
           color: _red,
           child: GridView.builder(
             padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
@@ -778,8 +787,12 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
               final year = item['year']?.toString() ?? '';
               final thumb = (item['thumb'] ?? '').toString();
               final tmdbPosterUrl = (item['posterUrl'] ?? '').toString();
-              final plexImageUrl = thumb.isEmpty ? null : Uri.parse(
-                '${_apiBaseUrl.replaceFirst(RegExp(r'/+
+              final plexImageUrl = thumb.isEmpty
+                  ? null
+                  : Uri.parse(
+                      '${_apiBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/api/app/image',
+                    ).replace(queryParameters: {'path': thumb}).toString();
+              final imageUrl = tmdbPosterUrl.isNotEmpty ? tmdbPosterUrl : plexImageUrl;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -792,7 +805,7 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
                             ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
                             : Image.network(
                                 imageUrl,
-                                headers: imageUrl == tmdbPosterUrl ? null : {'Authorization': 'Bearer $_apiKey'},
+                                headers: tmdbPosterUrl.isNotEmpty ? null : {'Authorization': 'Bearer $_apiKey'},
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38)),
                               ),
