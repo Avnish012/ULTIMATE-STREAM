@@ -1,3 +1,17 @@
+## [0.5.9] - 2026-12-11
+
+### Optimisé
+- Ajout d'un cache disque durable des affiches Plex dans `PLEX_DATA_DIR/artwork-cache`, sur le même stockage persistant Render que les données Plex.
+- Les affiches Plex déjà mises en cache sont servies sans nouvel appel au serveur Plex, même après redémarrage ou redéploiement Render si le disque persistant est conservé.
+- Ajout d'en-têtes HTTP de cache longue durée (un an) pour les chemins d'affiches versionnés Plex.
+- Remplacement de `Image.network` par `CachedNetworkImage` dans Flutter : les affiches TMDB et Plex sont mises en cache localement sur Android et Windows et réutilisées lors des ouvertures suivantes.
+- Les images Plex continuent d'être chargées via le relais authentifié ; aucun jeton Plex ni clé TMDB n'est ajouté au client.
+
+### Configuration et limites
+- Le cache serveur utilise `PLEX_DATA_DIR`. Pour survivre aux redéploiements Render, ce chemin doit être situé sur le disque persistant déjà configuré (par exemple `/var/data`).
+- Le cache Flutter est géré par le cache disque du paquet et peut être évincé par le système lorsque l'espace manque.
+- Les affiches TMDB sont conservées côté application ; le cache disque serveur concerne les images relayées depuis Plex.
+
 ## [0.5.8] - 2026-12-11
 
 ### Corrigé
