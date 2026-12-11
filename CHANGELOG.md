@@ -8,6 +8,9 @@
 - Ajout de `GET /api/app/stream` côté Render : le serveur récupère le fichier Plex et relaie le flux avec prise en charge des en-têtes HTTP Range pour le seek et la reprise.
 - Le jeton Plex reste exclusivement sur Render ; l'application n'envoie que sa clé d'accès à l'API Ultimate Stream.
 
+### Correctif de validation
+- Une première exécution CI a détecté une insertion Dart incomplète dans le nouveau lecteur ; le widget a été reconstruit et le workflow relancé sur le commit correctif.
+
 ### Limites connues
 - Cette version utilise la lecture directe du fichier Plex. Le transcodage adaptatif Plex n'est pas encore implémenté ; certains fichiers ou codecs peuvent donc ne pas être lisibles selon l'appareil.
 - Les pistes audio et sous-titres proposés dépendent des pistes détectées par le lecteur dans le flux du média.
