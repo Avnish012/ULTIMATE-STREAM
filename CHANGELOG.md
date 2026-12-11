@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## [0.5.0] - 2026-12-11
+
+### Ajouté
+- Ajout d'une API côté serveur pour lire les films et séries des bibliothèques Plex du serveur « TV », avec titre, année, résumé et informations de bibliothèque.
+- Ajout d'un relais d'affiches Plex : les requêtes d'images passent par Render afin que le jeton Plex ne soit jamais envoyé à Flutter.
+- Protection des routes de catalogue et d'images par `PLEX_APP_API_KEY`, distincte du jeton Plex.
+- Remplacement des écrans provisoires Films et Séries dans Flutter par une grille d'affiches, titres et années, avec chargement, actualisation et messages d'erreur.
+- Ajout des instructions de configuration Render et de compilation Flutter via `--dart-define`.
+
+### Limites
+- La clé d'application intégrée au binaire peut être extraite ; elle ne constitue pas une authentification individuelle.
+- Les pages détaillées, saisons/épisodes, lecture vidéo et profils restent à développer.
+- Le service Render doit pouvoir joindre le serveur Plex ; une adresse LAN privée du PC n'est généralement pas accessible depuis Render.
+- Les tests et builds doivent être confirmés par GitHub Actions après ce commit.
+
 ## [0.4.1] - 2026-12-11
 
 ### Corrigé
