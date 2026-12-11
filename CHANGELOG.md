@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## [0.2.2] - 2026-12-11
+
+### Ajouté
+- Ajout de l'identifiant administrateur configurable via `ADMIN_USERNAME`, avec `Avnish0125` comme identifiant prérempli dans la page de connexion.
+- Vérification de l'identifiant et du mot de passe côté serveur ; les deux sont nécessaires pour ouvrir la session.
+- Mise à jour de la documentation Render pour déclarer `ADMIN_USERNAME`.
+
+
 Toutes les évolutions importantes du projet sont consignées ici, y compris les suppressions et retours arrière.
 
 ## [0.2.1] - 2026-12-11
