@@ -7,7 +7,7 @@ void main() {
     await tester.pumpWidget(const UltimateStreamApp());
 
     expect(find.text('ULTIMATE STREAM'), findsNWidgets(2));
-    expect(find.text('Votre cinéma.\nVos règles.'), findsOneWidget);
+    expect(find.text('Tout votre divertissement.\nAu même endroit.'), findsOneWidget);
     expect(find.text('Explorer Ultimate Stream'), findsOneWidget);
     expect(find.text('Votre serveur Plex'), findsOneWidget);
     expect(find.byTooltip('Rechercher'), findsOneWidget);
