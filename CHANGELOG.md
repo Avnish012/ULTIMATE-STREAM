@@ -1,3 +1,13 @@
+## [0.5.8] - 2026-12-11
+
+### Corrigé
+- Remplacement de l'import déprécié `package:flutter/material.dart` par `package:material_ui/material_ui.dart`.
+- Import ciblé de `Column` depuis `package:flutter/widgets.dart` afin de conserver le constructeur Flutter standard à paramètre nommé `children`, sans réintroduire l'API Material dépréciée.
+- Conservation des autres composants Material fournis par `material_ui`.
+
+### Vérification
+- Le rapport précédent ne signalait plus d'erreur de syntaxe ; cette modification traite le dernier avertissement devenu bloquant dans le pipeline.
+
 ## [0.5.7] - 2026-12-11
 
 ### Corrigé
