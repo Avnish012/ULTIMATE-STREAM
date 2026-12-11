@@ -656,7 +656,7 @@ class BrandMark extends StatelessWidget {
     );
   }
 }
-\n
+
 class PlexCatalogPage extends StatefulWidget {
   const PlexCatalogPage({
     super.key,
