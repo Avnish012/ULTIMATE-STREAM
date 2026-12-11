@@ -93,7 +93,83 @@ async function getPlexLibraries(token) {
   }
   throw new Error(lastError?.message || "Impossible de joindre le serveur Plex.");
 }
-function requireAdmin(req, res) {
+
+async function getPlexConnection(token) {
+  const servers = await getPlexServers(token);
+  const selected = servers.find(item => item.name.toLowerCase() === "tv") || servers[0];
+  if (!selected) throw new Error("Aucun serveur Plex Media Server n'est disponible.");
+  const connections = [...selected.connections].filter(item => /^https?:\\/\\//i.test(item.uri))
+    .sort((a, b) => Number(b.local) - Number(a.local) || Number(a.relay) - Number(b.relay));
+  if (!connections.length) throw new Error("Aucune adresse de connexion disponible pour " + selected.name + ".");
+  return { server: selected.name, connections };
+}
+async function getPlexCatalog(token, requestedType) {
+  const { server, connections } = await getPlexConnection(token);
+  let lastError;
+  for (const connection of connections) {
+    try {
+      const base = connection.uri.replace(/\\/+$/, "");
+      const headers = { Accept: "application/json", "X-Plex-Token": token, "X-Plex-Product": plexProduct, "X-Plex-Client-Identifier": plexClientIdentifier };
+      const sectionsResponse = await fetch(base + "/library/sections", { headers, signal: AbortSignal.timeout(12000) });
+      if (!sectionsResponse.ok) throw new Error("Plex a répondu HTTP " + sectionsResponse.status + ".");
+      const sectionsPayload = await sectionsResponse.json();
+      const rawSections = sectionsPayload?.MediaContainer?.Directory;
+      const sections = Array.isArray(rawSections) ? rawSections : rawSections ? [rawSections] : [];
+      const wanted = requestedType === "movie" ? "movie" : "show";
+      const items = [];
+      for (const section of sections.filter(item => item.type === wanted)) {
+        const endpoint = base + "/library/sections/" + encodeURIComponent(String(section.key)) + "/all?sort=addedAt:desc&X-Plex-Container-Start=0&X-Plex-Container-Size=100";
+        const response = await fetch(endpoint, { headers, signal: AbortSignal.timeout(20000) });
+        if (!response.ok) throw new Error("Impossible de lire la bibliothèque " + section.title + " (HTTP " + response.status + ").");
+        const payload = await response.json();
+        const raw = payload?.MediaContainer?.Metadata;
+        const records = Array.isArray(raw) ? raw : raw ? [raw] : [];
+        for (const item of records) {
+          items.push({
+            ratingKey: String(item.ratingKey || ""),
+            title: String(item.title || "Sans titre"),
+            year: Number.isFinite(Number(item.year)) ? Number(item.year) : null,
+            summary: String(item.summary || ""),
+            type: wanted,
+            thumb: typeof item.thumb === "string" ? item.thumb : "",
+            library: String(section.title || ""),
+            grandparentTitle: String(item.grandparentTitle || ""),
+            parentIndex: Number(item.parentIndex || 0),
+            index: Number(item.index || 0)
+          });
+        }
+      }
+      return { server, type: wanted, count: items.length, items };
+    } catch (error) { lastError = error; }
+  }
+  throw new Error(lastError?.message || "Impossible de joindre le serveur Plex.");
+}
+async function getPlexArtwork(token, imagePath) {
+  if (!/^\\/library\\/metadata\\/\\d+\\/(thumb|art)\\/\\d+$/.test(imagePath)) throw new Error("Chemin d'image Plex refusé.");
+  const { connections } = await getPlexConnection(token);
+  let lastError;
+  for (const connection of connections) {
+    try {
+      const endpoint = connection.uri.replace(/\\/+$/, "") + imagePath;
+      const response = await fetch(endpoint, {
+        headers: { "X-Plex-Token": token, "X-Plex-Product": plexProduct, "X-Plex-Client-Identifier": plexClientIdentifier },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) throw new Error("Image Plex indisponible (HTTP " + response.status + ").");
+      return { body: Buffer.from(await response.arrayBuffer()), contentType: response.headers.get("content-type") || "image/jpeg" };
+    } catch (error) { lastError = error; }
+  }
+  throw new Error(lastError?.message || "Impossible de charger l'affiche Plex.");
+}
+function requireAppKey(req, res) {
+  const configured = process.env.PLEX_APP_API_KEY || "";
+  const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  if (configured.length < 32) { sendJson(res, 503, { error: "L'API de l'application n'est pas encore configurée sur le serveur." }); return false; }
+  const a = Buffer.from(configured), b = Buffer.from(supplied);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) { sendJson(res, 401, { error: "Clé d'accès de l'application invalide." }); return false; }
+  return true;
+}
+\nfunction requireAdmin(req, res) {
   if (isAuthenticated(req)) return true;
   sendJson(res, 401, { error: "Connexion administrateur requise." });
   return false;
@@ -167,6 +243,27 @@ async function serveStatic(pathname, res) {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://" + (req.headers.host || "localhost"));
   if (req.method === "GET" && url.pathname === "/api/health") return sendJson(res, 200, { status: "ok", service: "ultimate-stream-admin" });
+
+  if (url.pathname.startsWith("/api/app/") && !requireAppKey(req, res)) return;
+  if (req.method === "GET" && url.pathname === "/api/app/catalog") {
+    try {
+      const type = url.searchParams.get("type");
+      if (type !== "movie" && type !== "show") return sendJson(res, 400, { error: "Le type doit être movie ou show." });
+      const token = await readPlexToken();
+      if (!token) return sendJson(res, 409, { error: "Le compte Plex n'est pas connecté dans l'administration." });
+      return sendJson(res, 200, await getPlexCatalog(token, type));
+    } catch (error) { return sendJson(res, 502, { error: error.message || "Impossible de charger le catalogue Plex." }); }
+  }
+  if (req.method === "GET" && url.pathname === "/api/app/image") {
+    try {
+      const imagePath = url.searchParams.get("path") || "";
+      const token = await readPlexToken();
+      if (!token) return sendJson(res, 409, { error: "Le compte Plex n'est pas connecté." });
+      const artwork = await getPlexArtwork(token, imagePath);
+      res.writeHead(200, { "Content-Type": artwork.contentType, "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" });
+      return res.end(artwork.body);
+    } catch (error) { return sendJson(res, 502, { error: error.message || "Impossible de charger l'affiche." }); }
+  }
   if (req.method === "GET" && url.pathname === "/api/session") return sendJson(res, 200, { authenticated: isAuthenticated(req) });
   if (req.method === "POST" && url.pathname === "/api/login") {
     if (!sameOrigin(req)) return sendJson(res, 403, { error: "Origine refusée." });
