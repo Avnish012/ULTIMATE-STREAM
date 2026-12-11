@@ -14,7 +14,7 @@ $script:Random = [Security.Cryptography.RandomNumberGenerator]::Create()
 
 $form = New-Object Windows.Forms.Form
 $form.Text = "Ultimate Stream | Password Generator"
-$form.Size = New-Object Drawing.Size(760,690)
+$form.Size = New-Object Drawing.Size(760,720)
 $form.MinimumSize = New-Object Drawing.Size(760,690)
 $form.MaximumSize = New-Object Drawing.Size(760,690)
 $form.StartPosition = "CenterScreen"
