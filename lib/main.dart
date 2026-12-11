@@ -146,48 +146,16 @@ class _HomeShellState extends State<HomeShell> {
         final page = _buildPage(constraints.maxWidth);
 
         return Scaffold(
-          body: Row(
+          body: Column(
             children: [
-              if (isWide)
-                NavigationRail(
-                  selectedIndex: selectedIndex,
-                  onDestinationSelected: _select,
-                  labelType: NavigationRailLabelType.all,
-                  backgroundColor: const Color(0xFF101010),
-                  indicatorColor: _red.withValues(alpha: 0.18),
-                  leading: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 26),
-                    child: BrandMark(compact: true),
-                  ),
-                  destinations: destinations
-                      .map(
-                        (item) => NavigationRailDestination(
-                          icon: item.icon,
-                          selectedIcon: item.selectedIcon,
-                          label: Text(item.label),
-                        ),
-                      )
-                      .toList(),
-                ),
-              if (isWide)
-                const VerticalDivider(
-                  width: 1,
-                  color: Color(0xFF292929),
-                ),
-              Expanded(
-                child: Column(
-                  children: [
-                    _TopBar(
-                      showNavigation: isWide,
-                      selectedIndex: selectedIndex,
-                      onSelect: _select,
-                      onSearch: _openSearch,
-                      onProfile: _showProfile,
-                    ),
-                    Expanded(child: page),
-                  ],
-                ),
+              _TopBar(
+                showNavigation: isWide,
+                selectedIndex: selectedIndex,
+                onSelect: _select,
+                onSearch: _openSearch,
+                onProfile: _showProfile,
               ),
+              Expanded(child: page),
             ],
           ),
           bottomNavigationBar: isWide
