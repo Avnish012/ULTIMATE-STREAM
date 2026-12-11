@@ -1,3 +1,13 @@
+## [0.6.2] - 2026-12-11
+
+### Corrigé
+- Suppression des dernières concaténations de chaînes signalées dans les en-têtes d'autorisation des images Plex.
+- Conservation de la vérification de nullité avant l'affichage de l'image de la bannière.
+- La rangée d'affiches a été restructurée dans la version 0.6.1 pour supprimer les erreurs de parenthèses et d'arguments positionnels.
+
+### Vérification
+- Une nouvelle exécution GitHub Actions est déclenchée pour vérifier l'analyse Dart, les tests et les compilations Android / Windows.
+
 ## [0.6.1] - 2026-12-11
 
 ### Corrigé
