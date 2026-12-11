@@ -34,7 +34,10 @@ void main() {
 
     expect(find.text('Rechercher'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Saisissez un titre pour rechercher dans Plex.'), findsOneWidget);
+    expect(
+      find.text('Aucun catalogue disponible. Vérifiez la connexion Plex.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('ouvre la section Nouveautés', (tester) async {
@@ -43,7 +46,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.new_releases_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('Nouveautés'), findsOneWidget);
+    expect(find.text('Nouveautés'), findsNWidgets(2));
     expect(find.text('Les nouveautés de vos bibliothèques Plex apparaîtront ici après la connexion du catalogue.'), findsOneWidget);
   });
 }
