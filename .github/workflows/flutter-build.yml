@@ -40,7 +40,7 @@ jobs:
           if-no-files-found: error
 
   windows:
-    name: Windows desktop build
+    name: Windows desktop release
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -58,11 +58,11 @@ jobs:
         run: flutter analyze
       - name: Run widget tests
         run: flutter test
-      - name: Build Windows application
-        run: flutter build windows --debug
-      - name: Upload Windows build
+      - name: Build Windows application (release)
+        run: flutter build windows --release
+      - name: Upload Windows release
         uses: actions/upload-artifact@v7
         with:
-          name: ultimate-stream-windows-debug
-          path: build/windows/x64/runner/Debug/
+          name: ultimate-stream-windows-release
+          path: build/windows/x64/runner/Release/
           if-no-files-found: error
