@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Check Node.js admin server syntax
+        run: node --check admin-web/server.mjs
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
