@@ -323,7 +323,7 @@ class _HomePageState extends State<HomePage> {
     showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: const Color(0xFF141414),
       builder: (context) => SafeArea(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (image != null) SizedBox(height: 230, width: double.infinity, child: CachedNetworkImage(imageUrl: image,
-          httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer ' + _apiKey},
+          httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer $_apiKey'},
           fit: BoxFit.cover, errorWidget: (_, __, ___) => Container(color: _surface))),
         Padding(padding: const EdgeInsets.fromLTRB(22, 20, 22, 28), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text((item['title'] ?? 'Sans titre').toString(), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
@@ -386,7 +386,7 @@ class _StreamingHero extends StatelessWidget {
   final Map<String, dynamic> item; final String? imageUrl; final VoidCallback onDetails; final VoidCallback onExplore;
   @override Widget build(BuildContext context) => Container(height: 390, width: double.infinity, margin: const EdgeInsets.fromLTRB(12, 4, 12, 0), clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: _surface), child: Stack(fit: StackFit.expand, children: [
-      if (imageUrl != null) CachedNetworkImage(imageUrl: imageUrl!, httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer ' + _apiKey}, fit: BoxFit.cover, alignment: Alignment.topCenter, errorWidget: (_, __, ___) => Container(color: _surface)),
+      if (imageUrl != null) CachedNetworkImage(imageUrl: imageUrl!, httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer $_apiKey'}, fit: BoxFit.cover, alignment: Alignment.topCenter, errorWidget: (_, __, ___) => Container(color: _surface)),
       const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x22000000), Color(0xFF080808)], stops: [0.15, 1]))),
       Positioned(left: 22, right: 22, bottom: 22, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('À LA UNE', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 11)), const SizedBox(height: 8),
