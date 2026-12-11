@@ -2,6 +2,23 @@
 
 Toutes les évolutions importantes du projet sont consignées ici, y compris les suppressions et retours arrière.
 
+## [0.2.0] - 2026-12-11
+
+### Ajouté
+- Création du premier socle du site web d'administration indépendant dans `admin-web/`, destiné à être déployé séparément sur Render.
+- Ajout d'une page de connexion administrateur, d'un tableau de bord initial et d'une route de santé Render.
+- Ajout de la vérification du mot de passe avec scrypt, d'un cookie de session signé HttpOnly / SameSite=Strict et d'une limitation temporaire des tentatives de connexion.
+- Ajout de la documentation de configuration Render et de génération du hash du mot de passe.
+
+### Modifié
+- Suppression de la carte et du bouton de connexion Plex de l'application Flutter : la gestion Plex sera effectuée depuis le site web d'administration.
+- Mise à jour du texte d'accueil Flutter pour indiquer que la configuration du serveur se fera depuis le site d'administration.
+
+### Notes
+- Plex OAuth, le stockage chiffré et persistant du jeton côté serveur, et l'API authentifiée consommée par Flutter ne sont pas encore implémentés.
+- Le site n'est pas encore déployé sur Render ; aucun compte Plex ni jeton Plex n'a été demandé ou enregistré.
+- Les tests et la compilation de cette nouvelle version restent à effectuer.
+
 ## [0.1.4] - 2026-12-11
 
 ### Corrigé
