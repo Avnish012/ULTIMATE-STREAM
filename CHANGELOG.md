@@ -1,3 +1,11 @@
+## [0.9.2] - 2026-12-11
+
+### Correctif de compilation et du catalogue Plex
+- Reconstruction du chargement du catalogue dans les pages Films, Séries et Nouveautés après une instruction Dart incomplète.
+- Réutilisation du lecteur JSON authentifié de l’application pour charger les catalogues Plex.
+- Conservation du chargement séparé des films et des séries pour la section Nouveautés.
+- Correction destinée à permettre à l’analyse Dart, aux tests widget et aux builds Android/Windows de s’exécuter de nouveau.
+
 ## [0.9.1] - 2026-12-11
 
 ### Navigation et nouveautés
