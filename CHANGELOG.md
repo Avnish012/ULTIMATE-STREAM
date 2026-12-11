@@ -1,3 +1,12 @@
+## [0.6.3] - 2026-12-11
+
+### Tests
+- Mise à jour du test widget de l’accueil : le texte attendu correspond désormais à la bannière actuelle « Tout votre divertissement. Au même endroit. » au lieu d’un ancien slogan supprimé lors de la refonte.
+- Aucun changement du comportement ou du design de l’application ; le test des sections Films et Séries est conservé.
+
+### Vérification
+- GitHub Actions relance l’analyse Dart, les tests widget et les compilations Android / Windows. Résultats à confirmer après exécution.
+
 ## [0.6.2] - 2026-12-11
 
 ### Corrigé
