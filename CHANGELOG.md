@@ -1,3 +1,9 @@
+## [0.5.2] - 2026-12-11
+
+### Corrigé
+- Suppression des caractères littéraux `\\n` placés avant `function requireAdmin` dans `admin-web/server.mjs` (ligne 172), responsables du `SyntaxError` au démarrage sur Render.
+- Aucun changement au fonctionnement de l'authentification administrateur ou de l'API Plex.
+
 ## [0.5.1] - 2026-12-11
 
 ### Corrigé
