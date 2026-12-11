@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart' hide Column;
+import 'package:flutter/widgets.dart' show Column;
 
 const _apiBaseUrl = String.fromEnvironment('ULTIMATE_STREAM_API_URL');
 const _apiKey = String.fromEnvironment('ULTIMATE_STREAM_API_KEY');
