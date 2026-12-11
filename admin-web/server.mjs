@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const port = Number(process.env.PORT || 3000);
 const secret = process.env.SESSION_SECRET || "";
 const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
+const adminUsername = process.env.ADMIN_USERNAME || "";
 const production = process.env.NODE_ENV === "production";
 const cookieName = "us_admin_session";
 const ttl = 8 * 60 * 60;
@@ -17,6 +18,7 @@ const attempts = new Map();
 
 if (secret.length < 32) throw new Error("SESSION_SECRET doit contenir au moins 32 caractères.");
 if (!/^[a-f0-9]{32}:[a-f0-9]{128}$/i.test(passwordHash)) throw new Error("ADMIN_PASSWORD_HASH absent ou invalide.");
+if (!adminUsername || adminUsername.length > 64) throw new Error("ADMIN_USERNAME absent ou invalide.");
 
 function sign(value) {
   return createHmac("sha256", secret).update(value).digest("base64url");
@@ -95,8 +97,9 @@ const server = createServer(async (req, res) => {
     if (state.until > Date.now()) return sendJson(res, 429, { error: "Trop de tentatives. Réessayez plus tard." });
     try {
       const input = await body(req);
+      const username = typeof input.username === "string" ? input.username : "";
       const password = typeof input.password === "string" ? input.password : "";
-      if (!password || password.length > 1024 || !(await verifyPassword(password))) {
+      if (username !== adminUsername || !password || password.length > 1024 || !(await verifyPassword(password))) {
         state.count += 1;
         if (state.count >= 5) state.until = Date.now() + 5 * 60 * 1000;
         attempts.set(key, state);
