@@ -30,7 +30,9 @@ L'application adopte une identité visuelle inspirée des plateformes de streami
 - Sur les grands écrans et la télévision : navigation supérieure et mise en page élargie.
 - Les sections Accueil, Films, Séries et Ma liste sont présentes.
 - La recherche ouvre une fenêtre de saisie.
-- Les contenus réels ne sont pas simulés : les pages Films et Séries indiquent clairement que le catalogue doit encore être relié.
+- Les catalogues Films et Séries affichent les contenus Plex réels ; les fiches présentent les résumés, acteurs, saisons et épisodes disponibles dans les métadonnées Plex.
+- Les films et épisodes peuvent être lancés dans le lecteur vidéo intégré sur Android et Windows ; les pistes audio et sous-titres détectés par le lecteur peuvent être sélectionnés.
+- Le lecteur actuel utilise la lecture directe Plex via le relais sécurisé Render et les requêtes HTTP Range. Le transcodage adaptatif Plex reste à développer pour les médias non compatibles.
 
 ## Site d'administration
 
@@ -47,7 +49,7 @@ La connexion Plex et la découverte des bibliothèques se font depuis le tableau
 
 ## État et prochaines étapes
 
-L'interface Flutter adaptative est en place. Restent à développer : l'API sécurisée entre l'application et le site d'administration, le chargement réel du catalogue Plex, les détails des films et épisodes, les profils, la liste personnelle persistante et le lecteur vidéo multiplateforme.
+L'interface Flutter adaptative, le catalogue Plex enrichi et le lecteur direct multiplateforme sont en place. Restent à développer : le transcodage adaptatif Plex, les profils, la liste personnelle persistante et la synchronisation de la progression de lecture. La prise en charge réelle de la télécommande et les tests sur appareil doivent être validés sur Android TV / Google TV.
 
 La prise en charge réelle de la télécommande et les tests sur Android TV / Google TV doivent être validés sur appareil.
 
