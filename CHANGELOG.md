@@ -1,3 +1,15 @@
+## [0.6.0] - 2026-12-11
+
+### Refonte de l’accueil
+- Remplacement de l’accueil statique par une expérience de découverte inspirée des plateformes de streaming : bannière à la une, rangées horizontales d’affiches et navigation Explorer.
+- Chargement des films et séries depuis les routes de catalogue Plex déjà existantes.
+- Ajout de fiches d’information avec affiche, titre, année, bibliothèque et résumé, accessibles depuis les affiches.
+- Conservation du cache local des images et du relais Plex authentifié ; aucun jeton Plex ni secret TMDB n’est ajouté à l’application.
+
+### Limites connues
+- Cette livraison refond l’accueil et la découverte, mais ne prétend pas ajouter le lecteur vidéo, les saisons/épisodes détaillés, les profils persistants ou une liste synchronisée. Ces fonctions nécessitent des API et du stockage supplémentaires.
+- L’interface reprend des conventions générales de streaming sans copier les marques ou éléments propriétaires de Netflix.
+
 ## [0.5.9] - 2026-12-11
 
 ### Optimisé
