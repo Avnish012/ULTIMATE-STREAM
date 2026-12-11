@@ -2,6 +2,12 @@
 
 Toutes les évolutions importantes du projet sont consignées ici, y compris les suppressions et retours arrière.
 
+## [0.2.1] - 2026-12-11
+
+### Corrigé
+- Mise à jour du test widget de l'accueil : il vérifie désormais le message indiquant que le serveur sera configuré depuis le site d'administration.
+- Ajout d'une vérification confirmant que le bouton de connexion Plex reste absent de l'application Flutter.
+
 ## [0.2.0] - 2026-12-11
 
 ### Ajouté
