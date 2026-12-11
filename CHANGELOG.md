@@ -1,3 +1,11 @@
+## [0.8.2] - 2026-12-11
+
+### Outil Windows indépendant
+- Ajout d'un générateur graphique autonome de hash administrateur dans `tools/windows/`, destiné à Windows 11 et séparé de l'application Flutter et du site d'administration.
+- Ajout d'un lanceur Windows pour ouvrir l'interface sans devoir saisir de commandes PowerShell.
+- Le hash est calculé localement avec Node.js `crypto.scrypt`, au format attendu par `ADMIN_PASSWORD_HASH`. Aucun mot de passe ou hash généré n'est enregistré dans GitHub.
+- Aucun changement au fichier README ni à l'application Windows/Flutter existante.
+
 ## [0.8.1] - 2026-12-11
 
 ### Configuration de l'administration
