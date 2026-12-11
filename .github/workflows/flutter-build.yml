@@ -31,7 +31,10 @@ jobs:
       - name: Run widget tests
         run: flutter test
       - name: Build debug APK
-        run: flutter build apk --debug
+        env:
+          ULTIMATE_STREAM_API_URL: ${{ secrets.ULTIMATE_STREAM_API_URL }}
+          ULTIMATE_STREAM_API_KEY: ${{ secrets.ULTIMATE_STREAM_API_KEY }}
+        run: flutter build apk --debug --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
@@ -59,7 +62,10 @@ jobs:
       - name: Run widget tests
         run: flutter test
       - name: Build Windows application (release)
-        run: flutter build windows --release
+        env:
+          ULTIMATE_STREAM_API_URL: ${{ secrets.ULTIMATE_STREAM_API_URL }}
+          ULTIMATE_STREAM_API_KEY: ${{ secrets.ULTIMATE_STREAM_API_KEY }}
+        run: flutter build windows --release --dart-define=ULTIMATE_STREAM_API_URL="$env:ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$env:ULTIMATE_STREAM_API_KEY"
       - name: Upload Windows release
         uses: actions/upload-artifact@v7
         with:
