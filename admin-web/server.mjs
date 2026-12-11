@@ -515,7 +515,7 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/api/app/stream") {
     try {
       const ratingKey = url.searchParams.get("ratingKey") || "";
-      if (!/^\\d{1,20}$/.test(ratingKey)) return sendJson(res, 400, { error: "Identifiant Plex invalide." });
+      if (!/^\d{1,20}$/.test(ratingKey)) return sendJson(res, 400, { error: "Identifiant Plex invalide." });
       const token = await readPlexToken();
       if (!token) return sendJson(res, 409, { error: "Le compte Plex n'est pas connecté." });
       return await proxyPlexStream(token, ratingKey, req.headers.range || "", res);
