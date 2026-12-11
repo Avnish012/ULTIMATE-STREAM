@@ -1,3 +1,13 @@
+## [0.6.1] - 2026-12-11
+
+### Corrigé
+- Correction du type nullable transmis à l'affiche de la bannière lorsque l'image est disponible.
+- Réécriture structurée de la rangée horizontale d'affiches pour corriger les parenthèses et les arguments du constructeur.
+- Remplacement des concaténations de chaînes signalées par l'analyseur Dart par l'interpolation.
+
+### Vérification
+- Le correctif est envoyé à GitHub Actions ; le résultat de l'analyse et des compilations doit encore être confirmé.
+
 ## [0.6.0] - 2026-12-11
 
 ### Refonte de l’accueil
