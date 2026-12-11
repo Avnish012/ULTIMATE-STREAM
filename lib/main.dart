@@ -91,6 +91,11 @@ class _HomeShellState extends State<HomeShell> {
       label: 'Séries',
     ),
     NavigationDestination(
+      icon: Icon(Icons.new_releases_outlined),
+      selectedIcon: Icon(Icons.new_releases_rounded),
+      label: 'Nouveautés',
+    ),
+    NavigationDestination(
       icon: Icon(Icons.bookmark_border_rounded),
       selectedIcon: Icon(Icons.bookmark_rounded),
       label: 'Ma liste',
@@ -185,6 +190,13 @@ class _HomeShellState extends State<HomeShell> {
               'Les séries et leurs épisodes apparaîtront ici après la connexion du catalogue.',
         );
       case 3:
+        return const PlexCatalogPage(
+          title: 'Nouveautés',
+          type: 'all',
+          emptyMessage:
+              'Les nouveautés de vos bibliothèques Plex apparaîtront ici après la connexion du catalogue.',
+        );
+      case 4:
         return const LibraryPage(
           title: 'Ma liste',
           subtitle: 'Gardez vos favoris à portée de main.',
@@ -197,7 +209,7 @@ class _HomeShellState extends State<HomeShell> {
           width: width,
           onExploreFilms: () => _select(1),
           onExploreSeries: () => _select(2),
-          onOpenList: () => _select(3),
+          onOpenList: () => _select(4),
         );
     }
   }
@@ -218,7 +230,7 @@ class _TopBar extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onProfile;
 
-  static const labels = ['Accueil', 'Films', 'Séries', 'Ma liste'];
+  static const labels = ['Accueil', 'Films', 'Séries', 'Nouveautés', 'Ma liste'];
 
   @override
   Widget build(BuildContext context) {
@@ -1189,22 +1201,397 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
     if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) {
       throw const _CatalogConfigurationException();
     }
-    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+
+
+  void _refresh() {
+    setState(() => _catalogFuture = _loadCatalog());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _catalogFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          final configurationMissing = snapshot.error is _CatalogConfigurationException;
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(configurationMissing ? Icons.dns_outlined : Icons.cloud_off_outlined, size: 54, color: _red),
+                    const SizedBox(height: 18),
+                    Text(widget.title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    Text(
+                      configurationMissing ? widget.emptyMessage : snapshot.error.toString().replaceFirst('Exception: ', ''),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70, height: 1.5),
+                    ),
+                    if (!configurationMissing) ...[
+                      const SizedBox(height: 18),
+                      FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator(color: _red));
+        }
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.movie_outlined, size: 52, color: _muted),
+                const SizedBox(height: 14),
+                Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                const Text('Cette bibliothèque Plex ne contient pas encore de contenu.', style: TextStyle(color: _muted)),
+                const SizedBox(height: 16),
+                FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
+              ],
+            ),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async {
+            final next = _loadCatalog();
+            setState(() => _catalogFuture = next);
+            await next;
+          },
+          color: _red,
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 190,
+              mainAxisExtent: 285,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 18,
+            ),
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final title = (item['title'] ?? 'Sans titre').toString();
+              final year = item['year']?.toString() ?? '';
+              final thumb = (item['thumb'] ?? '').toString();
+              final tmdbPosterUrl = (item['posterUrl'] ?? '').toString();
+              final plexImageUrl = thumb.isEmpty
+                  ? null
+                  : Uri.parse(
+                      '${_apiBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/api/app/image',
+                    ).replace(queryParameters: {'path': thumb}).toString();
+              final imageUrl = tmdbPosterUrl.isNotEmpty ? tmdbPosterUrl : plexImageUrl;
+              return InkWell(
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: const Color(0xFF141414),
+                  builder: (_) => _PlexDetailsSheet(item: item),
+                ),
+                child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: imageUrl == null
+                            ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
+                            : CachedNetworkImage(
+                                imageUrl: imageUrl,
+                                httpHeaders: tmdbPosterUrl.isNotEmpty
+                                    ? null
+                                    : {'Authorization': 'Bearer $_apiKey'},
+                                fit: BoxFit.cover,
+                                fadeInDuration: Duration.zero,
+                                placeholder: (_, __) => Container(color: _surface),
+                                errorWidget: (_, __, ___) => Container(
+                                  color: _surface,
+                                  child: const Icon(
+                                    Icons.broken_image_outlined,
+                                    color: _muted,
+                                    size: 38,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
+                  if (widget.type == 'movie')
+                    SizedBox(
+                      height: 34,
+                      child: TextButton.icon(
+                        onPressed: () => _openPlexPlayer(context, item),
+                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                        label: const Text('Lecture'),
+                      ),
+                    ),
+                ],
+              ));
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CatalogConfigurationException implements Exception {
+  const _CatalogConfigurationException();
+}
+
+
+
+class _SearchDialog extends StatefulWidget {
+  const _SearchDialog({required this.onOpenDetails});
+
+  final ValueChanged<Map<String, dynamic>> onOpenDetails;
+
+  @override
+  State<_SearchDialog> createState() => _SearchDialogState();
+}
+
+class _SearchDialogState extends State<_SearchDialog> {
+  final TextEditingController _controller = TextEditingController();
+  late final Future<List<Map<String, dynamic>>> _catalogue = _loadCatalogue();
+
+  Future<List<Map<String, dynamic>>> _loadType(String type) async {
+    if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) return [];
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
-      final uri = Uri.parse('$base/api/app/catalog?type=${widget.type}');
-      final request = await client.getUrl(uri);
+      final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+      final request = await client.getUrl(
+        Uri.parse('$base/api/app/catalog?type=$type'),
+      );
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final response = await request.close().timeout(const Duration(seconds: 35));
-      final body = await response.transform(utf8.decoder).join();
-      final decoded = jsonDecode(body);
-      if (response.statusCode != 200) {
-        throw Exception(decoded is Map ? decoded['error'] ?? 'Erreur du catalogue Plex.' : 'Erreur du catalogue Plex.');
+      final response = await request.close().timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) return [];
+      final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+      final raw = decoded is Map ? decoded['items'] : null;
+      if (raw is! List) return [];
+      return raw.whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } catch (_) {
+      return [];
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _loadCatalogue() async {
+    final results = await Future.wait([_loadType('movie'), _loadType('show')]);
+    return [...results[0], ...results[1]];
+  }
+
+  String? _image(Map<String, dynamic> item) {
+    final poster = (item['posterUrl'] ?? '').toString();
+    if (poster.isNotEmpty) return poster;
+    final thumb = (item['thumb'] ?? '').toString();
+    if (thumb.isEmpty || _apiBaseUrl.isEmpty) return null;
+    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    return Uri.parse('$base/api/app/image')
+        .replace(queryParameters: {'path': thumb}).toString();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    return Dialog(
+      backgroundColor: const Color(0xFF151515),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: wide ? 48 : 12,
+        vertical: 24,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 760,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.82,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text('Rechercher',
+                      style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+                  ),
+                  IconButton(
+                    tooltip: 'Fermer',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Films, séries, titres…',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _controller.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Effacer',
+                          onPressed: () {
+                            _controller.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.close),
+                        ),
+                  filled: true,
+                  fillColor: const Color(0xFF252525),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(9),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Expanded(
+                child: FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _catalogue,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(color: _red),
+                      );
+                    }
+                    if (snapshot.hasError || snapshot.data == null ||
+                        snapshot.data!.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          'Aucun catalogue disponible. Vérifiez la connexion Plex.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: _muted),
+                        ),
+                      );
+                    }
+                    final query = _controller.text.trim().toLowerCase();
+                    final results = snapshot.data!.where((item) {
+                      if (query.isEmpty) return false;
+                      final title = (item['title'] ?? '').toString().toLowerCase();
+                      final summary = (item['summary'] ?? '').toString().toLowerCase();
+                      return title.contains(query) || summary.contains(query);
+                    }).take(60).toList();
+                    if (query.isEmpty) {
+                      return const Center(
+                        child: Text('Saisissez un titre pour rechercher dans Plex.',
+                          style: TextStyle(color: _muted)),
+                      );
+                    }
+                    if (results.isEmpty) {
+                      return const Center(
+                        child: Text('Aucun résultat trouvé.',
+                          style: TextStyle(color: _muted)),
+                      );
+                    }
+                    return ListView.separated(
+                      itemCount: results.length,
+                      separatorBuilder: (_, __) => const Divider(
+                        height: 1, color: Color(0xFF303030)),
+                      itemBuilder: (context, index) {
+                        final item = results[index];
+                        final image = _image(item);
+                        final poster = (item['posterUrl'] ?? '').toString();
+                        return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(vertical: 5),
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(5),
+                            child: SizedBox(
+                              width: 48,
+                              height: 68,
+                              child: image == null
+                                  ? const ColoredBox(
+                                      color: _surface,
+                                      child: Icon(Icons.movie_outlined, color: _muted))
+                                  : CachedNetworkImage(
+                                      imageUrl: image,
+                                      fit: BoxFit.cover,
+                                      httpHeaders: poster.isEmpty
+                                          ? {'Authorization': 'Bearer $_apiKey'}
+                                          : null,
+                                      errorWidget: (_, __, ___) =>
+                                          const ColoredBox(color: _surface),
+                                    ),
+                            ),
+                          ),
+                          title: Text((item['title'] ?? 'Sans titre').toString(),
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(
+                            [
+                              if ((item['year'] ?? '').toString().isNotEmpty)
+                                (item['year']).toString(),
+                              (item['type'] ?? '').toString() == 'show'
+                                  ? 'Série' : 'Film',
+                            ].join(' • '),
+                            style: const TextStyle(color: _muted)),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => widget.onOpenDetails(item),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+), '');
+    final requestedTypes = widget.type == 'all'
+        ? const ['movie', 'show']
+        : [widget.type];
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final combined = <Map<String, dynamic>>[];
+      for (final type in requestedTypes) {
+        final uri = Uri.parse('$base/api/app/catalog?type=$type');
+        final request = await client.getUrl(uri);
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        final response = await request.close().timeout(const Duration(seconds: 35));
+        final body = await response.transform(utf8.decoder).join();
+        final decoded = jsonDecode(body);
+        if (response.statusCode != 200) {
+          throw Exception(decoded is Map ? decoded['error'] ?? 'Erreur du catalogue Plex.' : 'Erreur du catalogue Plex.');
+        }
+        final rawItems = decoded is Map ? decoded['items'] : null;
+        if (rawItems is List) {
+          combined.addAll(rawItems.whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item)));
+        }
       }
-      final rawItems = decoded is Map ? decoded['items'] : null;
-      if (rawItems is! List) return [];
-      return rawItems.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
+      return combined;
     } finally {
       client.close(force: true);
     }
