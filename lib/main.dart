@@ -328,7 +328,7 @@ class LibraryTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 28, color: const Color(0xFFB8A6FF)),
-          const Spacer(),
+          const SizedBox(height: 24),
           Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(
