@@ -18,7 +18,7 @@ Dans Render → Environment, ajouter :
 - `NODE_ENV` = `production`
 - `SESSION_SECRET` = chaîne aléatoire d'au moins 32 caractères, idéalement générée avec Node :
   `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`
-- `ADMIN_USERNAME` = `Avnish0125` (identifiant administrateur).
+- `ADMIN_USERNAME` = `Avnish` (identifiant administrateur ; utiliser exactement la même valeur dans le formulaire de connexion).
 - `ADMIN_PASSWORD_HASH` = hash généré par la commande ci-dessous.
 - `PLEX_DATA_DIR` = `/var/data` (chemin du disque persistant Render).
 - `PLEX_CLIENT_IDENTIFIER` = identifiant stable du client Ultimate Stream (facultatif ; une valeur par défaut est fournie).
@@ -30,7 +30,23 @@ Pour créer le hash, depuis `admin-web` :
 printf '%s' 'VOTRE_MOT_DE_PASSE_LONG_ET_UNIQUE' | npm run create-admin-hash
 ```
 
-Utiliser un mot de passe unique d'au moins 12 caractères. Copier uniquement la sortie du hash dans Render. Ne jamais enregistrer le mot de passe ou ces secrets dans GitHub ni les envoyer dans une conversation.
+Utiliser un mot de passe nouveau, unique et d'au moins 12 caractères. `ADMIN_PASSWORD_HASH` doit contenir uniquement la sortie au format `32 caractères hexadécimaux:128 caractères hexadécimaux` ; ne jamais y mettre le mot de passe en clair. Copier uniquement cette sortie dans Render → Environment, puis enregistrer et redéployer le service.
+
+Sous Windows PowerShell, générer le hash sans inscrire le mot de passe dans l'historique des commandes :
+
+```powershell
+$secure = Read-Host "Nouveau mot de passe (12 caractères minimum)" -AsSecureString
+$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+  $password = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+  $password | npm run create-admin-hash
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+  Remove-Variable password -ErrorAction SilentlyContinue
+}
+```
+
+Si la connexion a été bloquée après plusieurs essais, attendre cinq minutes avant de réessayer. Ne jamais enregistrer le mot de passe ou le hash dans GitHub ni les envoyer dans une conversation.
 
 ## Stockage persistant Plex sur Render
 
