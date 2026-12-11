@@ -6,7 +6,7 @@ void main() {
   testWidgets('affiche l’accueil Ultimate Stream au style cinéma', (tester) async {
     await tester.pumpWidget(const UltimateStreamApp());
 
-    expect(find.text('ULTIMATE STREAM'), findsOneWidget);
+    expect(find.text('ULTIMATE STREAM'), findsNWidgets(2));
     expect(find.text('Votre cinéma.\nVos règles.'), findsOneWidget);
     expect(find.text('Explorer Ultimate Stream'), findsOneWidget);
     expect(find.text('Votre serveur Plex'), findsOneWidget);
