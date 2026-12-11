@@ -1,4 +1,4 @@
-# Ultimate Stream - Secure Password Generator for Windows 11
+﻿# Ultimate Stream - Secure Password Generator for Windows 11
 # Generates passwords locally with the Windows cryptographic random number generator.
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -105,11 +105,11 @@ $length.Font = New-Object Drawing.Font("Segoe UI",11)
 $card.Controls.Add($length)
 Add-Label $card "Types de caractères à inclure" 220 52 430 22 9 $script:Muted $true | Out-Null
 $upper = New-Object Windows.Forms.CheckBox
-$upper.Text = "Lettres majuscules (A–Z)"; $upper.Location = New-Object Drawing.Point(220,78); $upper.Size = New-Object Drawing.Size(220,28); $upper.Checked = $true
+$upper.Text = "Lettres majuscules (A-Z)"; $upper.Location = New-Object Drawing.Point(220,78); $upper.Size = New-Object Drawing.Size(220,28); $upper.Checked = $true
 $lower = New-Object Windows.Forms.CheckBox
-$lower.Text = "Lettres minuscules (a–z)"; $lower.Location = New-Object Drawing.Point(220,111); $lower.Size = New-Object Drawing.Size(220,28); $lower.Checked = $true
+$lower.Text = "Lettres minuscules (a-z)"; $lower.Location = New-Object Drawing.Point(220,111); $lower.Size = New-Object Drawing.Size(220,28); $lower.Checked = $true
 $digits = New-Object Windows.Forms.CheckBox
-$digits.Text = "Chiffres (0–9)"; $digits.Location = New-Object Drawing.Point(450,78); $digits.Size = New-Object Drawing.Size(200,28); $digits.Checked = $true
+$digits.Text = "Chiffres (0-9)"; $digits.Location = New-Object Drawing.Point(450,78); $digits.Size = New-Object Drawing.Size(200,28); $digits.Checked = $true
 $symbols = New-Object Windows.Forms.CheckBox
 $symbols.Text = "Symboles (!@#...)"; $symbols.Location = New-Object Drawing.Point(450,111); $symbols.Size = New-Object Drawing.Size(200,28); $symbols.Checked = $true
 foreach ($c in @($upper,$lower,$digits,$symbols)) { $c.ForeColor = $script:White; $c.BackColor = $script:Surface; $c.Cursor = [Windows.Forms.Cursors]::Hand; $card.Controls.Add($c) }
