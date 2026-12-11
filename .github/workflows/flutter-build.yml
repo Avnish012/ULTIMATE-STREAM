@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -33,7 +33,7 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ultimate-stream-android-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
@@ -44,7 +44,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -61,7 +61,7 @@ jobs:
       - name: Build Windows application
         run: flutter build windows --debug
       - name: Upload Windows build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ultimate-stream-windows-debug
           path: build/windows/x64/runner/Debug/
