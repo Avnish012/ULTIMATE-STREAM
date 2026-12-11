@@ -2,6 +2,13 @@
 
 Toutes les évolutions importantes du projet sont consignées ici, y compris les suppressions et retours arrière.
 
+## [0.1.1] - 2026-12-11
+
+### Corrigé
+- Migration de l'interface vers le paquet officiel `material_ui` pour Flutter 3.47+ / 3.50+, avec dépendance déclarée.
+- Remplacement du test widget générique généré par Flutter par un test adapté à `UltimateStreamApp` et à son écran d'accueil.
+- Correction des erreurs d'import manquant et de référence à une classe `MyApp` inexistante dans le test généré.
+
 ## [0.1.0] - 2026-12-11
 
 ### Ajouté
