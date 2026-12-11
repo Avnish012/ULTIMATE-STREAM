@@ -98,7 +98,7 @@ async function getPlexConnection(token) {
   const servers = await getPlexServers(token);
   const selected = servers.find(item => item.name.toLowerCase() === "tv") || servers[0];
   if (!selected) throw new Error("Aucun serveur Plex Media Server n'est disponible.");
-  const connections = [...selected.connections].filter(item => /^https?:\\/\\//i.test(item.uri))
+  const connections = [...selected.connections].filter(item => /^https?:\/\//i.test(item.uri))
     .sort((a, b) => Number(b.local) - Number(a.local) || Number(a.relay) - Number(b.relay));
   if (!connections.length) throw new Error("Aucune adresse de connexion disponible pour " + selected.name + ".");
   return { server: selected.name, connections };
@@ -108,7 +108,7 @@ async function getPlexCatalog(token, requestedType) {
   let lastError;
   for (const connection of connections) {
     try {
-      const base = connection.uri.replace(/\\/+$/, "");
+      const base = connection.uri.replace(/\/+$/, "");
       const headers = { Accept: "application/json", "X-Plex-Token": token, "X-Plex-Product": plexProduct, "X-Plex-Client-Identifier": plexClientIdentifier };
       const sectionsResponse = await fetch(base + "/library/sections", { headers, signal: AbortSignal.timeout(12000) });
       if (!sectionsResponse.ok) throw new Error("Plex a répondu HTTP " + sectionsResponse.status + ".");
@@ -145,12 +145,12 @@ async function getPlexCatalog(token, requestedType) {
   throw new Error(lastError?.message || "Impossible de joindre le serveur Plex.");
 }
 async function getPlexArtwork(token, imagePath) {
-  if (!/^\\/library\\/metadata\\/\\d+\\/(thumb|art)\\/\\d+$/.test(imagePath)) throw new Error("Chemin d'image Plex refusé.");
+  if (!/^\/library\/metadata\/\d+\/(thumb|art)\/\d+$/.test(imagePath)) throw new Error("Chemin d'image Plex refusé.");
   const { connections } = await getPlexConnection(token);
   let lastError;
   for (const connection of connections) {
     try {
-      const endpoint = connection.uri.replace(/\\/+$/, "") + imagePath;
+      const endpoint = connection.uri.replace(/\/+$/, "") + imagePath;
       const response = await fetch(endpoint, {
         headers: { "X-Plex-Token": token, "X-Plex-Product": plexProduct, "X-Plex-Client-Identifier": plexClientIdentifier },
         signal: AbortSignal.timeout(12000)
@@ -163,7 +163,7 @@ async function getPlexArtwork(token, imagePath) {
 }
 function requireAppKey(req, res) {
   const configured = process.env.PLEX_APP_API_KEY || "";
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (configured.length < 32) { sendJson(res, 503, { error: "L'API de l'application n'est pas encore configurée sur le serveur." }); return false; }
   const a = Buffer.from(configured), b = Buffer.from(supplied);
   if (a.length !== b.length || !timingSafeEqual(a, b)) { sendJson(res, 401, { error: "Clé d'accès de l'application invalide." }); return false; }
