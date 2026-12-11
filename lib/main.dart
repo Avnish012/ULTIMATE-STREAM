@@ -1350,6 +1350,15 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
                   const SizedBox(height: 8),
                   Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                   if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
+                  if (widget.type == 'movie')
+                    SizedBox(
+                      height: 34,
+                      child: TextButton.icon(
+                        onPressed: () => _openPlexPlayer(context, item),
+                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                        label: const Text('Lecture'),
+                      ),
+                    ),
                 ],
               ));
             },
