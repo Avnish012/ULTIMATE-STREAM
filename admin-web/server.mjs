@@ -61,6 +61,38 @@ async function getPlexServers(token) {
     connections: (item.connections || []).map(connection => ({ uri: connection.uri, local: Boolean(connection.local), relay: Boolean(connection.relay), protocol: connection.protocol || "" }))
   }));
 }
+async function getPlexLibraries(token) {
+  const servers = await getPlexServers(token);
+  const selected = servers.find(item => item.name.toLowerCase() === "tv") || servers[0];
+  if (!selected) throw new Error("Aucun serveur Plex Media Server n'est disponible sur ce compte.");
+  const connections = [...selected.connections].filter(item => /^https?:\/\//i.test(item.uri))
+    .sort((a, b) => Number(b.local) - Number(a.local) || Number(a.relay) - Number(b.relay));
+  if (!connections.length) throw new Error("Aucune adresse de connexion disponible pour le serveur " + selected.name + ".");
+  let lastError;
+  for (const connection of connections) {
+    try {
+      const endpoint = connection.uri.replace(/\/+$/, "") + "/library/sections";
+      const response = await fetch(endpoint, {
+        headers: { Accept: "application/json", "X-Plex-Token": token, "X-Plex-Product": plexProduct, "X-Plex-Client-Identifier": plexClientIdentifier },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) throw new Error("Le serveur Plex a répondu HTTP " + response.status + ".");
+      const payload = await response.json();
+      const directory = payload?.MediaContainer?.Directory;
+      const entries = Array.isArray(directory) ? directory : directory ? [directory] : [];
+      return {
+        server: selected.name,
+        libraries: entries.map(item => ({
+          key: String(item.key || ""),
+          title: String(item.title || "Bibliothèque"),
+          type: String(item.type || "unknown"),
+          count: Number.isFinite(Number(item.size)) ? Number(item.size) : null
+        }))
+      };
+    } catch (error) { lastError = error; }
+  }
+  throw new Error(lastError?.message || "Impossible de joindre le serveur Plex.");
+}
 function requireAdmin(req, res) {
   if (isAuthenticated(req)) return true;
   sendJson(res, 401, { error: "Connexion administrateur requise." });
@@ -163,6 +195,14 @@ const server = createServer(async (req, res) => {
       const servers = await getPlexServers(token);
       return sendJson(res, 200, { connected: true, servers });
     } catch (error) { return sendJson(res, 502, { error: error.message || "Impossible de vérifier Plex." }); }
+  }
+  if (req.method === "GET" && url.pathname === "/api/plex/libraries") {
+    try {
+      const token = await readPlexToken();
+      if (!token) return sendJson(res, 409, { error: "Connectez d'abord votre compte Plex." });
+      const result = await getPlexLibraries(token);
+      return sendJson(res, 200, result);
+    } catch (error) { return sendJson(res, 502, { error: error.message || "Impossible de charger les bibliothèques Plex." }); }
   }
   if (req.method === "POST" && url.pathname === "/api/plex/connect") {
     if (!sameOrigin(req)) return sendJson(res, 403, { error: "Origine refusée." });
