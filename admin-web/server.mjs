@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { createServer } from "node:http";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
@@ -18,6 +18,8 @@ const attempts = new Map();
 const plexClientIdentifier = process.env.PLEX_CLIENT_IDENTIFIER || "f2f5e9b2-3f0d-4a3a-9f65-6b3b1c8a7d42";
 const plexDataDir = process.env.PLEX_DATA_DIR || join(root, "data");
 const plexTokenFile = join(plexDataDir, "plex-token.enc");
+const artworkCacheDir = join(plexDataDir, "artwork-cache");
+const artworkCacheMaxAgeSeconds = 60 * 60 * 24 * 365;
 const plexEncryptionKey = createHmac("sha256", secret).update("ultimate-stream-plex-token-v1").digest();
 const plexProduct = "Ultimate Stream Admin";
 
@@ -239,6 +241,32 @@ async function getPlexCatalog(token, requestedType) {
   }
   throw new Error(lastError?.message || "Impossible de joindre le serveur Plex.");
 }
+function artworkCacheFile(imagePath) {
+  const digest = createHash("sha256").update(imagePath).digest("hex");
+  return join(artworkCacheDir, digest + ".json");
+}
+async function readCachedArtwork(imagePath) {
+  try {
+    const payload = JSON.parse(await readFile(artworkCacheFile(imagePath), "utf8"));
+    if (payload.version !== 1 || typeof payload.contentType !== "string" || typeof payload.body !== "string") return null;
+    return { body: Buffer.from(payload.body, "base64"), contentType: payload.contentType };
+  } catch (error) {
+    if (error.code !== "ENOENT" && !(error instanceof SyntaxError)) console.warn("Lecture du cache d'affiche impossible:", error.message);
+    return null;
+  }
+}
+async function writeCachedArtwork(imagePath, artwork) {
+  await mkdir(artworkCacheDir, { recursive: true });
+  const file = artworkCacheFile(imagePath);
+  const temp = file + "." + randomBytes(6).toString("hex") + ".tmp";
+  const payload = JSON.stringify({ version: 1, contentType: artwork.contentType, body: artwork.body.toString("base64") });
+  try {
+    await writeFile(temp, payload, { mode: 0o600 });
+    await rename(temp, file);
+  } finally {
+    try { await unlink(temp); } catch {}
+  }
+}
 async function getPlexArtwork(token, imagePath) {
   if (!/^\/library\/metadata\/\d+\/(thumb|art)\/\d+$/.test(imagePath)) throw new Error("Chemin d'image Plex refusé.");
   const { connections } = await getPlexConnection(token);
@@ -251,7 +279,9 @@ async function getPlexArtwork(token, imagePath) {
         signal: AbortSignal.timeout(12000)
       });
       if (!response.ok) throw new Error("Image Plex indisponible (HTTP " + response.status + ").");
-      return { body: Buffer.from(await response.arrayBuffer()), contentType: response.headers.get("content-type") || "image/jpeg" };
+      const artwork = { body: Buffer.from(await response.arrayBuffer()), contentType: response.headers.get("content-type") || "image/jpeg" };
+      await writeCachedArtwork(imagePath, artwork);
+      return artwork;
     } catch (error) { lastError = error; }
   }
   throw new Error(lastError?.message || "Impossible de charger l'affiche Plex.");
@@ -355,7 +385,7 @@ const server = createServer(async (req, res) => {
       const token = await readPlexToken();
       if (!token) return sendJson(res, 409, { error: "Le compte Plex n'est pas connecté." });
       const artwork = await getPlexArtwork(token, imagePath);
-      res.writeHead(200, { "Content-Type": artwork.contentType, "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" });
+      res.writeHead(200, { "Content-Type": artwork.contentType, "Cache-Control": "public, max-age=" + artworkCacheMaxAgeSeconds + ", immutable", "X-Content-Type-Options": "nosniff" });
       return res.end(artwork.body);
     } catch (error) { return sendJson(res, 502, { error: error.message || "Impossible de charger l'affiche." }); }
   }
