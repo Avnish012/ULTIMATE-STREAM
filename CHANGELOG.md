@@ -1,3 +1,11 @@
+## [0.8.3] - 2026-12-11
+
+### Générateur Windows professionnel
+- Refonte de l'interface du générateur dans `tools/windows/Ultimate-Stream-Hash-Generator.ps1` : présentation sombre et bleue, identité Ultimate Stream et mise en page adaptée à Windows 11.
+- Ajout de l'affichage/masquage du mot de passe, d'un indicateur de longueur, d'une génération avec état d'avancement, de la copie du hash et de l'effacement des champs.
+- Conservation de la génération locale scrypt compatible avec `ADMIN_PASSWORD_HASH`. Le mot de passe n'est pas enregistré dans le dépôt.
+- Aucun changement au README, à l'application Flutter ou au site d'administration.
+
 ## [0.8.2] - 2026-12-11
 
 ### Outil Windows indépendant
