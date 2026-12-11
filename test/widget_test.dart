@@ -25,7 +25,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Les séries et leurs épisodes apparaîtront ici après la connexion du catalogue.'), findsOneWidget);
   });
-}
 
   testWidgets('ouvre une recherche dans le catalogue Plex', (tester) async {
     await tester.pumpWidget(const UltimateStreamApp());
@@ -37,3 +36,4 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Saisissez un titre pour rechercher dans Plex.'), findsOneWidget);
   });
+}
