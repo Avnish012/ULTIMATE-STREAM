@@ -1,3 +1,8 @@
+## [0.9.4] - 2026-12-11
+
+- Mise à jour des tests de recherche Plex pour vérifier l'état réel affiché lorsque le catalogue n'est pas configuré dans l'environnement de test.
+- Correction du test de navigation Nouveautés : le libellé est présent dans l'en-tête de page et dans la navigation.
+
 ## [0.9.3] - 2026-12-11
 
 ### Correction de la structure Dart
