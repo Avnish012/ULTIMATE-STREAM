@@ -1,3 +1,14 @@
+## [0.5.4] - 2026-12-11
+
+### Optimisé
+- Mise en cache en mémoire des adresses du serveur Plex pendant 5 minutes : les demandes d'affiches réutilisent la découverte du serveur au lieu d'interroger Plex.tv à chaque image.
+- Mutualisation des découvertes Plex simultanées afin que plusieurs affiches chargées ensemble ne déclenchent qu'un seul appel de découverte.
+- Invalidation du cache lors de l'enregistrement d'un nouveau jeton Plex et lors de la déconnexion.
+- Le jeton Plex n'est pas conservé dans la clé du cache ; seule une empreinte HMAC est utilisée.
+
+### Portée
+- Cette optimisation concerne la découverte du serveur Plex côté Render. Elle ne remplace pas encore le cache durable des fichiers d'affiches.
+
 ## [0.5.3] - 2026-12-11
 
 ### Corrigé
