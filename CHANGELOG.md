@@ -1,3 +1,18 @@
+## [0.8.0] - 2026-12-11
+
+### Lecture Plex intégrée
+- Ajout de `media_kit` et de ses bibliothèques vidéo natives pour Android et Windows.
+- Ajout d'un bouton Lecture sur les cartes de films et dans les fiches ; les épisodes disposent d'une commande de lecture individuelle dans leur saison.
+- Ajout du lecteur intégré avec lecture/pause, progression, retour de 10 secondes et avance de 30 secondes.
+- Ajout de la sélection des pistes audio et des sous-titres détectés dans le média.
+- Ajout de `GET /api/app/stream` côté Render : le serveur récupère le fichier Plex et relaie le flux avec prise en charge des en-têtes HTTP Range pour le seek et la reprise.
+- Le jeton Plex reste exclusivement sur Render ; l'application n'envoie que sa clé d'accès à l'API Ultimate Stream.
+
+### Limites connues
+- Cette version utilise la lecture directe du fichier Plex. Le transcodage adaptatif Plex n'est pas encore implémenté ; certains fichiers ou codecs peuvent donc ne pas être lisibles selon l'appareil.
+- Les pistes audio et sous-titres proposés dépendent des pistes détectées par le lecteur dans le flux du média.
+- La validation sur appareils Android, Windows et Android TV, ainsi que les résultats de l'analyse et des compilations GitHub Actions, restent à confirmer.
+
 ## [0.7.1] - 2026-12-11
 
 ### Corrigé
