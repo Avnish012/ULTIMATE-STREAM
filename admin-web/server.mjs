@@ -139,7 +139,7 @@ const tmdbLookupCache = new Map();
 const tmdbLookupPending = new Map();
 const tmdbLookupTtlMs = 6 * 60 * 60 * 1000;
 function normalizeMediaTitle(value) {
-  return String(value || "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 async function getTmdbPoster(item) {
   const apiKey = process.env.TMDB_API_KEY || "";
@@ -167,7 +167,7 @@ async function getTmdbPoster(item) {
         const candidate = normalizeMediaTitle(item.type === "show" ? result.name : result.title);
         if (!candidate || candidate !== exactTitle || !result.poster_path) return false;
         const date = item.type === "show" ? result.first_air_date : result.release_date;
-        const resultYear = date && /^\\d{4}/.test(date) ? Number(date.slice(0, 4)) : null;
+        const resultYear = date && /^\d{4}/.test(date) ? Number(date.slice(0, 4)) : null;
         return !item.year || !resultYear || Math.abs(Number(item.year) - resultYear) <= 1;
       });
       return match?.poster_path ? "https://image.tmdb.org/t/p/w500" + match.poster_path : null;
