@@ -134,6 +134,69 @@ async function getPlexConnection(token, { forceRefresh = false } = {}) {
     if (plexConnectionPending?.promise === promise) plexConnectionPending = null;
   }
 }
+
+const tmdbLookupCache = new Map();
+const tmdbLookupPending = new Map();
+const tmdbLookupTtlMs = 6 * 60 * 60 * 1000;
+function normalizeMediaTitle(value) {
+  return String(value || "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+async function getTmdbPoster(item) {
+  const apiKey = process.env.TMDB_API_KEY || "";
+  if (!apiKey) return null;
+  const title = String(item.title || "").trim();
+  if (!title) return null;
+  const cacheKey = [item.type, normalizeMediaTitle(title), item.year || ""].join("|");
+  const cached = tmdbLookupCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.posterUrl;
+  if (tmdbLookupPending.has(cacheKey)) return tmdbLookupPending.get(cacheKey);
+  const promise = (async () => {
+    try {
+      const endpoint = item.type === "show" ? "tv" : "movie";
+      const params = new URLSearchParams({ api_key: apiKey, query: title, include_adult: "false" });
+      if (item.year) params.set(item.type === "show" ? "first_air_date_year" : "year", String(item.year));
+      const response = await fetch("https://api.themoviedb.org/3/search/" + endpoint + "?" + params.toString(), {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!response.ok) return null;
+      const payload = await response.json();
+      const results = Array.isArray(payload.results) ? payload.results : [];
+      const exactTitle = normalizeMediaTitle(title);
+      const match = results.find(result => {
+        const candidate = normalizeMediaTitle(item.type === "show" ? result.name : result.title);
+        if (!candidate || candidate !== exactTitle || !result.poster_path) return false;
+        const date = item.type === "show" ? result.first_air_date : result.release_date;
+        const resultYear = date && /^\\d{4}/.test(date) ? Number(date.slice(0, 4)) : null;
+        return !item.year || !resultYear || Math.abs(Number(item.year) - resultYear) <= 1;
+      });
+      return match?.poster_path ? "https://image.tmdb.org/t/p/w500" + match.poster_path : null;
+    } catch {
+      return null;
+    }
+  })();
+  tmdbLookupPending.set(cacheKey, promise);
+  try {
+    const posterUrl = await promise;
+    tmdbLookupCache.set(cacheKey, { posterUrl, expiresAt: Date.now() + tmdbLookupTtlMs });
+    return posterUrl;
+  } finally {
+    tmdbLookupPending.delete(cacheKey);
+  }
+}
+async function addTmdbPosters(items) {
+  if (!process.env.TMDB_API_KEY) return items;
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(5, items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      items[index].posterUrl = await getTmdbPoster(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return items;
+}
+
 async function getPlexCatalog(token, requestedType) {
   const { server, connections } = await getPlexConnection(token);
   let lastError;
@@ -170,6 +233,7 @@ async function getPlexCatalog(token, requestedType) {
           });
         }
       }
+      await addTmdbPosters(items);
       return { server, type: wanted, count: items.length, items };
     } catch (error) { lastError = error; }
   }
