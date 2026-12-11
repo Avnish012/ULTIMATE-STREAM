@@ -299,8 +299,8 @@ class _HomePageState extends State<HomePage> {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
     try {
       final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-      final request = await client.getUrl(Uri.parse(base + '/api/app/catalog?type=' + type));
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ' + _apiKey);
+      final request = await client.getUrl(Uri.parse('$base/api/app/catalog?type=$type'));
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       final response = await request.close().timeout(const Duration(seconds: 25));
       if (response.statusCode != 200) return [];
@@ -316,7 +316,7 @@ class _HomePageState extends State<HomePage> {
     final thumb = (item['thumb'] ?? '').toString();
     if (thumb.isEmpty || _apiBaseUrl.isEmpty) return null;
     final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-    return Uri.parse(base + '/api/app/image').replace(queryParameters: {'path': thumb}).toString();
+    return Uri.parse('$base/api/app/image').replace(queryParameters: {'path': thumb}).toString();
   }
   void _details(Map<String, dynamic> item) {
     final image = _image(item);
@@ -386,7 +386,7 @@ class _StreamingHero extends StatelessWidget {
   final Map<String, dynamic> item; final String? imageUrl; final VoidCallback onDetails; final VoidCallback onExplore;
   @override Widget build(BuildContext context) => Container(height: 390, width: double.infinity, margin: const EdgeInsets.fromLTRB(12, 4, 12, 0), clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: _surface), child: Stack(fit: StackFit.expand, children: [
-      if (imageUrl != null) CachedNetworkImage(imageUrl: imageUrl, httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer ' + _apiKey}, fit: BoxFit.cover, alignment: Alignment.topCenter, errorWidget: (_, __, ___) => Container(color: _surface)),
+      if (imageUrl != null) CachedNetworkImage(imageUrl: imageUrl!, httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer ' + _apiKey}, fit: BoxFit.cover, alignment: Alignment.topCenter, errorWidget: (_, __, ___) => Container(color: _surface)),
       const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x22000000), Color(0xFF080808)], stops: [0.15, 1]))),
       Positioned(left: 22, right: 22, bottom: 22, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('À LA UNE', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 11)), const SizedBox(height: 8),
@@ -398,17 +398,100 @@ class _StreamingHero extends StatelessWidget {
 }
 
 class _PosterRail extends StatelessWidget {
-  const _PosterRail({required this.title, required this.items, required this.imageFor, required this.onTap});
-  final String title; final List<Map<String, dynamic>> items; final String? Function(Map<String, dynamic>) imageFor; final ValueChanged<Map<String, dynamic>> onTap;
-  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 26), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))), const SizedBox(height: 12),
-    SizedBox(height: 205, child: ListView.separated(padding: const EdgeInsets.symmetric(horizontal: 18), scrollDirection: Axis.horizontal, itemCount: items.length, separatorBuilder: (_, __) => const SizedBox(width: 11),
-      itemBuilder: (context, index) { final item = items[index]; final image = imageFor(item); return SizedBox(width: 128, child: InkWell(onTap: () => onTap(item), borderRadius: BorderRadius.circular(7), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(7), child: SizedBox(width: double.infinity, child: image == null ? Container(color: _surface, child: const Icon(Icons.movie_outlined, color: _muted)) : CachedNetworkImage(imageUrl: image, httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer ' + _apiKey}, fit: BoxFit.cover, placeholder: (_, __) => Container(color: _surface), errorWidget: (_, __, ___) => Container(color: _surface)))),
-        const SizedBox(height: 6), Text((item['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-      ]))); },
-    )),
-  ]));
+  const _PosterRail({
+    required this.title,
+    required this.items,
+    required this.imageFor,
+    required this.onTap,
+  });
+
+  final String title;
+  final List<Map<String, dynamic>> items;
+  final String? Function(Map<String, dynamic>) imageFor;
+  final ValueChanged<Map<String, dynamic>> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 26),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 205,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              scrollDirection: Axis.horizontal,
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 11),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final image = imageFor(item);
+                final posterUrl = (item['posterUrl'] ?? '').toString();
+                return SizedBox(
+                  width: 128,
+                  child: InkWell(
+                    onTap: () => onTap(item),
+                    borderRadius: BorderRadius.circular(7),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(7),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: image == null
+                                  ? Container(
+                                      color: _surface,
+                                      child: const Icon(
+                                        Icons.movie_outlined,
+                                        color: _muted,
+                                      ),
+                                    )
+                                  : CachedNetworkImage(
+                                      imageUrl: image,
+                                      httpHeaders: posterUrl.isNotEmpty
+                                          ? null
+                                          : {'Authorization': 'Bearer $_apiKey'},
+                                      fit: BoxFit.cover,
+                                      placeholder: (_, __) =>
+                                          Container(color: _surface),
+                                      errorWidget: (_, __, ___) =>
+                                          Container(color: _surface),
+                                    ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          (item['title'] ?? '').toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ExploreCard extends StatelessWidget {
