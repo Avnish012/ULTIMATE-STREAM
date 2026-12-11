@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## [0.3.0] - 2026-12-11
+
+### Ajouté
+- Ajout du flux officiel Plex par PIN depuis le tableau de bord web d'administration, sans bouton ni secret Plex dans l'application Flutter.
+- Ajout des routes serveur protégées pour démarrer l'autorisation, vérifier le PIN, afficher les serveurs Plex accessibles et déconnecter le compte.
+- Chiffrement du jeton Plex avec AES-256-GCM avant stockage côté serveur ; le jeton n'est jamais transmis à l'interface web après l'autorisation.
+- Ajout des contrôles Connecter / Déconnecter Plex et de l'état de connexion dans le tableau de bord.
+- Documentation du disque persistant Render requis pour conserver le jeton après les redéploiements.
+
+### Notes
+- La connexion OAuth doit encore être testée avec le compte Plex du propriétaire et le serveur nommé « TV ».
+- Pour conserver le jeton après un redéploiement Render, configurer un disque persistant monté sur `/var/data` et `PLEX_DATA_DIR=/var/data`.
+- La sélection du serveur Plex pour l'application Flutter et l'API de lecture ne sont pas encore implémentées.
+
+
 ## [0.2.2] - 2026-12-11
 
 ### Ajouté
