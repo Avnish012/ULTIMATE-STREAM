@@ -1,11 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ultimate_stream/main.dart';
 
 void main() {
   testWidgets('affiche l’accueil Ultimate Stream au style cinéma', (tester) async {
-    await tester.view.setPhysicalSize(const Size(900, 900));
-    await tester.view.setDevicePixelRatio(1);
     await tester.pumpWidget(const UltimateStreamApp());
 
     expect(find.text('ULTIMATE STREAM'), findsOneWidget);
@@ -17,8 +15,6 @@ void main() {
   });
 
   testWidgets('ouvre les sections Films et Séries', (tester) async {
-    await tester.view.setPhysicalSize(const Size(390, 844));
-    await tester.view.setDevicePixelRatio(1);
     await tester.pumpWidget(const UltimateStreamApp());
 
     await tester.tap(find.byIcon(Icons.movie_outlined));
