@@ -100,35 +100,21 @@ class _HomeShellState extends State<HomeShell> {
   void _select(int index) => setState(() => selectedIndex = index);
 
   Future<void> _openSearch() async {
-    final controller = TextEditingController();
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _surface,
-        title: const Text('Rechercher'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(
-            hintText: 'Titre, film ou série',
-            prefixIcon: Icon(Icons.search),
-          ),
-          onSubmitted: (_) => Navigator.pop(dialogContext),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Fermer'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Rechercher'),
-          ),
-        ],
+      barrierColor: Colors.black87,
+      builder: (_) => _SearchDialog(
+        onOpenDetails: (item) {
+          Navigator.of(context).pop();
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: const Color(0xFF141414),
+            builder: (_) => _PlexDetailsSheet(item: item),
+          );
+        },
       ),
     );
-    controller.dispose();
   }
 
   void _showProfile() {
@@ -1373,3 +1359,218 @@ class _CatalogConfigurationException implements Exception {
   const _CatalogConfigurationException();
 }
 
+
+
+class _SearchDialog extends StatefulWidget {
+  const _SearchDialog({required this.onOpenDetails});
+
+  final ValueChanged<Map<String, dynamic>> onOpenDetails;
+
+  @override
+  State<_SearchDialog> createState() => _SearchDialogState();
+}
+
+class _SearchDialogState extends State<_SearchDialog> {
+  final TextEditingController _controller = TextEditingController();
+  late final Future<List<Map<String, dynamic>>> _catalogue = _loadCatalogue();
+
+  Future<List<Map<String, dynamic>>> _loadType(String type) async {
+    if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) return [];
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+      final request = await client.getUrl(
+        Uri.parse('$base/api/app/catalog?type=$type'),
+      );
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) return [];
+      final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+      final raw = decoded is Map ? decoded['items'] : null;
+      if (raw is! List) return [];
+      return raw.whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } catch (_) {
+      return [];
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _loadCatalogue() async {
+    final results = await Future.wait([_loadType('movie'), _loadType('show')]);
+    return [...results[0], ...results[1]];
+  }
+
+  String? _image(Map<String, dynamic> item) {
+    final poster = (item['posterUrl'] ?? '').toString();
+    if (poster.isNotEmpty) return poster;
+    final thumb = (item['thumb'] ?? '').toString();
+    if (thumb.isEmpty || _apiBaseUrl.isEmpty) return null;
+    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    return Uri.parse('$base/api/app/image')
+        .replace(queryParameters: {'path': thumb}).toString();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    return Dialog(
+      backgroundColor: const Color(0xFF151515),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: wide ? 48 : 12,
+        vertical: 24,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 760,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.82,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text('Rechercher',
+                      style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+                  ),
+                  IconButton(
+                    tooltip: 'Fermer',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Films, séries, titres…',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _controller.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Effacer',
+                          onPressed: () {
+                            _controller.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.close),
+                        ),
+                  filled: true,
+                  fillColor: const Color(0xFF252525),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(9),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Expanded(
+                child: FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _catalogue,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(color: _red),
+                      );
+                    }
+                    if (snapshot.hasError || snapshot.data == null ||
+                        snapshot.data!.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          'Aucun catalogue disponible. Vérifiez la connexion Plex.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: _muted),
+                        ),
+                      );
+                    }
+                    final query = _controller.text.trim().toLowerCase();
+                    final results = snapshot.data!.where((item) {
+                      if (query.isEmpty) return false;
+                      final title = (item['title'] ?? '').toString().toLowerCase();
+                      final summary = (item['summary'] ?? '').toString().toLowerCase();
+                      return title.contains(query) || summary.contains(query);
+                    }).take(60).toList();
+                    if (query.isEmpty) {
+                      return const Center(
+                        child: Text('Saisissez un titre pour rechercher dans Plex.',
+                          style: TextStyle(color: _muted)),
+                      );
+                    }
+                    if (results.isEmpty) {
+                      return const Center(
+                        child: Text('Aucun résultat trouvé.',
+                          style: TextStyle(color: _muted)),
+                      );
+                    }
+                    return ListView.separated(
+                      itemCount: results.length,
+                      separatorBuilder: (_, __) => const Divider(
+                        height: 1, color: Color(0xFF303030)),
+                      itemBuilder: (context, index) {
+                        final item = results[index];
+                        final image = _image(item);
+                        final poster = (item['posterUrl'] ?? '').toString();
+                        return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(vertical: 5),
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(5),
+                            child: SizedBox(
+                              width: 48,
+                              height: 68,
+                              child: image == null
+                                  ? const ColoredBox(
+                                      color: _surface,
+                                      child: Icon(Icons.movie_outlined, color: _muted))
+                                  : CachedNetworkImage(
+                                      imageUrl: image,
+                                      fit: BoxFit.cover,
+                                      httpHeaders: poster.isEmpty
+                                          ? {'Authorization': 'Bearer $_apiKey'}
+                                          : null,
+                                      errorWidget: (_, __, ___) =>
+                                          const ColoredBox(color: _surface),
+                                    ),
+                            ),
+                          ),
+                          title: Text((item['title'] ?? 'Sans titre').toString(),
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(
+                            [
+                              if ((item['year'] ?? '').toString().isNotEmpty)
+                                (item['year']).toString(),
+                              (item['type'] ?? '').toString() == 'show'
+                                  ? 'Série' : 'Film',
+                            ].join(' • '),
+                            style: const TextStyle(color: _muted)),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => widget.onOpenDetails(item),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
