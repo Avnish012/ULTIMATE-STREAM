@@ -1,3 +1,11 @@
+## [0.8.4] - 2026-12-11
+
+### Interface du générateur Windows
+- Correction des libellés français, des textes d'aide et des messages affichés par les boutons du générateur.
+- Harmonisation de l'alignement et de la taille du texte dans les étiquettes et les boutons pour améliorer la lisibilité sur Windows 11.
+- Clarification des instructions de création, de copie du résultat et de configuration de `ADMIN_PASSWORD_HASH` dans Render.
+- Aucun changement au README, à l'application Flutter ou au site d'administration.
+
 ## [0.8.3] - 2026-12-11
 
 ### Générateur Windows professionnel
