@@ -169,7 +169,7 @@ function requireAppKey(req, res) {
   if (a.length !== b.length || !timingSafeEqual(a, b)) { sendJson(res, 401, { error: "Clé d'accès de l'application invalide." }); return false; }
   return true;
 }
-\nfunction requireAdmin(req, res) {
+function requireAdmin(req, res) {
   if (isAuthenticated(req)) return true;
   sendJson(res, 401, { error: "Connexion administrateur requise." });
   return false;
