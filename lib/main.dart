@@ -1,4 +1,10 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+
+const _apiBaseUrl = String.fromEnvironment('ULTIMATE_STREAM_API_URL');
+const _apiKey = String.fromEnvironment('ULTIMATE_STREAM_API_KEY');
 
 const _background = Color(0xFF080808);
 const _surface = Color(0xFF171717);
@@ -173,19 +179,17 @@ class _HomeShellState extends State<HomeShell> {
   Widget _buildPage(double width) {
     switch (selectedIndex) {
       case 1:
-        return const LibraryPage(
+        return const PlexCatalogPage(
           title: 'Films',
-          subtitle: 'Tous vos films, au même endroit.',
-          icon: Icons.movie_creation_outlined,
-          message:
+          type: 'movie',
+          emptyMessage:
               'Les films de votre serveur Plex apparaîtront ici lorsque le catalogue sera relié à l’application.',
         );
       case 2:
-        return const LibraryPage(
+        return const PlexCatalogPage(
           title: 'Séries',
-          subtitle: 'Retrouvez vos séries et épisodes.',
-          icon: Icons.live_tv_outlined,
-          message:
+          type: 'show',
+          emptyMessage:
               'Les séries et leurs épisodes apparaîtront ici après la connexion du catalogue.',
         );
       case 3:
@@ -652,3 +656,163 @@ class BrandMark extends StatelessWidget {
     );
   }
 }
+\n
+class PlexCatalogPage extends StatefulWidget {
+  const PlexCatalogPage({
+    super.key,
+    required this.title,
+    required this.type,
+    required this.emptyMessage,
+  });
+
+  final String title;
+  final String type;
+  final String emptyMessage;
+
+  @override
+  State<PlexCatalogPage> createState() => _PlexCatalogPageState();
+}
+
+class _PlexCatalogPageState extends State<PlexCatalogPage> {
+  late Future<List<Map<String, dynamic>>> _catalogFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _catalogFuture = _loadCatalog();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadCatalog() async {
+    if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) {
+      throw const _CatalogConfigurationException();
+    }
+    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final uri = Uri.parse('$base/api/app/catalog?type=${widget.type}');
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(const Duration(seconds: 35));
+      final body = await response.transform(utf8.decoder).join();
+      final decoded = jsonDecode(body);
+      if (response.statusCode != 200) {
+        throw Exception(decoded is Map ? decoded['error'] ?? 'Erreur du catalogue Plex.' : 'Erreur du catalogue Plex.');
+      }
+      final rawItems = decoded is Map ? decoded['items'] : null;
+      if (rawItems is! List) return [];
+      return rawItems.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  void _refresh() {
+    setState(() => _catalogFuture = _loadCatalog());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _catalogFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          final configurationMissing = snapshot.error is _CatalogConfigurationException;
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(configurationMissing ? Icons.dns_outlined : Icons.cloud_off_outlined, size: 54, color: _red),
+                    const SizedBox(height: 18),
+                    Text(widget.title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    Text(
+                      configurationMissing ? widget.emptyMessage : snapshot.error.toString().replaceFirst('Exception: ', ''),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70, height: 1.5),
+                    ),
+                    if (!configurationMissing) ...[
+                      const SizedBox(height: 18),
+                      FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator(color: _red));
+        }
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) {
+          return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.movie_outlined, size: 52, color: _muted),
+            const SizedBox(height: 14),
+            Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            const Text('Cette bibliothèque Plex ne contient pas encore de contenu.', style: TextStyle(color: _muted)),
+            const SizedBox(height: 16),
+            FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
+          ]));
+        }
+        return RefreshIndicator(
+          onRefresh: () async => _refresh(),
+          color: _red,
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 190,
+              mainAxisExtent: 285,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 18,
+            ),
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final title = (item['title'] ?? 'Sans titre').toString();
+              final year = item['year']?.toString() ?? '';
+              final thumb = (item['thumb'] ?? '').toString();
+              final imageUrl = thumb.isEmpty ? null : Uri.parse(
+                '${_apiBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/api/app/image',
+              ).replace(queryParameters: {'path': thumb}).toString();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: imageUrl == null
+                            ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
+                            : Image.network(
+                                imageUrl,
+                                headers: {'Authorization': 'Bearer $_apiKey'},
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38)),
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CatalogConfigurationException implements Exception {
+  const _CatalogConfigurationException();
+}
+
