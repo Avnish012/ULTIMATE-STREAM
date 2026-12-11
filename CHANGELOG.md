@@ -1,3 +1,21 @@
+## [0.7.0] - 2026-12-11
+
+### Catalogue Plex enrichi
+- Chargement paginé des bibliothèques Plex par blocs de 200 éléments au lieu de limiter chaque bibliothèque aux 100 premiers résultats.
+- Enrichissement des fiches de films et séries avec les métadonnées Plex : genres, studio, classification, durée et distribution lorsque ces informations existent dans la bibliothèque.
+- Ajout des saisons dans les fiches de séries et chargement à la demande des épisodes de chaque saison pour éviter de télécharger tous les épisodes au premier affichage.
+- Affichage des résumés, numéros d'épisodes, affiches/miniatures et photos de distribution lorsque Plex les fournit.
+- Les affiches et portraits Plex passent par le relais d'images authentifié et son cache serveur ; le jeton Plex reste exclusivement côté Render.
+- Les cartes Films et Séries ouvrent maintenant leur fiche détaillée depuis le catalogue.
+
+### Limites
+- Les métadonnées dépendent de ce qui est renseigné dans la bibliothèque Plex ; les acteurs, portraits ou résumés absents de Plex ne peuvent pas être inventés.
+- Les 40 premiers éléments du catalogue peuvent recevoir l'enrichissement d'affiche TMDB afin de ne pas ralentir le chargement de toute une grande bibliothèque.
+- Cette version n'ajoute pas encore la lecture vidéo : le lecteur Plex intégré reste une étape distincte.
+
+### Vérification
+- Analyse Dart, tests widget, syntaxe Node et compilations Android / Windows à confirmer par GitHub Actions.
+
 ## [0.6.4] - 2026-12-11
 
 ### Corrigé
