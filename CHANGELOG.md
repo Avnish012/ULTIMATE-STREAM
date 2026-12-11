@@ -1,3 +1,12 @@
+## [0.9.0] - 2026-12-11
+
+### Interface de recherche façon Netflix
+- Remplacement de la recherche fictive par une fenêtre de recherche adaptée aux téléphones et aux ordinateurs.
+- Recherche dans les catalogues Plex de films et de séries, par titre et résumé.
+- Affichage des résultats avec affiches, année et type de contenu.
+- Ouverture directe de la fiche Plex sélectionnée, sans modifier le lecteur ni les routes API.
+- Les profils, l'historique et les favoris ne sont pas présentés comme opérationnels tant que leur stockage n'est pas connecté.
+
 ## [0.8.6] - 2026-12-11
 
 ### Correctif Windows
