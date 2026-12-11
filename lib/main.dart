@@ -319,24 +319,11 @@ class _HomePageState extends State<HomePage> {
     return Uri.parse('$base/api/app/image').replace(queryParameters: {'path': thumb}).toString();
   }
   void _details(Map<String, dynamic> item) {
-    final image = _image(item);
-    showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: const Color(0xFF141414),
-      builder: (context) => SafeArea(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (image != null) SizedBox(height: 230, width: double.infinity, child: CachedNetworkImage(imageUrl: image,
-          httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer $_apiKey'},
-          fit: BoxFit.cover, errorWidget: (_, __, ___) => Container(color: _surface))),
-        Padding(padding: const EdgeInsets.fromLTRB(22, 20, 22, 28), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text((item['title'] ?? 'Sans titre').toString(), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 8),
-          Text([if (item['year'] != null) item['year'].toString(), item['type'] == 'show' ? 'Série' : 'Film', if ((item['library'] ?? '').toString().isNotEmpty) item['library'].toString()].join('  •  '), style: const TextStyle(color: _muted)),
-          const SizedBox(height: 14),
-          Text((item['summary'] ?? 'Aucun résumé disponible.').toString(), style: const TextStyle(color: Colors.white70, height: 1.5)),
-          const SizedBox(height: 18),
-          const Text('Lecture Plex', style: TextStyle(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          const Text('La fiche est connectée au catalogue. Le lecteur vidéo sécurisé sera ajouté dans une prochaine étape. La connexion Plex reste exclusivement dans le site d’administration.', style: TextStyle(color: _muted, height: 1.4)),
-        ])),
-      ]))),
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF141414),
+      builder: (_) => _PlexDetailsSheet(item: item),
     );
   }
   @override Widget build(BuildContext context) {
@@ -367,6 +354,225 @@ class _HomePageState extends State<HomePage> {
         ])), const SizedBox(height: 36),
       ]));
     });
+  }
+}
+
+
+Future<Map<String, dynamic>> _fetchAppJson(String path) async {
+  if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) {
+    throw Exception("L’API Ultimate Stream n’est pas configurée.");
+  }
+  final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+  try {
+    final request = await client.getUrl(Uri.parse('$base$path'));
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    final body = await response.transform(utf8.decoder).join();
+    final decoded = jsonDecode(body);
+    if (response.statusCode != 200) {
+      throw Exception(decoded is Map ? decoded['error'] ?? 'Erreur Plex.' : 'Erreur Plex.');
+    }
+    if (decoded is! Map) throw Exception('Réponse Plex invalide.');
+    return Map<String, dynamic>.from(decoded);
+  } finally {
+    client.close(force: true);
+  }
+}
+
+class _PlexDetailsSheet extends StatefulWidget {
+  const _PlexDetailsSheet({required this.item});
+  final Map<String, dynamic> item;
+
+  @override
+  State<_PlexDetailsSheet> createState() => _PlexDetailsSheetState();
+}
+
+class _PlexDetailsSheetState extends State<_PlexDetailsSheet> {
+  late Future<Map<String, dynamic>> _detailsFuture;
+  final Map<String, Future<List<Map<String, dynamic>>>> _seasonFutures = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _detailsFuture = _fetchAppJson('/api/app/details?ratingKey=${Uri.encodeQueryComponent((widget.item['ratingKey'] ?? '').toString())}');
+  }
+
+  Future<List<Map<String, dynamic>>> _loadEpisodes(String ratingKey) async {
+    final data = await _fetchAppJson('/api/app/season?ratingKey=${Uri.encodeQueryComponent(ratingKey)}');
+    final raw = data['episodes'];
+    if (raw is! List) return [];
+    return raw.whereType<Map>().map((value) => Map<String, dynamic>.from(value)).toList();
+  }
+
+  String? _imageUrl(String? path, {String? posterUrl}) {
+    if (posterUrl != null && posterUrl.isNotEmpty) return posterUrl;
+    if (path == null || path.isEmpty || _apiBaseUrl.isEmpty) return null;
+    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    return Uri.parse('$base/api/app/image').replace(queryParameters: {'path': path}).toString();
+  }
+
+  Widget _image(String? url, {double? width, double? height, BoxFit fit = BoxFit.cover}) {
+    if (url == null) {
+      return Container(width: width, height: height, color: _surface,
+        child: const Icon(Icons.movie_outlined, color: _muted));
+    }
+    final isPlex = url.contains('/api/app/image');
+    return CachedNetworkImage(
+      imageUrl: url,
+      width: width,
+      height: height,
+      fit: fit,
+      httpHeaders: isPlex ? {'Authorization': 'Bearer $_apiKey'} : null,
+      placeholder: (_, __) => Container(width: width, height: height, color: _surface),
+      errorWidget: (_, __, ___) => Container(width: width, height: height, color: _surface,
+        child: const Icon(Icons.broken_image_outlined, color: _muted)),
+    );
+  }
+
+  Widget _buildCast(List<dynamic> cast) {
+    if (cast.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Distribution', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 12),
+      SizedBox(height: 142, child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: cast.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final person = Map<String, dynamic>.from(cast[index] as Map);
+          final name = (person['name'] ?? 'Acteur').toString();
+          final role = (person['role'] ?? '').toString();
+          return SizedBox(width: 86, child: Column(children: [
+            ClipOval(child: SizedBox(width: 76, height: 76,
+              child: _image(_imageUrl((person['thumb'] ?? '').toString())))),
+            const SizedBox(height: 7),
+            Text(name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+            if (role.isNotEmpty) Text(role, maxLines: 1, textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: _muted)),
+          ]));
+        },
+      )),
+    ]);
+  }
+
+  Widget _buildSeasons(List<dynamic> seasons) {
+    if (seasons.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Saisons et épisodes', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      for (final rawSeason in seasons) ...[
+        Builder(builder: (context) {
+          final season = Map<String, dynamic>.from(rawSeason as Map);
+          final key = (season['ratingKey'] ?? '').toString();
+          final title = (season['title'] ?? 'Saison').toString();
+          final future = _seasonFutures[key];
+          return Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${season['episodeCount'] ?? 0} épisodes', style: const TextStyle(color: _muted)),
+              onExpansionChanged: (expanded) {
+                if (expanded && key.isNotEmpty && !_seasonFutures.containsKey(key)) {
+                  setState(() => _seasonFutures[key] = _loadEpisodes(key));
+                }
+              },
+              children: [
+                if (future == null)
+                  const Padding(padding: EdgeInsets.all(12), child: Text('Ouvrez cette saison pour charger ses épisodes.', style: TextStyle(color: _muted)))
+                else
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: future,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator(color: _red)));
+                      }
+                      if (snapshot.hasError) {
+                        return Padding(padding: const EdgeInsets.all(12), child: Text(snapshot.error.toString(), style: const TextStyle(color: _muted)));
+                      }
+                      final episodes = snapshot.data ?? [];
+                      if (episodes.isEmpty) return const Padding(padding: EdgeInsets.all(12), child: Text('Aucun épisode dans cette saison.', style: TextStyle(color: _muted)));
+                      return Column(children: [
+                        for (final episode in episodes)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: ClipRRect(borderRadius: BorderRadius.circular(5),
+                              child: SizedBox(width: 104, height: 62,
+                                child: _image(_imageUrl((episode['thumb'] ?? '').toString())))),
+                            title: Text('${episode['index'] ?? ''}. ${episode['title'] ?? 'Épisode'}',
+                              maxLines: 2, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                            subtitle: Text((episode['summary'] ?? 'Résumé non disponible.').toString(),
+                              maxLines: 3, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: _muted, fontSize: 11)),
+                          ),
+                      ]);
+                    },
+                  ),
+              ],
+            ),
+          );
+        }),
+      ],
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final posterUrl = (item['posterUrl'] ?? '').toString();
+    final imageUrl = _imageUrl((item['thumb'] ?? '').toString(), posterUrl: posterUrl);
+    return SafeArea(
+      child: FractionallySizedBox(
+        heightFactor: 0.92,
+        child: FutureBuilder<Map<String, dynamic>>(
+          future: _detailsFuture,
+          builder: (context, snapshot) {
+            final details = snapshot.data ?? item;
+            final cast = details['cast'] is List ? details['cast'] as List : const [];
+            final seasons = details['seasons'] is List ? details['seasons'] as List : const [];
+            return SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(height: 230, width: double.infinity, child: _image(
+                _imageUrl((details['art'] ?? details['thumb'] ?? item['thumb'] ?? '').toString(),
+                  posterUrl: posterUrl), fit: BoxFit.cover)),
+              Padding(padding: const EdgeInsets.fromLTRB(22, 20, 22, 30),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text((details['title'] ?? item['title'] ?? 'Sans titre').toString(),
+                    style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  Text([
+                    if ((details['year'] ?? item['year']) != null) (details['year'] ?? item['year']).toString(),
+                    (details['type'] ?? item['type']) == 'show' ? 'Série' : 'Film',
+                    if ((details['contentRating'] ?? '').toString().isNotEmpty) details['contentRating'].toString(),
+                    if ((details['studio'] ?? '').toString().isNotEmpty) details['studio'].toString(),
+                  ].join('  •  '), style: const TextStyle(color: _muted)),
+                  if (details['genres'] is List && (details['genres'] as List).isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text((details['genres'] as List).join('  •  '), style: const TextStyle(color: Colors.white70)),
+                  ],
+                  const SizedBox(height: 14),
+                  if (snapshot.connectionState == ConnectionState.waiting)
+                    const LinearProgressIndicator(color: _red)
+                  else if (snapshot.hasError)
+                    Text('Détails supplémentaires indisponibles : ${snapshot.error}', style: const TextStyle(color: _muted)),
+                  Text((details['summary'] ?? item['summary'] ?? 'Aucun résumé disponible.').toString(),
+                    style: const TextStyle(color: Colors.white70, height: 1.5)),
+                  const SizedBox(height: 24),
+                  _buildCast(cast),
+                  const SizedBox(height: 22),
+                  _buildSeasons(seasons),
+                  const SizedBox(height: 12),
+                  const Text('La lecture vidéo sera proposée dans le lecteur Plex intégré.', style: TextStyle(color: _muted)),
+                ]),
+              ),
+            ]));
+          },
+        ),
+      ),
+    );
   }
 }
 
@@ -837,7 +1043,14 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
                       '${_apiBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/api/app/image',
                     ).replace(queryParameters: {'path': thumb}).toString();
               final imageUrl = tmdbPosterUrl.isNotEmpty ? tmdbPosterUrl : plexImageUrl;
-              return Column(
+              return InkWell(
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: const Color(0xFF141414),
+                  builder: (_) => _PlexDetailsSheet(item: item),
+                ),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
