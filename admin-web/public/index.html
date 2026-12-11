@@ -13,7 +13,7 @@
 .field{display:grid;gap:8px;margin:20px 0}.field label{font-size:13px;color:#d7dced}.field input{width:100%;border:1px solid #34435e;border-radius:12px;background:#0a1120;color:white;padding:13px 14px;outline:none}.field input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #8d72ff25}
 button{font:inherit;cursor:pointer}.primary,.secondary{border-radius:12px;padding:12px 17px;font-weight:700}.primary{background:linear-gradient(135deg,#9b83ff,#674de1);color:white;border:0;width:100%}.secondary{background:#202b42;color:white;border:1px solid var(--line)}button:disabled{opacity:.6;cursor:wait}
 .error{color:#ff9d9d;min-height:24px;font-size:13px}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}.card{background:#111a2b;border:1px solid var(--line);border-radius:18px;padding:22px}.card h2{font-size:17px;margin:8px 0}.status{display:inline-flex;align-items:center;gap:8px;color:#f2d28a;font-size:13px}.dot{width:8px;height:8px;background:#e7b75b;border-radius:50%}.muted{font-size:13px}
-.dashboard-head{display:flex;justify-content:space-between;align-items:center;gap:16px}.footer{margin-top:34px;color:#71819b;font-size:12px}.notice{border-left:3px solid var(--purple);padding:10px 14px;background:#8d72ff12;border-radius:0 10px 10px 0}
+.dashboard-head{display:flex;justify-content:space-between;align-items:center;gap:16px}.footer{margin-top:34px;color:#71819b;font-size:12px}.notice{border-left:3px solid var(--purple);padding:10px 14px;background:#8d72ff12;border-radius:0 10px 10px 0}.plex-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.plex-actions button{width:auto}.server-list{margin:10px 0 0;padding-left:18px;color:#d7dced;font-size:13px}.plex-message{min-height:22px;font-size:13px;color:var(--muted);margin-top:10px}
 @media(max-width:650px){.top{margin-bottom:42px}.grid{grid-template-columns:1fr}.panel{padding:20px}.dashboard-head{align-items:flex-start;flex-direction:column}}
 </style></head>
 <body><main class="shell">
@@ -21,15 +21,62 @@ button{font:inherit;cursor:pointer}.primary,.secondary{border-radius:12px;paddin
 <section id="loginView" class="panel login"><div class="eyebrow">Accès administrateur</div><h1>Bienvenue.</h1><p>Connectez-vous pour gérer la configuration de votre serveur Ultimate Stream.</p>
 <form id="loginForm"><div class="field"><label for="username">Identifiant administrateur</label><input id="username" type="text" autocomplete="username" required maxlength="64" value="Avnish0125"></div><div class="field"><label for="password">Mot de passe administrateur</label><input id="password" type="password" autocomplete="current-password" required maxlength="1024"></div><button class="primary" id="loginButton" type="submit">Se connecter</button><div class="error" id="loginError" role="alert"></div></form></section>
 <section id="dashboardView" class="hidden"><div class="dashboard-head"><div class="hero"><div class="eyebrow">Vue d'ensemble</div><h1>Tableau de bord</h1><p>Votre espace central pour configurer Ultimate Stream.</p></div><button class="secondary" id="logoutButton">Déconnexion</button></div>
-<div class="grid"><article class="card"><div class="eyebrow">Serveur Plex</div><h2>Connexion Plex</h2><div class="status"><span class="dot"></span>Pas encore configuré</div><p class="muted">La connexion officielle à votre compte Plex sera ajoutée dans la prochaine étape.</p></article>
+<div class="grid"><article class="card"><div class="eyebrow">Serveur Plex</div><h2>Connexion Plex</h2><div class="status" id="plexState"><span class="dot"></span>Vérification…</div><p class="muted" id="plexDescription">Connectez votre compte Plex pour retrouver les serveurs auxquels vous avez accès.</p><div class="plex-actions"><button class="primary" id="connectPlexButton" type="button">Connecter Plex</button><button class="secondary hidden" id="disconnectPlexButton" type="button">Déconnecter</button></div><div class="plex-message" id="plexMessage" role="status"></div><ul class="server-list" id="plexServers"></ul></article>
 <article class="card"><div class="eyebrow">Application</div><h2>Ultimate Stream</h2><div class="status" style="color:#9fe0bd"><span class="dot" style="background:#65c996"></span>Site d'administration actif</div><p class="muted">La liaison à l'application Flutter viendra ensuite.</p></article></div>
 <div class="panel notice" style="margin-top:18px"><strong>Sécurité</strong><p class="muted">Le jeton Plex ne sera jamais placé dans l'application Flutter ni exposé dans le navigateur. Il sera conservé côté serveur.</p></div></section>
 <footer class="footer">Ultimate Stream · Site d'administration privé · Ne partagez pas vos accès.</footer></main>
 <script>
 const loginView=document.querySelector("#loginView"),dashboardView=document.querySelector("#dashboardView"),form=document.querySelector("#loginForm"),errorBox=document.querySelector("#loginError"),loginButton=document.querySelector("#loginButton");
 async function request(path,options={}){const response=await fetch(path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})},credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Une erreur est survenue.");return data}
-function showDashboard(authenticated){loginView.classList.toggle("hidden",authenticated);dashboardView.classList.toggle("hidden",!authenticated)}
+function showDashboard(authenticated){loginView.classList.toggle("hidden",authenticated);dashboardView.classList.toggle("hidden",!authenticated);if(authenticated)loadPlexStatus()}
 form.addEventListener("submit",async event=>{event.preventDefault();errorBox.textContent="";loginButton.disabled=true;loginButton.textContent="Connexion…";try{await request("/api/login",{method:"POST",body:JSON.stringify({username:document.querySelector("#username").value,password:document.querySelector("#password").value})});document.querySelector("#password").value="";showDashboard(true)}catch(error){errorBox.textContent=error.message}finally{loginButton.disabled=false;loginButton.textContent="Se connecter"}});
-document.querySelector("#logoutButton").addEventListener("click",async()=>{try{await request("/api/logout",{method:"POST",body:"{}"})}finally{showDashboard(false)}});
+const plexState=document.querySelector("#plexState"),plexDescription=document.querySelector("#plexDescription"),plexMessage=document.querySelector("#plexMessage"),plexServers=document.querySelector("#plexServers"),connectPlexButton=document.querySelector("#connectPlexButton"),disconnectPlexButton=document.querySelector("#disconnectPlexButton");
+let plexPollingTimer=null;
+function renderPlex(data){
+  plexServers.replaceChildren();
+  if(data.connected){
+    plexState.innerHTML='<span class="dot" style="background:#65c996"></span>Connecté à Plex';
+    plexState.style.color="#9fe0bd";
+    plexDescription.textContent="Votre compte Plex est autorisé. Les serveurs accessibles sont listés ci-dessous.";
+    connectPlexButton.textContent="Reconnecter Plex";
+    disconnectPlexButton.classList.remove("hidden");
+    (data.servers||[]).forEach(server=>{const li=document.createElement("li");li.textContent=server.name;plexServers.append(li)});
+    if(!data.servers||!data.servers.length)plexDescription.textContent="Compte Plex connecté, mais aucun serveur Plex Media Server n'a été trouvé sur ce compte.";
+  }else{
+    plexState.innerHTML='<span class="dot"></span>Pas encore connecté';
+    plexState.style.color="#f2d28a";
+    plexDescription.textContent="Connectez votre compte Plex pour retrouver les serveurs auxquels vous avez accès.";
+    connectPlexButton.textContent="Connecter Plex";
+    disconnectPlexButton.classList.add("hidden");
+  }
+}
+async function loadPlexStatus(){try{renderPlex(await request("/api/plex/status"))}catch(error){plexState.textContent="Vérification impossible";plexMessage.textContent=error.message}}
+connectPlexButton.addEventListener("click",async()=>{
+  connectPlexButton.disabled=true;plexMessage.textContent="Préparation de l'autorisation Plex…";
+  try{
+    const pin=await request("/api/plex/connect",{method:"POST",body:"{}"});
+    const authWindow=window.open(pin.authUrl,"_blank","noopener");
+    if(!authWindow)plexMessage.textContent="Autorisez Ultimate Stream dans Plex. Si la page ne s'est pas ouverte, autorisez les fenêtres contextuelles.";
+    else plexMessage.textContent="Terminez l'autorisation dans l'onglet Plex. En attente de confirmation…";
+    let checks=0;
+    if(plexPollingTimer)clearInterval(plexPollingTimer);
+    plexPollingTimer=setInterval(async()=>{
+      checks++;
+      try{
+        const result=await request("/api/plex/poll",{method:"POST",body:JSON.stringify({pinId:pin.pinId,code:pin.code})});
+        if(result.authorized){clearInterval(plexPollingTimer);plexPollingTimer=null;renderPlex(result);plexMessage.textContent="Connexion Plex réussie."}
+        else if(checks>=240){clearInterval(plexPollingTimer);plexPollingTimer=null;plexMessage.textContent="La demande a expiré. Relancez la connexion Plex."}
+      }catch(error){clearInterval(plexPollingTimer);plexPollingTimer=null;plexMessage.textContent=error.message}
+    },1500);
+  }catch(error){plexMessage.textContent=error.message}
+  finally{connectPlexButton.disabled=false}
+});
+disconnectPlexButton.addEventListener("click",async()=>{
+  disconnectPlexButton.disabled=true;
+  try{await request("/api/plex/disconnect",{method:"POST",body:"{}"});renderPlex({connected:false,servers:[]});plexMessage.textContent="Compte Plex déconnecté."}
+  catch(error){plexMessage.textContent=error.message}
+  finally{disconnectPlexButton.disabled=false}
+});
+document.querySelector("#logoutButton").addEventListener("click",async()=>{try{await request("/api/logout",{method:"POST",body:"{}"})}finally{if(plexPollingTimer)clearInterval(plexPollingTimer);showDashboard(false)}});
 request("/api/session").then(data=>showDashboard(data.authenticated)).catch(()=>showDashboard(false));
 </script></body></html>
