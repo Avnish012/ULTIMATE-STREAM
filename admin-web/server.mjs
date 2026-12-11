@@ -1,7 +1,7 @@
-import { createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,11 +15,57 @@ const production = process.env.NODE_ENV === "production";
 const cookieName = "us_admin_session";
 const ttl = 8 * 60 * 60;
 const attempts = new Map();
+const plexClientIdentifier = process.env.PLEX_CLIENT_IDENTIFIER || "f2f5e9b2-3f0d-4a3a-9f65-6b3b1c8a7d42";
+const plexDataDir = process.env.PLEX_DATA_DIR || join(root, "data");
+const plexTokenFile = join(plexDataDir, "plex-token.enc");
+const plexEncryptionKey = createHmac("sha256", secret).update("ultimate-stream-plex-token-v1").digest();
+const plexProduct = "Ultimate Stream Admin";
 
 if (secret.length < 32) throw new Error("SESSION_SECRET doit contenir au moins 32 caractères.");
 if (!/^[a-f0-9]{32}:[a-f0-9]{128}$/i.test(passwordHash)) throw new Error("ADMIN_PASSWORD_HASH absent ou invalide.");
 if (!adminUsername || adminUsername.length > 64) throw new Error("ADMIN_USERNAME absent ou invalide.");
 
+function encryptPlexToken(token) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", plexEncryptionKey, iv);
+  const ciphertext = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
+  return JSON.stringify({ version: 1, iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64"), data: ciphertext.toString("base64") });
+}
+function decryptPlexToken(payload) {
+  const record = JSON.parse(payload);
+  if (record.version !== 1) throw new Error("Format de stockage Plex inconnu.");
+  const decipher = createDecipheriv("aes-256-gcm", plexEncryptionKey, Buffer.from(record.iv, "base64"));
+  decipher.setAuthTag(Buffer.from(record.tag, "base64"));
+  return Buffer.concat([decipher.update(Buffer.from(record.data, "base64")), decipher.final()]).toString("utf8");
+}
+async function savePlexToken(token) {
+  await mkdir(plexDataDir, { recursive: true });
+  const temp = plexTokenFile + ".tmp";
+  await writeFile(temp, encryptPlexToken(token), { mode: 0o600 });
+  await rename(temp, plexTokenFile);
+}
+async function readPlexToken() {
+  try { return decryptPlexToken(await readFile(plexTokenFile, "utf8")); }
+  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+}
+async function getPlexServers(token) {
+  const response = await fetch("https://clients.plex.tv/api/v2/resources?includeHttps=1&includeRelay=1&includeIPv6=1", {
+    headers: { Accept: "application/json", "X-Plex-Product": plexProduct, "X-Plex-Client-Identifier": plexClientIdentifier, "X-Plex-Token": token }
+  });
+  if (!response.ok) throw new Error("Plex n'a pas pu fournir la liste des serveurs (HTTP " + response.status + ").");
+  const resources = await response.json();
+  return (Array.isArray(resources) ? resources : []).filter(item => item.product === "Plex Media Server").map(item => ({
+    name: item.name || item.clientIdentifier || "Serveur Plex",
+    clientIdentifier: item.clientIdentifier || "",
+    owned: Boolean(item.owned),
+    connections: (item.connections || []).map(connection => ({ uri: connection.uri, local: Boolean(connection.local), relay: Boolean(connection.relay), protocol: connection.protocol || "" }))
+  }));
+}
+function requireAdmin(req, res) {
+  if (isAuthenticated(req)) return true;
+  sendJson(res, 401, { error: "Connexion administrateur requise." });
+  return false;
+}
 function sign(value) {
   return createHmac("sha256", secret).update(value).digest("base64url");
 }
@@ -108,6 +154,51 @@ const server = createServer(async (req, res) => {
       attempts.delete(key);
       return sendJson(res, 200, { authenticated: true }, { "Set-Cookie": cookie(makeSession(), ttl) });
     } catch { return sendJson(res, 400, { error: "Requête invalide." }); }
+  }
+  if (url.pathname.startsWith("/api/plex/") && !requireAdmin(req, res)) return;
+  if (req.method === "GET" && url.pathname === "/api/plex/status") {
+    try {
+      const token = await readPlexToken();
+      if (!token) return sendJson(res, 200, { connected: false, servers: [] });
+      const servers = await getPlexServers(token);
+      return sendJson(res, 200, { connected: true, servers });
+    } catch (error) { return sendJson(res, 502, { error: error.message || "Impossible de vérifier Plex." }); }
+  }
+  if (req.method === "POST" && url.pathname === "/api/plex/connect") {
+    if (!sameOrigin(req)) return sendJson(res, 403, { error: "Origine refusée." });
+    try {
+      const response = await fetch("https://plex.tv/api/v2/pins?strong=true", {
+        method: "POST",
+        headers: { Accept: "application/json", "X-Plex-Product": plexProduct, "X-Plex-Client-Identifier": plexClientIdentifier }
+      });
+      if (!response.ok) return sendJson(res, 502, { error: "Plex n'a pas pu créer la demande d'autorisation." });
+      const pin = await response.json();
+      if (!pin.id || !pin.code) return sendJson(res, 502, { error: "Réponse d'autorisation Plex incomplète." });
+      const authParams = new URLSearchParams({ clientID: plexClientIdentifier, code: pin.code, "context[device][product]": plexProduct });
+      return sendJson(res, 200, { pinId: pin.id, code: pin.code, authUrl: "https://app.plex.tv/auth#?" + authParams.toString() });
+    } catch { return sendJson(res, 502, { error: "Impossible de contacter Plex pour commencer la connexion." }); }
+  }
+  if (req.method === "POST" && url.pathname === "/api/plex/poll") {
+    if (!sameOrigin(req)) return sendJson(res, 403, { error: "Origine refusée." });
+    try {
+      const input = await body(req);
+      const pinId = String(input.pinId || "");
+      const code = typeof input.code === "string" ? input.code : "";
+      if (!/^\d{1,20}$/.test(pinId) || !/^[a-z0-9]{8,80}$/i.test(code)) return sendJson(res, 400, { error: "Demande Plex invalide." });
+      const pollUrl = "https://plex.tv/api/v2/pins/" + encodeURIComponent(pinId) + "?" + new URLSearchParams({ code }).toString();
+      const response = await fetch(pollUrl, { headers: { Accept: "application/json", "X-Plex-Client-Identifier": plexClientIdentifier, "X-Plex-Product": plexProduct } });
+      if (!response.ok) return sendJson(res, 502, { error: "La vérification auprès de Plex a échoué." });
+      const pin = await response.json();
+      if (!pin.authToken) return sendJson(res, 200, { authorized: false });
+      await savePlexToken(pin.authToken);
+      const servers = await getPlexServers(pin.authToken);
+      return sendJson(res, 200, { authorized: true, connected: true, servers });
+    } catch (error) { return sendJson(res, 502, { error: error.message || "La connexion Plex n'a pas pu être enregistrée." }); }
+  }
+  if (req.method === "POST" && url.pathname === "/api/plex/disconnect") {
+    if (!sameOrigin(req)) return sendJson(res, 403, { error: "Origine refusée." });
+    try { await unlink(plexTokenFile); } catch (error) { if (error.code !== "ENOENT") return sendJson(res, 500, { error: "Impossible de supprimer les informations Plex." }); }
+    return sendJson(res, 200, { connected: false });
   }
   if (req.method === "POST" && url.pathname === "/api/logout") {
     if (!sameOrigin(req)) return sendJson(res, 403, { error: "Origine refusée." });
