@@ -1201,7 +1201,25 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
     if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) {
       throw const _CatalogConfigurationException();
     }
-    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+
+
+    Future<List<Map<String, dynamic>>> loadType(String type) async {
+      final response = await _fetchAppJson('/api/app/catalog?type=$type');
+      final raw = response['items'];
+      if (raw is! List) return [];
+      return raw
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+
+    if (widget.type == 'all') {
+      final movies = await loadType('movie');
+      final shows = await loadType('show');
+      return [...movies, ...shows];
+    }
+
+    return loadType(widget.type);
+  }
 
   void _refresh() {
     setState(() => _catalogFuture = _loadCatalog());
