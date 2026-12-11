@@ -1,3 +1,10 @@
+## [0.5.3] - 2026-12-11
+
+### Corrigé
+- Transmission de `ULTIMATE_STREAM_API_URL` et `ULTIMATE_STREAM_API_KEY` depuis les secrets GitHub Actions aux compilations Android et Windows via `--dart-define`.
+- L'application Flutter peut désormais appeler les routes de catalogue et d'affiches Plex avec les paramètres configurés dans GitHub Actions.
+- Aucun secret n'est ajouté au dépôt ; les valeurs restent stockées dans les secrets GitHub. La clé d'application est intégrée au binaire compilé et doit donc rester considérée comme extractible par un utilisateur avancé.
+
 ## [0.5.2] - 2026-12-11
 
 ### Corrigé
