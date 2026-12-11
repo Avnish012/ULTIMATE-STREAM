@@ -1,3 +1,12 @@
+## [0.6.4] - 2026-12-11
+
+### Corrigé
+- Correction de la seconde attente obsolète du test d’accueil : le titre réel de la section est « Explorer », et non « Explorer Ultimate Stream ».
+- Le test vérifie désormais les libellés réellement affichés par l’accueil actuel ; aucun changement de l’interface ou du comportement de l’application.
+
+### Vérification
+- Nouvelle exécution GitHub Actions pour l’analyse Dart, les tests widget et les compilations Android / Windows ; résultats à confirmer.
+
 ## [0.6.3] - 2026-12-11
 
 ### Tests
