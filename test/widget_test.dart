@@ -36,4 +36,14 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Saisissez un titre pour rechercher dans Plex.'), findsOneWidget);
   });
+
+  testWidgets('ouvre la section Nouveautés', (tester) async {
+    await tester.pumpWidget(const UltimateStreamApp());
+
+    await tester.tap(find.byIcon(Icons.new_releases_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nouveautés'), findsOneWidget);
+    expect(find.text('Les nouveautés de vos bibliothèques Plex apparaîtront ici après la connexion du catalogue.'), findsOneWidget);
+  });
 }
