@@ -2,6 +2,13 @@
 
 Toutes les évolutions importantes du projet sont consignées ici, y compris les suppressions et retours arrière.
 
+## [0.1.3] - 2026-12-11
+
+### Modifié
+- Mise à jour de `actions/checkout` de v4 vers v7 dans les jobs Android et Windows pour utiliser un runtime Node.js 24.
+- Mise à jour de `actions/upload-artifact` de v4 vers v7 dans les jobs Android et Windows pour utiliser un runtime Node.js 24.
+- Aucun changement apporté au code de l'application Flutter.
+
 ## [0.1.2] - 2026-12-11
 
 ### Corrigé
