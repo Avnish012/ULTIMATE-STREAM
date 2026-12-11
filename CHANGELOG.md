@@ -10,11 +10,15 @@ Toutes les évolutions importantes du projet sont consignées ici, y compris les
 - Définition de l'orientation technique : Flutter / Dart, avec interface TV adaptée à la télécommande.
 - Création du premier socle Flutter : `pubspec.yaml`, `lib/main.dart`, `analysis_options.yaml` et `.gitignore`.
 - Création d'un premier écran d'accueil sombre et adaptatif avec navigation, tuiles Films / Séries et emplacement de connexion Plex.
+- Ajout d'un workflow GitHub Actions pour générer les fichiers de plateforme Android et Windows, analyser le code Dart et tenter les deux compilations.
+- Ajout de l'envoi des résultats de compilation sous forme d'artefacts téléchargeables dans GitHub Actions.
 - Documentation de l'état réel du code et des prochaines étapes.
 
 ### Notes
 - Aucun code de MOVIES-PLUS n'a été copié.
 - Aucun secret Plex ou identifiant n'a été ajouté au dépôt.
 - La connexion Plex, la navigation complète et la lecture vidéo ne sont pas encore implémentées.
-- Le socle doit encore être validé par une compilation Flutter ; les cibles Windows et Android TV nécessiteront une configuration et des tests dédiés.
+- Le workflow de compilation vient d'être ajouté ; aucune exécution réussie n'est encore confirmée.
+- Les fichiers Android et Windows sont générés temporairement pendant le workflow et ne sont pas encore versionnés.
+- Android TV / Google TV nécessite encore une configuration de lancement TV, la prise en charge du focus et des tests sur appareil réel.
 - Le choix du lecteur vidéo reste à valider sur les plateformes cibles.
