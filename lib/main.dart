@@ -777,9 +777,48 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
               final title = (item['title'] ?? 'Sans titre').toString();
               final year = item['year']?.toString() ?? '';
               final thumb = (item['thumb'] ?? '').toString();
-              final imageUrl = thumb.isEmpty ? null : Uri.parse(
-                '${_apiBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/api/app/image',
+              final tmdbPosterUrl = (item['posterUrl'] ?? '').toString();
+              final plexImageUrl = thumb.isEmpty ? null : Uri.parse(
+                '${_apiBaseUrl.replaceFirst(RegExp(r'/+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: imageUrl == null
+                            ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
+                            : Image.network(
+                                imageUrl,
+                                headers: imageUrl == tmdbPosterUrl ? null : {'Authorization': 'Bearer $_apiKey'},
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38)),
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CatalogConfigurationException implements Exception {
+  const _CatalogConfigurationException();
+}
+
+), '')}/api/app/image',
               ).replace(queryParameters: {'path': thumb}).toString();
+              final imageUrl = tmdbPosterUrl.isNotEmpty ? tmdbPosterUrl : plexImageUrl;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
