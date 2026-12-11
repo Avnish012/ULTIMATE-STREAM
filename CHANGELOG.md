@@ -1,3 +1,18 @@
+## [0.5.5] - 2026-12-11
+
+### Ajouté
+- Recherche des affiches TMDB côté serveur pour les films et séries du catalogue Plex, avec correspondance exacte du titre et contrôle de l'année lorsqu'elle est disponible.
+- Utilisation prioritaire de l'affiche TMDB dans Flutter ; si TMDB ne trouve aucune affiche correspondante, l'application conserve automatiquement l'affiche Plex.
+- Mise en cache en mémoire des résultats TMDB (y compris les absences d'affiche) pendant 6 heures et limitation à cinq recherches simultanées.
+- La clé TMDB reste uniquement dans les variables d'environnement Render ; elle n'est jamais transmise à Flutter.
+
+### Configuration
+- Ajouter la variable Render `TMDB_API_KEY` avec la clé API TMDB (clé API v3). Si elle n'est pas configurée, le catalogue continue d'utiliser les affiches Plex.
+
+### Limites
+- Le cache est en mémoire et peut être réinitialisé lors d'un redémarrage ou déploiement Render.
+- Les affiches TMDB sont chargées directement depuis le CDN public TMDB ; les affiches de secours restent servies par le relais Plex existant.
+
 ## [0.5.4] - 2026-12-11
 
 ### Optimisé
