@@ -281,175 +281,134 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
-  const HomePage({
-    super.key,
-    required this.width,
-    required this.onExploreFilms,
-    required this.onExploreSeries,
-    required this.onOpenList,
-  });
-
+class HomePage extends StatefulWidget {
+  const HomePage({super.key, required this.width, required this.onExploreFilms, required this.onExploreSeries, required this.onOpenList});
   final double width;
   final VoidCallback onExploreFilms;
   final VoidCallback onExploreSeries;
   final VoidCallback onOpenList;
+  @override State<HomePage> createState() => _HomePageState();
+}
 
-  @override
-  Widget build(BuildContext context) {
-    final horizontal = width < 600 ? 18.0 : 34.0;
-    return SingleChildScrollView(
-      key: const PageStorageKey<String>('home-scroll'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 0),
-            child: const _HeroBanner(),
-          ),
-          const SizedBox(height: 30),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: horizontal),
-            child: const Text(
-              'Explorer Ultimate Stream',
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
-            ),
-          ),
+class _HomePageState extends State<HomePage> {
+  late Future<List<Map<String, dynamic>>> _movies;
+  late Future<List<Map<String, dynamic>>> _shows;
+  @override void initState() { super.initState(); _movies = _load('movie'); _shows = _load('show'); }
+  Future<List<Map<String, dynamic>>> _load(String type) async {
+    if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) return [];
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+    try {
+      final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+      final request = await client.getUrl(Uri.parse(base + '/api/app/catalog?type=' + type));
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ' + _apiKey);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(const Duration(seconds: 25));
+      if (response.statusCode != 200) return [];
+      final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+      final raw = decoded is Map ? decoded['items'] : null;
+      if (raw is! List) return [];
+      return raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
+    } catch (_) { return []; } finally { client.close(force: true); }
+  }
+  String? _image(Map<String, dynamic> item) {
+    final poster = (item['posterUrl'] ?? '').toString();
+    if (poster.isNotEmpty) return poster;
+    final thumb = (item['thumb'] ?? '').toString();
+    if (thumb.isEmpty || _apiBaseUrl.isEmpty) return null;
+    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    return Uri.parse(base + '/api/app/image').replace(queryParameters: {'path': thumb}).toString();
+  }
+  void _details(Map<String, dynamic> item) {
+    final image = _image(item);
+    showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: const Color(0xFF141414),
+      builder: (context) => SafeArea(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (image != null) SizedBox(height: 230, width: double.infinity, child: CachedNetworkImage(imageUrl: image,
+          httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer ' + _apiKey},
+          fit: BoxFit.cover, errorWidget: (_, __, ___) => Container(color: _surface))),
+        Padding(padding: const EdgeInsets.fromLTRB(22, 20, 22, 28), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text((item['title'] ?? 'Sans titre').toString(), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Text([if (item['year'] != null) item['year'].toString(), item['type'] == 'show' ? 'Série' : 'Film', if ((item['library'] ?? '').toString().isNotEmpty) item['library'].toString()].join('  •  '), style: const TextStyle(color: _muted)),
           const SizedBox(height: 14),
-          SizedBox(
-            height: width < 600 ? 154 : 188,
-            child: ListView(
-              padding: EdgeInsets.symmetric(horizontal: horizontal),
-              scrollDirection: Axis.horizontal,
-              children: [
-                _ExploreCard(
-                  title: 'Films',
-                  subtitle: 'Votre cinéma personnel',
-                  icon: Icons.movie_creation_outlined,
-                  colors: const [Color(0xFF4A1014), Color(0xFF1B1011)],
-                  onTap: onExploreFilms,
-                ),
-                _ExploreCard(
-                  title: 'Séries',
-                  subtitle: 'Saisons et épisodes',
-                  icon: Icons.live_tv_outlined,
-                  colors: const [Color(0xFF202B3D), Color(0xFF11151D)],
-                  onTap: onExploreSeries,
-                ),
-                _ExploreCard(
-                  title: 'Ma liste',
-                  subtitle: 'Vos favoris',
-                  icon: Icons.bookmark_border_rounded,
-                  colors: const [Color(0xFF393020), Color(0xFF17130F)],
-                  onTap: onOpenList,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 30),
-          Padding(
-            padding: EdgeInsets.fromLTRB(horizontal, 0, horizontal, 34),
-            child: const _ConnectionNote(),
-          ),
-        ],
-      ),
+          Text((item['summary'] ?? 'Aucun résumé disponible.').toString(), style: const TextStyle(color: Colors.white70, height: 1.5)),
+          const SizedBox(height: 18),
+          const Text('Lecture Plex', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          const Text('La fiche est connectée au catalogue. Le lecteur vidéo sécurisé sera ajouté dans une prochaine étape. La connexion Plex reste exclusivement dans le site d’administration.', style: TextStyle(color: _muted, height: 1.4)),
+        ])),
+      ]))),
     );
+  }
+  @override Widget build(BuildContext context) {
+    final horizontal = widget.width < 600 ? 16.0 : 34.0;
+    return FutureBuilder<List<List<Map<String, dynamic>>>>(future: Future.wait([_movies, _shows]), builder: (context, snapshot) {
+      final movies = snapshot.data != null && snapshot.data!.isNotEmpty ? snapshot.data![0] : <Map<String, dynamic>>[];
+      final shows = snapshot.data != null && snapshot.data!.length > 1 ? snapshot.data![1] : <Map<String, dynamic>>[];
+      final featured = movies.isNotEmpty ? movies.first : (shows.isNotEmpty ? shows.first : null);
+      return SingleChildScrollView(key: const PageStorageKey<String>('home-scroll'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (featured != null) _StreamingHero(item: featured, imageUrl: _image(featured), onDetails: () => _details(featured), onExplore: widget.onExploreFilms)
+        else const _WelcomeHero(),
+        const SizedBox(height: 26),
+        if (snapshot.connectionState == ConnectionState.waiting && movies.isEmpty && shows.isEmpty) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: _red))),
+        if (movies.isNotEmpty) _PosterRail(title: 'Films récemment ajoutés', items: movies, imageFor: _image, onTap: _details),
+        if (shows.isNotEmpty) _PosterRail(title: 'Vos séries', items: shows, imageFor: _image, onTap: _details),
+        if (movies.isEmpty && shows.isEmpty) Padding(padding: EdgeInsets.symmetric(horizontal: horizontal), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Votre univers, en un seul endroit', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+          SizedBox(height: 10), Text('Connectez votre serveur Plex depuis le site d’administration pour afficher vos films et séries ici.', style: TextStyle(color: _muted, height: 1.5)),
+          SizedBox(height: 16), _ConnectionNote(),
+        ])),
+        const SizedBox(height: 28),
+        Padding(padding: EdgeInsets.symmetric(horizontal: horizontal), child: const Text('Explorer', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
+        const SizedBox(height: 14),
+        SizedBox(height: 154, child: ListView(padding: EdgeInsets.symmetric(horizontal: horizontal), scrollDirection: Axis.horizontal, children: [
+          _ExploreCard(title: 'Films', subtitle: 'Votre cinéma personnel', icon: Icons.movie_creation_outlined, colors: const [Color(0xFF4A1014), Color(0xFF1B1011)], onTap: widget.onExploreFilms),
+          _ExploreCard(title: 'Séries', subtitle: 'Saisons et épisodes', icon: Icons.live_tv_outlined, colors: const [Color(0xFF202B3D), Color(0xFF11151D)], onTap: widget.onExploreSeries),
+          _ExploreCard(title: 'Ma liste', subtitle: 'Vos favoris', icon: Icons.bookmark_border_rounded, colors: const [Color(0xFF393020), Color(0xFF17130F)], onTap: widget.onOpenList),
+        ])), const SizedBox(height: 36),
+      ]));
+    });
   }
 }
 
-class _HeroBanner extends StatelessWidget {
-  const _HeroBanner();
+class _WelcomeHero extends StatelessWidget {
+  const _WelcomeHero();
+  @override Widget build(BuildContext context) => Container(width: double.infinity, height: 340, margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF64151C), Color(0xFF211012), Color(0xFF090909)])),
+    child: const Padding(padding: EdgeInsets.all(24), child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('ULTIMATE STREAM', style: TextStyle(color: _red, fontWeight: FontWeight.w900, letterSpacing: 2)), SizedBox(height: 12),
+      Text('Tout votre divertissement.\nAu même endroit.', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, height: 1.05)),
+      SizedBox(height: 12), Text('Films et séries de votre bibliothèque personnelle.', style: TextStyle(color: Colors.white70)),
+    ])));
+}
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 300, maxHeight: 470),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            Color(0xFF5B1118),
-            Color(0xFF281014),
-            Color(0xFF111111),
-          ],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -12,
-            top: 12,
-            bottom: 0,
-            child: Icon(
-              Icons.movie_filter_rounded,
-              size: 230,
-              color: Colors.white.withValues(alpha: 0.055),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(26),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 540),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _red,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      'ULTIMATE STREAM',
-                      style: TextStyle(
-                        fontSize: 10,
-                        letterSpacing: 1.4,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Votre cinéma.\nVos règles.',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          height: 1.03,
-                          letterSpacing: -1,
-                        ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Retrouvez votre bibliothèque personnelle dans une expérience pensée pour le mobile, le PC et la télévision.',
-                    style: TextStyle(color: Color(0xFFE0DADA), height: 1.45),
-                  ),
-                  const SizedBox(height: 20),
-                  const Row(
-                    children: [
-                      Icon(Icons.info_outline, size: 17, color: Colors.white70),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'La lecture et le catalogue Plex seront activés dans une prochaine étape.',
-                          style: TextStyle(fontSize: 12, color: Colors.white70),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+class _StreamingHero extends StatelessWidget {
+  const _StreamingHero({required this.item, required this.imageUrl, required this.onDetails, required this.onExplore});
+  final Map<String, dynamic> item; final String? imageUrl; final VoidCallback onDetails; final VoidCallback onExplore;
+  @override Widget build(BuildContext context) => Container(height: 390, width: double.infinity, margin: const EdgeInsets.fromLTRB(12, 4, 12, 0), clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: _surface), child: Stack(fit: StackFit.expand, children: [
+      if (imageUrl != null) CachedNetworkImage(imageUrl: imageUrl, httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer ' + _apiKey}, fit: BoxFit.cover, alignment: Alignment.topCenter, errorWidget: (_, __, ___) => Container(color: _surface)),
+      const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x22000000), Color(0xFF080808)], stops: [0.15, 1]))),
+      Positioned(left: 22, right: 22, bottom: 22, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('À LA UNE', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 11)), const SizedBox(height: 8),
+        Text((item['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 29, height: 1.05, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black, blurRadius: 12)])),
+        const SizedBox(height: 8), Text((item['summary'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, height: 1.4)),
+        const SizedBox(height: 14), Wrap(spacing: 10, children: [FilledButton.icon(onPressed: onDetails, icon: const Icon(Icons.info_outline), label: const Text('Plus d’infos')), OutlinedButton.icon(onPressed: onExplore, icon: const Icon(Icons.grid_view_rounded), label: const Text('Catalogue'))]),
+      ])),
+    ]));
+}
+
+class _PosterRail extends StatelessWidget {
+  const _PosterRail({required this.title, required this.items, required this.imageFor, required this.onTap});
+  final String title; final List<Map<String, dynamic>> items; final String? Function(Map<String, dynamic>) imageFor; final ValueChanged<Map<String, dynamic>> onTap;
+  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 26), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))), const SizedBox(height: 12),
+    SizedBox(height: 205, child: ListView.separated(padding: const EdgeInsets.symmetric(horizontal: 18), scrollDirection: Axis.horizontal, itemCount: items.length, separatorBuilder: (_, __) => const SizedBox(width: 11),
+      itemBuilder: (context, index) { final item = items[index]; final image = imageFor(item); return SizedBox(width: 128, child: InkWell(onTap: () => onTap(item), borderRadius: BorderRadius.circular(7), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(7), child: SizedBox(width: double.infinity, child: image == null ? Container(color: _surface, child: const Icon(Icons.movie_outlined, color: _muted)) : CachedNetworkImage(imageUrl: image, httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer ' + _apiKey}, fit: BoxFit.cover, placeholder: (_, __) => Container(color: _surface), errorWidget: (_, __, ___) => Container(color: _surface)))),
+        const SizedBox(height: 6), Text((item['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+      ]))); },
+    )),
+  ]));
 }
 
 class _ExploreCard extends StatelessWidget {
