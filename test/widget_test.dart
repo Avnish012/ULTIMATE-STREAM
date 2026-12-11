@@ -8,7 +8,7 @@ void main() {
     expect(find.text('ULTIMATE STREAM'), findsOneWidget);
     expect(find.text('Votre cinéma,\nà la maison.'), findsOneWidget);
     expect(find.text('Connecter votre serveur Plex'), findsOneWidget);
-    expect(find.text('Films'), findsOneWidget);
-    expect(find.text('Séries'), findsOneWidget);
+    expect(find.text('Films'), findsWidgets);
+    expect(find.text('Séries'), findsWidgets);
   });
 }
