@@ -1,3 +1,11 @@
+## [0.9.1] - 2026-12-11
+
+### Navigation et nouveautés
+- Ajout d'une section « Nouveautés » dans la navigation mobile et ordinateur.
+- La section rassemble les films et les séries depuis les deux catalogues Plex.
+- Les résultats conservent l'ordre récent fourni par Plex (ajout décroissant).
+- La section « Ma liste » reste distincte et n'est pas présentée comme un favori persistant tant que le stockage utilisateur n'existe pas.
+
 ## [0.9.0] - 2026-12-11
 
 ### Interface de recherche façon Netflix
