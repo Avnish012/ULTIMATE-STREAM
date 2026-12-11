@@ -14,14 +14,24 @@ Proposer une interface de découverte et de lecture pour les bibliothèques Plex
 
 Ultimate Stream est un projet indépendant. Il ne réutilise pas le code de MOVIES-PLUS.
 
-## Choix techniques initiaux
+## Choix techniques
 
-- **Flutter / Dart** : base de code partagée pour Android et Windows.
+- **Flutter / Dart** : application native multiplateforme, avec une base de code partagée.
 - **Interface TV dédiée** : navigation au focus et à la télécommande, grandes zones sélectionnables et mise en page adaptée au téléviseur.
 - **Plex** : authentification officielle, découverte du serveur et accès aux bibliothèques via les API Plex.
 - **Lecture vidéo** : intégration à sélectionner après un prototype de compatibilité Android, Windows et Android TV. Le direct play et le transcodage devront être testés selon les codecs et les appareils.
 
 > La compatibilité Android TV/Google TV devra être validée sur un appareil réel. Une interface Flutter Android classique ne suffit pas à garantir une bonne expérience TV.
+
+## État actuel
+
+Le dépôt contient maintenant le premier socle de l'application Flutter :
+- Point d'entrée : `lib/main.dart`.
+- Dépendances et configuration Flutter : `pubspec.yaml`.
+- Règles d'analyse Dart : `analysis_options.yaml`.
+- Exclusions Git pour les fichiers générés et secrets locaux : `.gitignore`.
+
+L'écran initial présente la marque, la navigation, les sections Films et Séries et un emplacement de connexion Plex. La connexion et les actions de navigation sont encore des étapes à implémenter.
 
 ## Principes de sécurité
 
@@ -32,13 +42,13 @@ Ultimate Stream est un projet indépendant. Il ne réutilise pas le code de MOVI
 
 ## Feuille de route
 
-1. Initialiser le projet Flutter et les conventions de code.
-2. Construire l'interface de base et la navigation adaptative mobile / PC / TV.
-3. Implémenter la connexion Plex et la sélection du serveur.
-4. Afficher les bibliothèques, films, séries et détails.
-5. Ajouter la lecture vidéo et les commandes audio / sous-titres.
-6. Ajouter les profils, favoris et reprise de lecture.
-7. Tester les versions Android, Windows et Android TV / Google TV.
+1. **Socle Flutter** — créé ; à valider avec Flutter SDK et compilation.
+2. Navigation adaptative et interface TV avec focus télécommande.
+3. Connexion Plex sécurisée et sélection du serveur.
+4. Affichage des bibliothèques, films, séries et détails.
+5. Prototype du lecteur vidéo et commandes audio / sous-titres.
+6. Profils, favoris et reprise de lecture.
+7. Génération et tests des versions Android, Windows et Android TV / Google TV.
 
 ## Journal du projet
 
