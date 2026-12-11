@@ -2,6 +2,13 @@
 
 Toutes les évolutions importantes du projet sont consignées ici, y compris les suppressions et retours arrière.
 
+## [0.1.4] - 2026-12-11
+
+### Corrigé
+- Remplacement de la compilation Windows Debug par une compilation Windows Release, afin de ne plus dépendre du runtime de débogage Visual C++ (`VCRUNTIME140D.dll`) absent des PC ordinaires.
+- Publication de l'application Windows dans l'artefact `ultimate-stream-windows-release`, depuis le dossier `Release`.
+- La compilation Android reste en mode debug pour les tests d'installation actuels.
+
 ## [0.1.3] - 2026-12-11
 
 ### Modifié
