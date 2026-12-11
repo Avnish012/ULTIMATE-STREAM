@@ -28,6 +28,8 @@ jobs:
         run: flutter pub get
       - name: Analyze Dart code
         run: flutter analyze
+      - name: Run widget tests
+        run: flutter test
       - name: Build debug APK
         run: flutter build apk --debug
       - name: Upload APK
@@ -54,6 +56,8 @@ jobs:
         run: flutter pub get
       - name: Analyze Dart code
         run: flutter analyze
+      - name: Run widget tests
+        run: flutter test
       - name: Build Windows application
         run: flutter build windows --debug
       - name: Upload Windows build
