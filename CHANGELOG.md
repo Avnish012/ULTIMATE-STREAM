@@ -1,3 +1,10 @@
+## [0.9.3] - 2026-12-11
+
+### Correction de la structure Dart
+- Suppression du bloc de catalogue Plex dupliqué qui laissait des fragments de code après les widgets.
+- Reconstruction propre des pages Films, Séries et Nouveautés ainsi que de la fenêtre de recherche Plex.
+- Conservation de la recherche par titre et résumé, des affiches et de l'ouverture des fiches Plex.
+
 ## [0.9.2] - 2026-12-11
 
 ### Correctif de compilation et du catalogue Plex
