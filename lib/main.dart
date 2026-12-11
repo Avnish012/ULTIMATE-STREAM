@@ -524,7 +524,6 @@ class _PlexDetailsSheetState extends State<_PlexDetailsSheet> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final posterUrl = (item['posterUrl'] ?? '').toString();
-    final imageUrl = _imageUrl((item['thumb'] ?? '').toString(), posterUrl: posterUrl);
     return SafeArea(
       child: FractionallySizedBox(
         heightFactor: 0.92,
