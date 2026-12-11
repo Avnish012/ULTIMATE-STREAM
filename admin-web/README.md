@@ -20,6 +20,8 @@ Dans Render → Environment, ajouter :
   `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`
 - `ADMIN_USERNAME` = `Avnish0125` (identifiant administrateur).
 - `ADMIN_PASSWORD_HASH` = hash généré par la commande ci-dessous.
+- `PLEX_DATA_DIR` = `/var/data` (chemin du disque persistant Render).
+- `PLEX_CLIENT_IDENTIFIER` = identifiant stable du client Ultimate Stream (facultatif ; une valeur par défaut est fournie).
 
 Pour créer le hash, depuis `admin-web` :
 
@@ -29,6 +31,10 @@ printf '%s' 'VOTRE_MOT_DE_PASSE_LONG_ET_UNIQUE' | npm run create-admin-hash
 
 Utiliser un mot de passe unique d'au moins 12 caractères. Copier uniquement la sortie du hash dans Render. Ne jamais enregistrer le mot de passe ou ces secrets dans GitHub ni les envoyer dans une conversation.
 
+## Stockage persistant Plex sur Render
+
+Pour conserver la connexion Plex après un redéploiement, attacher un disque persistant Render au service avec le chemin de montage `/var/data`, puis définir `PLEX_DATA_DIR=/var/data`. Sans disque persistant, le stockage local du service peut être perdu lors d’un redéploiement ou d’un remplacement d’instance. Le jeton est chiffré avec AES-256-GCM ; la clé de chiffrement est dérivée de `SESSION_SECRET`. Ne changez pas `SESSION_SECRET` après la connexion Plex, sauf si vous prévoyez de reconnecter Plex.
+
 ## Ce qui est présent
 
 - Page de connexion administrateur avec identifiant et mot de passe.
@@ -36,11 +42,14 @@ Utiliser un mot de passe unique d'au moins 12 caractères. Copier uniquement la 
 - Cookie de session signé, HttpOnly, SameSite=Strict et Secure en production.
 - Limitation temporaire des tentatives de connexion par adresse IP.
 - Tableau de bord initial et route de santé `/api/health`.
+- Connexion Plex via le flux officiel d’autorisation par PIN Plex, lancée depuis le site d’administration.
+- Vérification de la session administrateur sur les routes Plex, récupération des serveurs accessibles et déconnexion Plex.
+- Chiffrement AES-256-GCM du jeton Plex stocké côté serveur ; le jeton n’est jamais renvoyé au navigateur.
 
 ## Ce qui reste à développer
 
-- Connexion officielle Plex OAuth et sélection du serveur.
-- Stockage persistant et chiffré du jeton Plex côté serveur.
+- Sélection du serveur Plex à utiliser par Ultimate Stream et API de configuration destinée à Flutter.
+- Vérification de la configuration du disque persistant Render en production.
 - API authentifiée et limitée pour l'application Flutter.
 - Protection de connexion persistante/partagée avant un déploiement multi-instance.
 
