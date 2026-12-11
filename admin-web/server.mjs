@@ -21,6 +21,15 @@ const plexTokenFile = join(plexDataDir, "plex-token.enc");
 const plexEncryptionKey = createHmac("sha256", secret).update("ultimate-stream-plex-token-v1").digest();
 const plexProduct = "Ultimate Stream Admin";
 
+// Cache en mémoire des adresses Plex : évite une découverte Plex.tv pour chaque affiche.
+const plexConnectionCacheTtlMs = 5 * 60 * 1000;
+let plexConnectionCache = null;
+let plexConnectionPending = null;
+function invalidatePlexConnectionCache() {
+  plexConnectionCache = null;
+  plexConnectionPending = null;
+}
+
 if (secret.length < 32) throw new Error("SESSION_SECRET doit contenir au moins 32 caractères.");
 if (!/^[a-f0-9]{32}:[a-f0-9]{128}$/i.test(passwordHash)) throw new Error("ADMIN_PASSWORD_HASH absent ou invalide.");
 if (!adminUsername || adminUsername.length > 64) throw new Error("ADMIN_USERNAME absent ou invalide.");
@@ -39,6 +48,7 @@ function decryptPlexToken(payload) {
   return Buffer.concat([decipher.update(Buffer.from(record.data, "base64")), decipher.final()]).toString("utf8");
 }
 async function savePlexToken(token) {
+  invalidatePlexConnectionCache();
   await mkdir(plexDataDir, { recursive: true });
   const temp = plexTokenFile + ".tmp";
   await writeFile(temp, encryptPlexToken(token), { mode: 0o600 });
@@ -94,14 +104,35 @@ async function getPlexLibraries(token) {
   throw new Error(lastError?.message || "Impossible de joindre le serveur Plex.");
 }
 
-async function getPlexConnection(token) {
-  const servers = await getPlexServers(token);
-  const selected = servers.find(item => item.name.toLowerCase() === "tv") || servers[0];
-  if (!selected) throw new Error("Aucun serveur Plex Media Server n'est disponible.");
-  const connections = [...selected.connections].filter(item => /^https?:\/\//i.test(item.uri))
-    .sort((a, b) => Number(b.local) - Number(a.local) || Number(a.relay) - Number(b.relay));
-  if (!connections.length) throw new Error("Aucune adresse de connexion disponible pour " + selected.name + ".");
-  return { server: selected.name, connections };
+async function getPlexConnection(token, { forceRefresh = false } = {}) {
+  // Ne conserve qu'une empreinte HMAC du jeton comme clé de cache.
+  const tokenFingerprint = createHmac("sha256", secret).update(token).digest("hex");
+  if (!forceRefresh && plexConnectionCache?.tokenFingerprint === tokenFingerprint && plexConnectionCache.expiresAt > Date.now()) {
+    return plexConnectionCache.value;
+  }
+  // Mutualise aussi les découvertes simultanées déclenchées par plusieurs affiches.
+  if (!forceRefresh && plexConnectionPending?.tokenFingerprint === tokenFingerprint) {
+    return plexConnectionPending.promise;
+  }
+
+  const promise = (async () => {
+    const servers = await getPlexServers(token);
+    const selected = servers.find(item => item.name.toLowerCase() === "tv") || servers[0];
+    if (!selected) throw new Error("Aucun serveur Plex Media Server n'est disponible.");
+    const connections = [...selected.connections].filter(item => /^https?:\/\//i.test(item.uri))
+      .sort((a, b) => Number(b.local) - Number(a.local) || Number(a.relay) - Number(b.relay));
+    if (!connections.length) throw new Error("Aucune adresse de connexion disponible pour " + selected.name + ".");
+    const value = { server: selected.name, connections };
+    plexConnectionCache = { tokenFingerprint, value, expiresAt: Date.now() + plexConnectionCacheTtlMs };
+    return value;
+  })();
+
+  plexConnectionPending = { tokenFingerprint, promise };
+  try {
+    return await promise;
+  } finally {
+    if (plexConnectionPending?.promise === promise) plexConnectionPending = null;
+  }
 }
 async function getPlexCatalog(token, requestedType) {
   const { server, connections } = await getPlexConnection(token);
@@ -334,6 +365,7 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === "POST" && url.pathname === "/api/plex/disconnect") {
     if (!sameOrigin(req)) return sendJson(res, 403, { error: "Origine refusée." });
+    invalidatePlexConnectionCache();
     try { await unlink(plexTokenFile); } catch (error) { if (error.code !== "ENOENT") return sendJson(res, 500, { error: "Impossible de supprimer les informations Plex." }); }
     return sendJson(res, 200, { connected: false });
   }
