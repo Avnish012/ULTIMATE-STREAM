@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart' hide Column;
 import 'package:flutter/widgets.dart' show Column;
+import 'package:cached_network_image/cached_network_image.dart';
 
 const _apiBaseUrl = String.fromEnvironment('ULTIMATE_STREAM_API_URL');
 const _apiKey = String.fromEnvironment('ULTIMATE_STREAM_API_KEY');
@@ -804,11 +805,22 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
                         width: double.infinity,
                         child: imageUrl == null
                             ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
-                            : Image.network(
-                                imageUrl,
-                                headers: tmdbPosterUrl.isNotEmpty ? null : {'Authorization': 'Bearer $_apiKey'},
+                            : CachedNetworkImage(
+                                imageUrl: imageUrl,
+                                httpHeaders: tmdbPosterUrl.isNotEmpty
+                                    ? null
+                                    : {'Authorization': 'Bearer $_apiKey'},
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38)),
+                                fadeInDuration: Duration.zero,
+                                placeholder: (_, __) => Container(color: _surface),
+                                errorWidget: (_, __, ___) => Container(
+                                  color: _surface,
+                                  child: const Icon(
+                                    Icons.broken_image_outlined,
+                                    color: _muted,
+                                    size: 38,
+                                  ),
+                                ),
                               ),
                       ),
                     ),
