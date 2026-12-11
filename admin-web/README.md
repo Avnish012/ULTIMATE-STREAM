@@ -44,7 +44,7 @@ L'API de catalogue est protégée par `PLEX_APP_API_KEY`. Compiler l'application
 flutter build apk --release --dart-define=ULTIMATE_STREAM_API_URL=https://VOTRE-SERVICE.onrender.com --dart-define=ULTIMATE_STREAM_API_KEY=VOTRE_CLE_API
 ```
 
-Pour Windows, remplacer `flutter build apk --release` par `flutter build windows --release`. La clé incluse dans une application distribuée peut être extraite ; elle ne doit donc jamais être considérée comme un secret utilisateur ni remplacer une authentification individuelle. Elle autorise uniquement la lecture du catalogue et des affiches, jamais l'accès direct au jeton Plex.
+Pour Windows, remplacer `flutter build apk --release` par `flutter build windows --release`. La clé incluse dans une application distribuée peut être extraite ; elle ne doit donc jamais être considérée comme un secret utilisateur ni remplacer une authentification individuelle. Elle autorise uniquement les API de catalogue, de détails, de saisons, d'épisodes et d'images, jamais l'accès direct au jeton Plex.
 
 ## Ce qui est présent
 
@@ -56,13 +56,16 @@ Pour Windows, remplacer `flutter build apk --release` par `flutter build windows
 - Connexion Plex via le flux officiel d’autorisation par PIN Plex, lancée depuis le site d’administration.
 - Vérification de la session administrateur sur les routes Plex, récupération des serveurs accessibles et déconnexion Plex.
 - Lecture côté serveur des sections de bibliothèque du serveur nommé « TV » (ou du premier serveur disponible), des éléments films/séries et de leurs affiches ; le jeton Plex reste exclusivement côté serveur.
+- Catalogue Plex paginé par blocs de 200 éléments, sans limite fixe aux 100 premiers résultats.
+- Routes d'application pour les détails des films et séries, les saisons et les épisodes ; les portraits Plex passent aussi par le relais d'images authentifié.
+- Les épisodes sont chargés à la demande lors de l'ouverture d'une saison pour limiter le chargement initial.
 - API de catalogue et de proxification des affiches pour Flutter, protégée par `PLEX_APP_API_KEY`.\n- Affiches TMDB prioritaires pour les films et séries, avec repli automatique sur les affiches Plex si aucune correspondance TMDB exacte n'est trouvée ; la clé TMDB reste côté serveur.
 - Chiffrement AES-256-GCM du jeton Plex stocké côté serveur ; le jeton n’est jamais renvoyé au navigateur.
 
 ## Ce qui reste à développer
 
 - Sélection manuelle du serveur Plex à utiliser par Ultimate Stream.
-- Détails complets des séries, saisons et épisodes ; la première version du catalogue affiche les séries et films, mais ne propose pas encore les pages d'épisodes ni la lecture vidéo.
+- Lecture vidéo intégrée, lecture de fichiers et transcodage Plex ; les saisons, épisodes et fiches détaillées sont désormais disponibles dans le catalogue.
 - Authentification individuelle des utilisateurs de l'application et limitation de débit avancée.
 - Protection de connexion persistante/partagée avant un déploiement multi-instance.
 
