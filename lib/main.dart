@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 const _apiBaseUrl = String.fromEnvironment('ULTIMATE_STREAM_API_URL');
 const _apiKey = String.fromEnvironment('ULTIMATE_STREAM_API_KEY');
@@ -806,45 +806,6 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
                             : Image.network(
                                 imageUrl,
                                 headers: tmdbPosterUrl.isNotEmpty ? null : {'Authorization': 'Bearer $_apiKey'},
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38)),
-                              ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
-                ],
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _CatalogConfigurationException implements Exception {
-  const _CatalogConfigurationException();
-}
-
-), '')}/api/app/image',
-              ).replace(queryParameters: {'path': thumb}).toString();
-              final imageUrl = tmdbPosterUrl.isNotEmpty ? tmdbPosterUrl : plexImageUrl;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(9),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: imageUrl == null
-                            ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
-                            : Image.network(
-                                imageUrl,
-                                headers: {'Authorization': 'Bearer $_apiKey'},
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38)),
                               ),
