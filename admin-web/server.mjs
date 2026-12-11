@@ -269,6 +269,8 @@ async function writeCachedArtwork(imagePath, artwork) {
 }
 async function getPlexArtwork(token, imagePath) {
   if (!/^\/library\/metadata\/\d+\/(thumb|art)\/\d+$/.test(imagePath)) throw new Error("Chemin d'image Plex refusé.");
+  const cached = await readCachedArtwork(imagePath);
+  if (cached) return cached;
   const { connections } = await getPlexConnection(token);
   let lastError;
   for (const connection of connections) {
