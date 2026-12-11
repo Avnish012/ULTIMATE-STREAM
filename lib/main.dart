@@ -165,13 +165,12 @@ class _HomeShellState extends State<HomeShell> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Retrouvez vos films et séries depuis votre bibliothèque Plex.',
+                  'Votre espace de streaming personnel. Retrouvez vos films et séries autorisés.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: const Color(0xFF9AA7BA),
                       ),
                 ),
                 const SizedBox(height: 28),
-                const PlexConnectionCard(),
                 const SizedBox(height: 34),
                 Text(
                   'Explorer votre bibliothèque',
@@ -208,7 +207,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'Vos lectures récentes apparaîtront ici après la connexion Plex.',
+                  'Vos lectures récentes apparaîtront ici après la configuration du serveur depuis le site d’administration.',
                   style: TextStyle(color: Color(0xFF8996A9), height: 1.5),
                 ),
               ],
@@ -253,51 +252,6 @@ class BrandMark extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class PlexConnectionCard extends StatelessWidget {
-  const PlexConnectionCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF24204A), Color(0xFF171D31)],
-        ),
-        border: Border.all(color: const Color(0xFF51458A).withValues(alpha: .5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.dns_rounded, color: Color(0xFFC5B7FF), size: 28),
-          const SizedBox(height: 16),
-          Text(
-            'Connecter votre serveur Plex',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Accédez à vos bibliothèques personnelles. La connexion sécurisée sera ajoutée dans la prochaine étape.',
-            style: TextStyle(color: Color(0xFFC0C4D5), height: 1.45),
-          ),
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: null,
-            icon: const Icon(Icons.link_rounded),
-            label: const Text('Connexion Plex — bientôt disponible'),
-          ),
-        ],
-      ),
     );
   }
 }
