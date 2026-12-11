@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## [0.4.1] - 2026-12-11
+
+### Corrigé
+- Correction du test widget d'accueil : le nom « ULTIMATE STREAM » est volontairement affiché dans le logo supérieur et dans le bandeau principal ; le test vérifie désormais ces deux occurrences au lieu d'en attendre une seule.
+
 ## [0.4.0] - 2026-12-11
 
 ### Modifié
