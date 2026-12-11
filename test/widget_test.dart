@@ -26,3 +26,14 @@ void main() {
     expect(find.text('Les séries et leurs épisodes apparaîtront ici après la connexion du catalogue.'), findsOneWidget);
   });
 }
+
+  testWidgets('ouvre une recherche dans le catalogue Plex', (tester) async {
+    await tester.pumpWidget(const UltimateStreamApp());
+
+    await tester.tap(find.byTooltip('Rechercher'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rechercher'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Saisissez un titre pour rechercher dans Plex.'), findsOneWidget);
+  });
