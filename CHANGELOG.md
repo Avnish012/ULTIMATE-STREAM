@@ -1,3 +1,9 @@
+## [0.5.1] - 2026-12-11
+
+### Corrigé
+- Suppression d'une séquence littérale `\n` isolée à la ligne 659 de `lib/main.dart`, qui empêchait l'analyse Dart de reconnaître la déclaration suivante.
+- Aucun changement fonctionnel au catalogue Plex ; correction limitée à la syntaxe du fichier.
+
 # Journal des modifications
 
 ## [0.5.0] - 2026-12-11
