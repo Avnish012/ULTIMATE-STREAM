@@ -1084,7 +1084,7 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
                   Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                   if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
                 ],
-              );
+              ));
             },
           ),
         );
