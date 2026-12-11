@@ -1,3 +1,13 @@
+## [0.5.7] - 2026-12-11
+
+### Corrigé
+- Rétablissement de l'import officiel `package:flutter/material.dart` : l'API `Column` de `material_ui` n'est pas compatible avec la syntaxe des widgets utilisée dans l'application et provoquait de nombreuses erreurs de compilation.
+- Suppression du second fragment de grille Films / Séries resté après la déclaration de `_CatalogConfigurationException`, qui rendait la fin de `lib/main.dart` invalide.
+- Conservation de la grille de catalogue, de la priorité des affiches TMDB et du relais d'images Plex.
+
+### Note
+- L'analyse peut encore signaler des informations de dépréciation Flutter non bloquantes ; elles sont distinctes des erreurs de compilation corrigées ici.
+
 ## [0.5.6] - 2026-12-11
 
 ### Corrigé
