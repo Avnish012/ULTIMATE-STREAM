@@ -1,166 +1,151 @@
-# Ultimate Stream - Generateur de hash administrateur pour Windows 11
-# Le hash est calcule localement avec Node.js crypto.scrypt (format du serveur).
+# Ultimate Stream - Professional Admin Hash Generator for Windows 11
+# Local scrypt generation compatible with admin-web/server.mjs.
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
 
+$script:Accent = [Drawing.Color]::FromArgb(70,120,255)
+$script:Muted = [Drawing.Color]::FromArgb(153,169,193)
+$script:Surface = [Drawing.Color]::FromArgb(21,30,48)
+$script:Field = [Drawing.Color]::FromArgb(11,18,32)
+$script:White = [Drawing.Color]::FromArgb(242,246,255)
+
 $form = New-Object Windows.Forms.Form
-$form.Text = "Ultimate Stream | Generateur de hash"
-$form.Size = New-Object Drawing.Size(790, 650)
-$form.MinimumSize = New-Object Drawing.Size(790, 650)
-$form.MaximumSize = New-Object Drawing.Size(790, 650)
+$form.Text = "Ultimate Stream | Security Studio"
+$form.Size = New-Object Drawing.Size(900,760)
+$form.MinimumSize = New-Object Drawing.Size(900,760)
+$form.MaximumSize = New-Object Drawing.Size(900,760)
 $form.StartPosition = "CenterScreen"
-$form.BackColor = [Drawing.Color]::FromArgb(9, 13, 24)
-$form.ForeColor = [Drawing.Color]::White
-$form.Font = New-Object Drawing.Font("Segoe UI", 10)
+$form.BackColor = [Drawing.Color]::FromArgb(8,13,24)
+$form.ForeColor = $script:White
+$form.Font = New-Object Drawing.Font("Segoe UI",9)
 $form.FormBorderStyle = "FixedSingle"
 $form.MaximizeBox = $false
 
-function Label($parent, $text, $x, $y, $w, $h, $size, $color, $bold=$false) {
+function Add-Label($parent,[string]$text,[int]$x,[int]$y,[int]$w,[int]$h,[float]$size=9,[Drawing.Color]$color=$script:Muted,[bool]$bold=$false) {
     $c = New-Object Windows.Forms.Label
-    $c.Text = $text
-    $c.Location = New-Object Drawing.Point($x,$y)
-    $c.Size = New-Object Drawing.Size($w,$h)
-    $c.ForeColor = $color
+    $c.Text = $text; $c.Location = New-Object Drawing.Point($x,$y); $c.Size = New-Object Drawing.Size($w,$h); $c.ForeColor = $color
     $style = [Drawing.FontStyle]::Regular
     if ($bold) { $style = [Drawing.FontStyle]::Bold }
     $c.Font = New-Object Drawing.Font("Segoe UI",$size,$style)
-    $parent.Controls.Add($c)
-    return $c
+    $parent.Controls.Add($c); return $c
 }
-function Panel($parent, $x, $y, $w, $h, $color) {
-    $p = New-Object Windows.Forms.Panel
-    $p.Location = New-Object Drawing.Point($x,$y)
-    $p.Size = New-Object Drawing.Size($w,$h)
-    $p.BackColor = $color
-    $parent.Controls.Add($p)
-    return $p
+function Add-Button($parent,[string]$text,[int]$x,[int]$y,[int]$w,[int]$h,[Drawing.Color]$color) {
+    $c = New-Object Windows.Forms.Button
+    $c.Text = $text; $c.Location = New-Object Drawing.Point($x,$y); $c.Size = New-Object Drawing.Size($w,$h)
+    $c.FlatStyle = [Windows.Forms.FlatStyle]::Flat; $c.FlatAppearance.BorderSize = 0
+    $c.BackColor = $color; $c.ForeColor = [Drawing.Color]::White
+    $c.Font = New-Object Drawing.Font("Segoe UI",9,[Drawing.FontStyle]::Bold); $c.Cursor = [Windows.Forms.Cursors]::Hand
+    $parent.Controls.Add($c); return $c
 }
-function Button($parent, $text, $x, $y, $w, $h, $color) {
-    $b = New-Object Windows.Forms.Button
-    $b.Text = $text
-    $b.Location = New-Object Drawing.Point($x,$y)
-    $b.Size = New-Object Drawing.Size($w,$h)
-    $b.FlatStyle = "Flat"
-    $b.FlatAppearance.BorderSize = 0
-    $b.BackColor = $color
-    $b.ForeColor = [Drawing.Color]::White
-    $b.Font = New-Object Drawing.Font("Segoe UI",10,[Drawing.FontStyle]::Bold)
-    $b.Cursor = [Windows.Forms.Cursors]::Hand
-    $parent.Controls.Add($b)
-    return $b
+function Add-TextBox($parent,[int]$x,[int]$y,[int]$w,[int]$h,[bool]$masked=$false) {
+    $c = New-Object Windows.Forms.TextBox
+    $c.Location = New-Object Drawing.Point($x,$y); $c.Size = New-Object Drawing.Size($w,$h)
+    $c.BackColor = $script:Field; $c.ForeColor = $script:White
+    $c.BorderStyle = [Windows.Forms.BorderStyle]::FixedSingle; $c.Font = New-Object Drawing.Font("Segoe UI",10)
+    if ($masked) { $c.UseSystemPasswordChar = $true }
+    $parent.Controls.Add($c); return $c
+}
+function Set-Status([string]$message,[string]$kind="info") {
+    $status.Text = $message
+    switch ($kind) {
+        "success" { $status.ForeColor = [Drawing.Color]::FromArgb(104,220,165); $statusDot.BackColor = [Drawing.Color]::FromArgb(60,205,140) }
+        "error" { $status.ForeColor = [Drawing.Color]::FromArgb(255,133,133); $statusDot.BackColor = [Drawing.Color]::FromArgb(235,85,85) }
+        default { $status.ForeColor = [Drawing.Color]::FromArgb(160,190,245); $statusDot.BackColor = $script:Accent }
+    }
 }
 
-$header = Panel $form 22 20 730 142 ([Drawing.Color]::FromArgb(18,28,47))
-$logo = Label $header "US" 22 20 48 48 17 ([Drawing.Color]::White) $true
-$logo.BackColor = [Drawing.Color]::FromArgb(37,99,235)
-$logo.TextAlign = "MiddleCenter"
-Label $header "ULTIMATE STREAM" 84 20 500 30 20 ([Drawing.Color]::White) $true | Out-Null
-Label $header "ADMIN SECURITY TOOL  /  WINDOWS 11" 86 52 500 18 9 ([Drawing.Color]::FromArgb(147,164,190)) $true | Out-Null
-Label $header "Générateur de hash sécurisé" 22 83 650 30 19 ([Drawing.Color]::White) $true | Out-Null
-Label $header "Création locale avec Node.js • aucun envoi sur Internet" 22 116 680 18 9 ([Drawing.Color]::FromArgb(165,180,202)) | Out-Null
+$header = New-Object Windows.Forms.Panel
+$header.Location = New-Object Drawing.Point(24,20); $header.Size = New-Object Drawing.Size(836,132)
+$header.BackColor = [Drawing.Color]::FromArgb(18,29,50); $form.Controls.Add($header)
+$logo = New-Object Windows.Forms.Panel
+$logo.Location = New-Object Drawing.Point(22,22); $logo.Size = New-Object Drawing.Size(54,54)
+$logo.BackColor = [Drawing.Color]::FromArgb(48,93,220); $header.Controls.Add($logo)
+$logoText = Add-Label $logo "US" 0 14 54 28 17 ([Drawing.Color]::White) $true
+$logoText.TextAlign = [Drawing.ContentAlignment]::MiddleCenter
+Add-Label $header "ULTIMATE STREAM" 92 20 480 28 19 $script:White $true | Out-Null
+Add-Label $header "SECURITY STUDIO  /  WINDOWS 11" 94 51 480 18 8 ([Drawing.Color]::FromArgb(130,158,201)) $true | Out-Null
+Add-Label $header "Générateur de hash administrateur" 22 91 600 25 14 $script:White $true | Out-Null
+Add-Label $header "Outil local • aucune donnée envoyée sur Internet" 520 96 290 18 8 ([Drawing.Color]::FromArgb(150,177,214)) | Out-Null
 
-$card = Panel $form 22 180 730 270 ([Drawing.Color]::FromArgb(17,26,43))
-Label $card "01  /  IDENTIFIANT ADMIN" 22 17 680 20 10 ([Drawing.Color]::FromArgb(125,170,255)) $true | Out-Null
-$user = New-Object Windows.Forms.TextBox
-$user.Location = New-Object Drawing.Point(22,43)
-$user.Size = New-Object Drawing.Size(680,32)
-$user.Text = "Avnish"
-$user.ReadOnly = $true
-$user.BackColor = [Drawing.Color]::FromArgb(29,40,60)
-$user.ForeColor = [Drawing.Color]::White
-$user.BorderStyle = "FixedSingle"
-$user.Font = New-Object Drawing.Font("Segoe UI",11)
-$card.Controls.Add($user)
-Label $card "À configurer dans Render : ADMIN_USERNAME" 24 78 680 18 9 ([Drawing.Color]::FromArgb(137,153,176)) | Out-Null
-Label $card "02  /  NOUVEAU MOT DE PASSE" 22 111 680 20 10 ([Drawing.Color]::FromArgb(125,170,255)) $true | Out-Null
-$pass = New-Object Windows.Forms.TextBox
-$pass.Location = New-Object Drawing.Point(22,137)
-$pass.Size = New-Object Drawing.Size(680,34)
-$pass.UseSystemPasswordChar = $true
-$pass.BackColor = [Drawing.Color]::FromArgb(29,40,60)
-$pass.ForeColor = [Drawing.Color]::White
-$pass.BorderStyle = "FixedSingle"
-$pass.Font = New-Object Drawing.Font("Segoe UI",11)
-$card.Controls.Add($pass)
-Label $card "12 caractères minimum. Utilise un mot de passe neuf et unique." 24 176 680 18 9 ([Drawing.Color]::FromArgb(137,153,176)) | Out-Null
-$generate = Button $card "GÉNÉRER LE HASH" 22 211 680 40 ([Drawing.Color]::FromArgb(37,99,235))
+$card = New-Object Windows.Forms.Panel
+$card.Location = New-Object Drawing.Point(24,170); $card.Size = New-Object Drawing.Size(836,370)
+$card.BackColor = $script:Surface; $form.Controls.Add($card)
+Add-Label $card "CONFIGURATION ADMINISTRATEUR" 24 20 700 22 10 ([Drawing.Color]::FromArgb(126,165,255)) $true | Out-Null
+Add-Label $card "Nom d'utilisateur" 24 59 300 18 9 $script:Muted $true | Out-Null
+$user = Add-TextBox $card 24 82 788 34
+$user.Text = "Avnish"; $user.ReadOnly = $true; $user.BackColor = [Drawing.Color]::FromArgb(27,39,61)
+Add-Label $card "Mot de passe administrateur" 24 137 400 18 9 $script:Muted $true | Out-Null
+$pass = Add-TextBox $card 24 160 788 36 $true
+$show = New-Object Windows.Forms.CheckBox
+$show.Text = "Afficher le mot de passe"; $show.Location = New-Object Drawing.Point(24,205); $show.Size = New-Object Drawing.Size(230,22)
+$show.ForeColor = $script:Muted; $show.BackColor = $script:Surface; $show.Cursor = [Windows.Forms.Cursors]::Hand
+$card.Controls.Add($show)
+$strength = Add-Label $card "Saisis un mot de passe neuf (12 caractères minimum)." 275 205 537 22 8 $script:Muted
+Add-Label $card "Le mot de passe n'est jamais sauvegardé dans ce dossier ni dans GitHub." 24 237 780 18 8 ([Drawing.Color]::FromArgb(132,149,174)) | Out-Null
+$generate = Add-Button $card "GÉNÉRER LE HASH" 24 280 788 48 $script:Accent
 
-$outCard = Panel $form 22 466 730 120 ([Drawing.Color]::FromArgb(17,26,43))
-Label $outCard "03  /  HASH À COLLER DANS RENDER" 22 13 680 20 10 ([Drawing.Color]::FromArgb(125,170,255)) $true | Out-Null
-$hash = New-Object Windows.Forms.TextBox
-$hash.Location = New-Object Drawing.Point(22,39)
-$hash.Size = New-Object Drawing.Size(680,35)
-$hash.ReadOnly = $true
-$hash.BackColor = [Drawing.Color]::FromArgb(8,14,25)
-$hash.ForeColor = [Drawing.Color]::FromArgb(214,226,244)
-$hash.BorderStyle = "FixedSingle"
-$hash.Font = New-Object Drawing.Font("Consolas",9)
-$outCard.Controls.Add($hash)
-$copy = Button $outCard "COPIER LE HASH" 22 80 220 30 ([Drawing.Color]::FromArgb(22,101,52))
+$out = New-Object Windows.Forms.Panel
+$out.Location = New-Object Drawing.Point(24,556); $out.Size = New-Object Drawing.Size(836,122)
+$out.BackColor = $script:Surface; $form.Controls.Add($out)
+Add-Label $out "HASH SCRYPT  /  ADMIN_PASSWORD_HASH" 24 14 700 18 9 ([Drawing.Color]::FromArgb(126,165,255)) $true | Out-Null
+$result = Add-TextBox $out 24 40 788 32
+$result.ReadOnly = $true; $result.Font = New-Object Drawing.Font("Consolas",8); $result.BackColor = [Drawing.Color]::FromArgb(7,12,22)
+$copy = Add-Button $out "COPIER LE HASH" 24 82 190 29 ([Drawing.Color]::FromArgb(28,112,77))
 $copy.Enabled = $false
-$status = Label $form "En attente du mot de passe." 25 596 720 22 9 ([Drawing.Color]::FromArgb(170,185,205))
+$clear = Add-Button $out "EFFACER" 224 82 120 29 ([Drawing.Color]::FromArgb(49,61,82))
 
+$statusDot = New-Object Windows.Forms.Panel
+$statusDot.Location = New-Object Drawing.Point(27,700); $statusDot.Size = New-Object Drawing.Size(9,9); $statusDot.BackColor = $script:Accent
+$form.Controls.Add($statusDot)
+$status = Add-Label $form "Prêt • Node.js sera vérifié au moment de la génération." 45 694 800 24 8 $script:Muted
+
+$show.Add_CheckedChanged({ $pass.UseSystemPasswordChar = -not $show.Checked })
+$pass.Add_TextChanged({
+    $n = $pass.Text.Length
+    if ($n -eq 0) { $strength.Text = "Saisis un mot de passe neuf (12 caractères minimum)."; $strength.ForeColor = $script:Muted }
+    elseif ($n -lt 12) { $strength.Text = "$n caractères • encore " + (12-$n) + " minimum requis"; $strength.ForeColor = [Drawing.Color]::FromArgb(255,158,130) }
+    else { $strength.Text = "$n caractères • longueur minimale respectée"; $strength.ForeColor = [Drawing.Color]::FromArgb(104,220,165) }
+})
 $generate.Add_Click({
     $plain = $pass.Text
-    if ([string]::IsNullOrWhiteSpace($plain) -or $plain.Length -lt 12) {
-        $status.Text = "Erreur : le mot de passe doit contenir au moins 12 caractères."
-        $status.ForeColor = [Drawing.Color]::Salmon
-        return
-    }
+    if ([string]::IsNullOrWhiteSpace($plain) -or $plain.Length -lt 12) { Set-Status "Mot de passe trop court : 12 caractères minimum." "error"; return }
     $node = Get-Command node.exe -ErrorAction SilentlyContinue
-    if (-not $node) {
-        $status.Text = "Node.js est introuvable. Installe Node.js LTS puis relance cet outil."
-        $status.ForeColor = [Drawing.Color]::Salmon
-        return
-    }
-    $generate.Enabled = $false
-    $generate.Text = "GÉNÉRATION EN COURS..."
-    $status.Text = "Calcul cryptographique en cours sur cet ordinateur..."
-    $status.ForeColor = [Drawing.Color]::LightSkyBlue
-    $hash.Clear()
-    $copy.Enabled = $false
+    if (-not $node) { Set-Status "Node.js introuvable. Installe Node.js LTS puis relance cet outil." "error"; return }
+    $nodePath = $node.Source
+    if ([string]::IsNullOrWhiteSpace($nodePath)) { $nodePath = $node.Path }
+    $generate.Enabled = $false; $generate.Text = "GÉNÉRATION EN COURS..."
+    $result.Clear(); $copy.Enabled = $false; Set-Status "Calcul scrypt local en cours..." "info"
     [Windows.Forms.Application]::DoEvents()
+    $proc = $null
     try {
         $js = "const{randomBytes,scryptSync}=require('node:crypto');let p='';process.stdin.setEncoding('utf8');process.stdin.on('data',c=>p+=c);process.stdin.on('end',()=>{const s=randomBytes(16).toString('hex');const h=scryptSync(p,s,64).toString('hex');process.stdout.write(s+':'+h);p='';});"
         $psi = New-Object Diagnostics.ProcessStartInfo
-        $psi.FileName = $node.Source
-        $psi.Arguments = '-e "' + $js + '"'
-        $psi.UseShellExecute = $false
-        $psi.CreateNoWindow = $true
-        $psi.RedirectStandardInput = $true
-        $psi.RedirectStandardOutput = $true
-        $psi.RedirectStandardError = $true
-        $proc = New-Object Diagnostics.Process
-        $proc.StartInfo = $psi
+        $psi.FileName = $nodePath; $psi.Arguments = '-e "' + $js + '"'
+        $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+        $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+        $proc = New-Object Diagnostics.Process; $proc.StartInfo = $psi
         [void]$proc.Start()
-        $proc.StandardInput.Write($plain)
-        $proc.StandardInput.Close()
-        $result = $proc.StandardOutput.ReadToEnd()
-        $err = $proc.StandardError.ReadToEnd()
-        $proc.WaitForExit()
-        if ($proc.ExitCode -ne 0 -or $result -notmatch '^[a-fA-F0-9]{32}:[a-fA-F0-9]{128}$') {
-            throw "Node.js n'a pas pu créer le hash. $err"
-        }
-        $hash.Text = $result
-        $copy.Enabled = $true
-        $status.Text = "Hash généré ! Clique sur COPIER LE HASH, puis colle-le dans Render."
-        $status.ForeColor = [Drawing.Color]::LightGreen
-    } catch {
-        $status.Text = "Erreur : " + $_.Exception.Message
-        $status.ForeColor = [Drawing.Color]::Salmon
-    } finally {
+        $proc.StandardInput.Write($plain); $proc.StandardInput.Close()
+        $generated = $proc.StandardOutput.ReadToEnd(); $errorText = $proc.StandardError.ReadToEnd(); $proc.WaitForExit()
+        if ($proc.ExitCode -ne 0 -or $generated -notmatch '^[a-fA-F0-9]{32}:[a-fA-F0-9]{128}$') { throw "Node.js n'a pas pu générer le hash. $errorText" }
+        $result.Text = $generated; $copy.Enabled = $true
+        Set-Status "Hash généré avec succès. Copie-le et colle-le dans Render." "success"
+    } catch { Set-Status ("Échec : " + $_.Exception.Message) "error" }
+    finally {
         $plain = $null
-        $pass.Clear()
-        $generate.Enabled = $true
-        $generate.Text = "GÉNÉRER LE HASH"
+        if ($proc) { $proc.Dispose() }
+        $pass.Clear(); $generate.Enabled = $true; $generate.Text = "GÉNÉRER LE HASH"
     }
 })
 $copy.Add_Click({
-    if ($hash.Text) {
-        [Windows.Forms.Clipboard]::SetText($hash.Text)
-        $status.Text = "Hash copié. Render > Environment > ADMIN_PASSWORD_HASH."
-        $status.ForeColor = [Drawing.Color]::LightGreen
+    if (-not [string]::IsNullOrWhiteSpace($result.Text)) {
+        [Windows.Forms.Clipboard]::SetText($result.Text)
+        Set-Status "Hash copié. Dans Render, colle-le dans ADMIN_PASSWORD_HASH." "success"
     }
+})
+$clear.Add_Click({
+    $pass.Clear(); $result.Clear(); $copy.Enabled = $false
+    Set-Status "Champs effacés. Aucun hash conservé dans l'outil." "info"
 })
 [void]$form.ShowDialog()
