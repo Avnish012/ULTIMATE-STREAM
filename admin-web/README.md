@@ -22,7 +22,7 @@ Dans Render → Environment, ajouter :
 - `ADMIN_PASSWORD_HASH` = hash généré par la commande ci-dessous.
 - `PLEX_DATA_DIR` = `/var/data` (chemin du disque persistant Render).
 - `PLEX_CLIENT_IDENTIFIER` = identifiant stable du client Ultimate Stream (facultatif ; une valeur par défaut est fournie).
-- `PLEX_APP_API_KEY` = clé aléatoire d'au moins 32 caractères pour autoriser l'application Flutter. Générer avec `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Ne jamais la publier dans GitHub ni la partager.
+- `TMDB_API_KEY` = clé API v3 TMDB (facultative, utilisée côté serveur pour rechercher les affiches ; ne pas la mettre dans Flutter ni dans GitHub).\n- `PLEX_APP_API_KEY` = clé aléatoire d'au moins 32 caractères pour autoriser l'application Flutter. Générer avec `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Ne jamais la publier dans GitHub ni la partager.
 
 Pour créer le hash, depuis `admin-web` :
 
@@ -56,7 +56,7 @@ Pour Windows, remplacer `flutter build apk --release` par `flutter build windows
 - Connexion Plex via le flux officiel d’autorisation par PIN Plex, lancée depuis le site d’administration.
 - Vérification de la session administrateur sur les routes Plex, récupération des serveurs accessibles et déconnexion Plex.
 - Lecture côté serveur des sections de bibliothèque du serveur nommé « TV » (ou du premier serveur disponible), des éléments films/séries et de leurs affiches ; le jeton Plex reste exclusivement côté serveur.
-- API de catalogue et de proxification des affiches pour Flutter, protégée par `PLEX_APP_API_KEY`.
+- API de catalogue et de proxification des affiches pour Flutter, protégée par `PLEX_APP_API_KEY`.\n- Affiches TMDB prioritaires pour les films et séries, avec repli automatique sur les affiches Plex si aucune correspondance TMDB exacte n'est trouvée ; la clé TMDB reste côté serveur.
 - Chiffrement AES-256-GCM du jeton Plex stocké côté serveur ; le jeton n’est jamais renvoyé au navigateur.
 
 ## Ce qui reste à développer
