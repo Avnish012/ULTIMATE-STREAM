@@ -18,6 +18,7 @@ Dans Render → Environment, ajouter :
 - `NODE_ENV` = `production`
 - `SESSION_SECRET` = chaîne aléatoire d'au moins 32 caractères, idéalement générée avec Node :
   `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`
+- `ADMIN_USERNAME` = `Avnish0125` (identifiant administrateur).
 - `ADMIN_PASSWORD_HASH` = hash généré par la commande ci-dessous.
 
 Pour créer le hash, depuis `admin-web` :
@@ -30,7 +31,7 @@ Utiliser un mot de passe unique d'au moins 12 caractères. Copier uniquement la 
 
 ## Ce qui est présent
 
-- Page de connexion administrateur.
+- Page de connexion administrateur avec identifiant et mot de passe.
 - Vérification du mot de passe avec scrypt.
 - Cookie de session signé, HttpOnly, SameSite=Strict et Secure en production.
 - Limitation temporaire des tentatives de connexion par adresse IP.
