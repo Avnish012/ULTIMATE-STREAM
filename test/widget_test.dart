@@ -8,7 +8,7 @@ void main() {
 
     expect(find.text('ULTIMATE STREAM'), findsNWidgets(2));
     expect(find.text('Tout votre divertissement.\nAu même endroit.'), findsOneWidget);
-    expect(find.text('Explorer Ultimate Stream'), findsOneWidget);
+    expect(find.text('Explorer'), findsOneWidget);
     expect(find.text('Votre serveur Plex'), findsOneWidget);
     expect(find.byTooltip('Rechercher'), findsOneWidget);
     expect(find.text('Connecter votre serveur Plex'), findsNothing);
