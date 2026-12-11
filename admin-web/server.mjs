@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { createServer } from "node:http";
+import { Readable } from "node:stream";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -304,6 +305,54 @@ async function getPlexSeasonEpisodes(token, ratingKey) {
   const records = await fetchPlexMetadata(token, ratingKey, "/children");
   return records.filter(item => item.type === "episode").map(plexEpisode);
 }
+
+// Diffuse le fichier Plex en conservant les requêtes Range (reprise et seek).
+// Le jeton Plex n'est utilisé que dans cette fonction côté serveur.
+async function proxyPlexStream(token, ratingKey, rangeHeader, res) {
+  const records = await fetchPlexMetadata(token, ratingKey);
+  const item = records[0];
+  const media = Array.isArray(item?.Media) ? item.Media : [];
+  const parts = media.flatMap(entry => Array.isArray(entry.Part) ? entry.Part : []);
+  const partKey = parts.find(part => typeof part.key === "string" && /^\/library\/parts\/\d+\//.test(part.key))?.key;
+  if (!partKey) throw new Error("Aucun fichier vidéo lisible n'est associé à ce contenu Plex.");
+
+  const { connections } = await getPlexConnection(token);
+  let lastError;
+  for (const connection of connections) {
+    try {
+      const target = new URL(partKey, connection.uri);
+      if (target.origin !== new URL(connection.uri).origin) throw new Error("Origine Plex refusée.");
+      target.searchParams.set("download", "1");
+      const headers = {
+        Accept: "*/*",
+        "X-Plex-Token": token,
+        "X-Plex-Product": plexProduct,
+        "X-Plex-Client-Identifier": plexClientIdentifier
+      };
+      if (rangeHeader && /^bytes=\d*-\d*$/.test(rangeHeader)) headers.Range = rangeHeader;
+      const upstream = await fetch(target, { headers });
+      if (!upstream.ok && upstream.status !== 206) {
+        await upstream.body?.cancel();
+        throw new Error("Plex a refusé la lecture (HTTP " + upstream.status + ").");
+      }
+      const responseHeaders = {
+        "Content-Type": upstream.headers.get("content-type") || "application/octet-stream",
+        "Accept-Ranges": upstream.headers.get("accept-ranges") || "bytes",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff"
+      };
+      for (const name of ["content-length", "content-range"]) {
+        const value = upstream.headers.get(name);
+        if (value) responseHeaders[name] = value;
+      }
+      res.writeHead(upstream.status, responseHeaders);
+      if (upstream.body) Readable.fromWeb(upstream.body).pipe(res);
+      else res.end();
+      return;
+    } catch (error) { lastError = error; }
+  }
+  throw new Error(lastError?.message || "Impossible de lire le fichier Plex.");
+}
 function artworkCacheFile(imagePath) {
   const digest = createHash("sha256").update(imagePath).digest("hex");
   return join(artworkCacheDir, digest + ".json");
@@ -462,6 +511,18 @@ const server = createServer(async (req, res) => {
       const episodes = await getPlexSeasonEpisodes(token, ratingKey);
       return sendJson(res, 200, { count: episodes.length, episodes });
     } catch (error) { return sendJson(res, 502, { error: error.message || "Impossible de charger les épisodes Plex." }); }
+  }
+  if (req.method === "GET" && url.pathname === "/api/app/stream") {
+    try {
+      const ratingKey = url.searchParams.get("ratingKey") || "";
+      if (!/^\\d{1,20}$/.test(ratingKey)) return sendJson(res, 400, { error: "Identifiant Plex invalide." });
+      const token = await readPlexToken();
+      if (!token) return sendJson(res, 409, { error: "Le compte Plex n'est pas connecté." });
+      return await proxyPlexStream(token, ratingKey, req.headers.range || "", res);
+    } catch (error) {
+      if (!res.headersSent) return sendJson(res, 502, { error: error.message || "Impossible de démarrer la lecture Plex." });
+      res.destroy(error);
+    }
   }
   if (req.method === "GET" && url.pathname === "/api/app/image") {
     try {
