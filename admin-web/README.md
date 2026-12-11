@@ -44,11 +44,13 @@ Pour conserver la connexion Plex après un redéploiement, attacher un disque pe
 - Tableau de bord initial et route de santé `/api/health`.
 - Connexion Plex via le flux officiel d’autorisation par PIN Plex, lancée depuis le site d’administration.
 - Vérification de la session administrateur sur les routes Plex, récupération des serveurs accessibles et déconnexion Plex.
+- Lecture côté serveur des sections de bibliothèque du serveur nommé « TV » (ou du premier serveur disponible) et affichage des bibliothèques dans le tableau de bord ; le jeton reste exclusivement côté serveur.
 - Chiffrement AES-256-GCM du jeton Plex stocké côté serveur ; le jeton n’est jamais renvoyé au navigateur.
 
 ## Ce qui reste à développer
 
-- Sélection du serveur Plex à utiliser par Ultimate Stream et API de configuration destinée à Flutter.
+- Sélection manuelle du serveur Plex à utiliser par Ultimate Stream et API de configuration destinée à Flutter.
+- Affichage des films et épisodes individuels à l'intérieur de chaque bibliothèque (cette étape affiche pour l'instant les bibliothèques et leurs types).
 - Vérification de la configuration du disque persistant Render en production.
 - API authentifiée et limitée pour l'application Flutter.
 - Protection de connexion persistante/partagée avant un déploiement multi-instance.
