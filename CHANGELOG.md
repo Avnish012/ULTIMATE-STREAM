@@ -1,3 +1,15 @@
+## [0.5.6] - 2026-12-11
+
+### Corrigé
+- Reconstruction du widget de grille Films / Séries après une insertion incomplète du code de sélection des affiches TMDB.
+- Correction de la construction de l'URL de secours Plex et du choix des en-têtes d'autorisation : TMDB est chargé directement, Plex passe par l'API protégée.
+- Correction du rafraîchissement de la grille pour attendre le rechargement du catalogue.
+- Suppression du fragment de widget dupliqué qui provoquait les erreurs en cascade de l'analyse Dart.
+
+### Préservé
+- Priorité aux affiches TMDB, avec repli sur Plex si aucune affiche TMDB n'est disponible.
+- Aucune clé TMDB ou jeton Plex ajouté à l'application Flutter.
+
 ## [0.5.5] - 2026-12-11
 
 ### Ajouté
