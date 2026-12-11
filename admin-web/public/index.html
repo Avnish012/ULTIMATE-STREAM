@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18"><title>Administration | Ultimate Stream</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--line:#26344c;--muted:#98a8c1;--purple:#8d72ff;--text:#f4f5fb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#28204e 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+.shell{max-width:1120px;margin:auto;padding:28px 22px 56px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.12em;font-size:13px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#ad98ff,#6548dd);display:grid;place-items:center;font-size:23px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:64px}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:12px}
+.hero{max-width:700px;margin-bottom:30px}.eyebrow{color:#b9aaff;text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:700}h1{font-size:clamp(34px,6vw,54px);line-height:1.06;letter-spacing:-.045em;margin:12px 0}p{color:var(--muted)}
+.panel{background:linear-gradient(145deg,rgba(22,32,53,.96),rgba(14,21,36,.96));border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 24px 80px #0003}.login{max-width:440px}
+.field{display:grid;gap:8px;margin:20px 0}.field label{font-size:13px;color:#d7dced}.field input{width:100%;border:1px solid #34435e;border-radius:12px;background:#0a1120;color:white;padding:13px 14px;outline:none}.field input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #8d72ff25}
+button{font:inherit;cursor:pointer}.primary,.secondary{border-radius:12px;padding:12px 17px;font-weight:700}.primary{background:linear-gradient(135deg,#9b83ff,#674de1);color:white;border:0;width:100%}.secondary{background:#202b42;color:white;border:1px solid var(--line)}button:disabled{opacity:.6;cursor:wait}
+.error{color:#ff9d9d;min-height:24px;font-size:13px}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}.card{background:#111a2b;border:1px solid var(--line);border-radius:18px;padding:22px}.card h2{font-size:17px;margin:8px 0}.status{display:inline-flex;align-items:center;gap:8px;color:#f2d28a;font-size:13px}.dot{width:8px;height:8px;background:#e7b75b;border-radius:50%}.muted{font-size:13px}
+.dashboard-head{display:flex;justify-content:space-between;align-items:center;gap:16px}.footer{margin-top:34px;color:#71819b;font-size:12px}.notice{border-left:3px solid var(--purple);padding:10px 14px;background:#8d72ff12;border-radius:0 10px 10px 0}
+@media(max-width:650px){.top{margin-bottom:42px}.grid{grid-template-columns:1fr}.panel{padding:20px}.dashboard-head{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><main class="shell">
+<header class="top"><div class="brand"><div class="logo">▶</div><span>ULTIMATE STREAM<br><small style="color:#9aa8bf;font-weight:600;letter-spacing:.2em">ADMINISTRATION</small></span></div><span class="pill">Espace privé</span></header>
+<section id="loginView" class="panel login"><div class="eyebrow">Accès administrateur</div><h1>Bienvenue.</h1><p>Connectez-vous pour gérer la configuration de votre serveur Ultimate Stream.</p>
+<form id="loginForm"><div class="field"><label for="password">Mot de passe administrateur</label><input id="password" type="password" autocomplete="current-password" required maxlength="1024"></div><button class="primary" id="loginButton" type="submit">Se connecter</button><div class="error" id="loginError" role="alert"></div></form></section>
+<section id="dashboardView" class="hidden"><div class="dashboard-head"><div class="hero"><div class="eyebrow">Vue d'ensemble</div><h1>Tableau de bord</h1><p>Votre espace central pour configurer Ultimate Stream.</p></div><button class="secondary" id="logoutButton">Déconnexion</button></div>
+<div class="grid"><article class="card"><div class="eyebrow">Serveur Plex</div><h2>Connexion Plex</h2><div class="status"><span class="dot"></span>Pas encore configuré</div><p class="muted">La connexion officielle à votre compte Plex sera ajoutée dans la prochaine étape.</p></article>
+<article class="card"><div class="eyebrow">Application</div><h2>Ultimate Stream</h2><div class="status" style="color:#9fe0bd"><span class="dot" style="background:#65c996"></span>Site d'administration actif</div><p class="muted">La liaison à l'application Flutter viendra ensuite.</p></article></div>
+<div class="panel notice" style="margin-top:18px"><strong>Sécurité</strong><p class="muted">Le jeton Plex ne sera jamais placé dans l'application Flutter ni exposé dans le navigateur. Il sera conservé côté serveur.</p></div></section>
+<footer class="footer">Ultimate Stream · Site d'administration privé · Ne partagez pas vos accès.</footer></main>
+<script>
+const loginView=document.querySelector("#loginView"),dashboardView=document.querySelector("#dashboardView"),form=document.querySelector("#loginForm"),errorBox=document.querySelector("#loginError"),loginButton=document.querySelector("#loginButton");
+async function request(path,options={}){const response=await fetch(path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})},credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Une erreur est survenue.");return data}
+function showDashboard(authenticated){loginView.classList.toggle("hidden",authenticated);dashboardView.classList.toggle("hidden",!authenticated)}
+form.addEventListener("submit",async event=>{event.preventDefault();errorBox.textContent="";loginButton.disabled=true;loginButton.textContent="Connexion…";try{await request("/api/login",{method:"POST",body:JSON.stringify({password:document.querySelector("#password").value})});document.querySelector("#password").value="";showDashboard(true)}catch(error){errorBox.textContent=error.message}finally{loginButton.disabled=false;loginButton.textContent="Se connecter"}});
+document.querySelector("#logoutButton").addEventListener("click",async()=>{try{await request("/api/logout",{method:"POST",body:"{}"})}finally{showDashboard(false)}});
+request("/api/session").then(data=>showDashboard(data.authenticated)).catch(()=>showDashboard(false));
+</script></body></html>
