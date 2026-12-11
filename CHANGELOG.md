@@ -1,3 +1,10 @@
+## [0.8.6] - 2026-12-11
+
+### Correctif Windows
+- Ajout du marqueur BOM UTF-8 au script du générateur de mots de passe pour assurer sa lecture correcte par Windows PowerShell 5.1.
+- Remplacement des tirets typographiques des libellés de catégories par des tirets ASCII pour éviter les problèmes d'encodage lors de l'analyse du script.
+- Aucun changement au générateur de hash administrateur, à l'application Flutter ou au site d'administration.
+
 ## [0.8.5] - 2026-12-11
 
 ### Générateur de mots de passe Windows
