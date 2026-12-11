@@ -1,3 +1,12 @@
+## [0.7.1] - 2026-12-11
+
+### Corrigé
+- Suppression de la variable locale `imageUrl` inutilisée dans la fiche détaillée afin de corriger l'avertissement bloquant de `flutter analyze`.
+- Aucun changement fonctionnel du catalogue ou de l'affichage des images.
+
+### Vérification
+- Résultat de `flutter analyze`, des tests et des compilations à confirmer par GitHub Actions.
+
 ## [0.7.0] - 2026-12-11
 
 ### Catalogue Plex enrichi
