@@ -22,6 +22,7 @@ Dans Render → Environment, ajouter :
 - `ADMIN_PASSWORD_HASH` = hash généré par la commande ci-dessous.
 - `PLEX_DATA_DIR` = `/var/data` (chemin du disque persistant Render).
 - `PLEX_CLIENT_IDENTIFIER` = identifiant stable du client Ultimate Stream (facultatif ; une valeur par défaut est fournie).
+- `PLEX_APP_API_KEY` = clé aléatoire d'au moins 32 caractères pour autoriser l'application Flutter. Générer avec `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Ne jamais la publier dans GitHub ni la partager.
 
 Pour créer le hash, depuis `admin-web` :
 
@@ -35,6 +36,16 @@ Utiliser un mot de passe unique d'au moins 12 caractères. Copier uniquement la 
 
 Pour conserver la connexion Plex après un redéploiement, attacher un disque persistant Render au service avec le chemin de montage `/var/data`, puis définir `PLEX_DATA_DIR=/var/data`. Sans disque persistant, le stockage local du service peut être perdu lors d’un redéploiement ou d’un remplacement d’instance. Le jeton est chiffré avec AES-256-GCM ; la clé de chiffrement est dérivée de `SESSION_SECRET`. Ne changez pas `SESSION_SECRET` après la connexion Plex, sauf si vous prévoyez de reconnecter Plex.
 
+## Configuration de l'application Flutter
+
+L'API de catalogue est protégée par `PLEX_APP_API_KEY`. Compiler l'application avec les deux paramètres suivants (remplacer les valeurs par l'URL Render réelle et la même clé que dans Render) :
+
+```bash
+flutter build apk --release --dart-define=ULTIMATE_STREAM_API_URL=https://VOTRE-SERVICE.onrender.com --dart-define=ULTIMATE_STREAM_API_KEY=VOTRE_CLE_API
+```
+
+Pour Windows, remplacer `flutter build apk --release` par `flutter build windows --release`. La clé incluse dans une application distribuée peut être extraite ; elle ne doit donc jamais être considérée comme un secret utilisateur ni remplacer une authentification individuelle. Elle autorise uniquement la lecture du catalogue et des affiches, jamais l'accès direct au jeton Plex.
+
 ## Ce qui est présent
 
 - Page de connexion administrateur avec identifiant et mot de passe.
@@ -44,15 +55,15 @@ Pour conserver la connexion Plex après un redéploiement, attacher un disque pe
 - Tableau de bord initial et route de santé `/api/health`.
 - Connexion Plex via le flux officiel d’autorisation par PIN Plex, lancée depuis le site d’administration.
 - Vérification de la session administrateur sur les routes Plex, récupération des serveurs accessibles et déconnexion Plex.
-- Lecture côté serveur des sections de bibliothèque du serveur nommé « TV » (ou du premier serveur disponible) et affichage des bibliothèques dans le tableau de bord ; le jeton reste exclusivement côté serveur.
+- Lecture côté serveur des sections de bibliothèque du serveur nommé « TV » (ou du premier serveur disponible), des éléments films/séries et de leurs affiches ; le jeton Plex reste exclusivement côté serveur.
+- API de catalogue et de proxification des affiches pour Flutter, protégée par `PLEX_APP_API_KEY`.
 - Chiffrement AES-256-GCM du jeton Plex stocké côté serveur ; le jeton n’est jamais renvoyé au navigateur.
 
 ## Ce qui reste à développer
 
-- Sélection manuelle du serveur Plex à utiliser par Ultimate Stream et API de configuration destinée à Flutter.
-- Affichage des films et épisodes individuels à l'intérieur de chaque bibliothèque (cette étape affiche pour l'instant les bibliothèques et leurs types).
-- Vérification de la configuration du disque persistant Render en production.
-- API authentifiée et limitée pour l'application Flutter.
+- Sélection manuelle du serveur Plex à utiliser par Ultimate Stream.
+- Détails complets des séries, saisons et épisodes ; la première version du catalogue affiche les séries et films, mais ne propose pas encore les pages d'épisodes ni la lecture vidéo.
+- Authentification individuelle des utilisateurs de l'application et limitation de débit avancée.
 - Protection de connexion persistante/partagée avant un déploiement multi-instance.
 
 Le statut Plex affiché est explicitement « pas encore configuré » : aucune connexion Plex fictive n'est effectuée dans cette version.
