@@ -1,0 +1,25 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Platform generated files
+android/.gradle/
+android/local.properties
+windows/flutter/ephemeral/
+macos/Flutter/GeneratedPluginRegistrant.swift
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
