@@ -2,6 +2,12 @@
 
 Toutes les évolutions importantes du projet sont consignées ici, y compris les suppressions et retours arrière.
 
+## [0.1.2] - 2026-12-11
+
+### Corrigé
+- Correction du débordement de mise en page dans les tuiles Films / Séries : remplacement de l'espace flexible `Spacer` par un espacement fixe compatible avec le défilement vertical.
+- Conservation du test widget d'accueil afin de vérifier le rendu réel de l'écran.
+
 ## [0.1.1] - 2026-12-11
 
 ### Corrigé
