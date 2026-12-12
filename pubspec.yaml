@@ -1,5 +1,5 @@
 name: ultimate_stream
-description: Application de streaming multiplateforme connectee a Plex.
+description: Application de streaming multiplateforme avec catalogue par extensions.
 publish_to: "none"
 version: 0.1.0+1
 
