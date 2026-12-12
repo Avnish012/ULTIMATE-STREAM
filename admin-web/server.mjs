@@ -223,7 +223,7 @@ const server = createServer(async (req, res) => {
         return sendJson(res, 400, { error: "Saisissez une adresse HTTPS publique valide." });
       }
       const parsed = new URL(websiteUrl);
-      const candidates = /\\.json(?:$|[?#])/i.test(parsed.pathname)
+      const candidates = /\.json$/i.test(parsed.pathname)
         ? [parsed.toString()]
         : [
             new URL("/.well-known/ultimate-stream.json", parsed.origin).toString(),
