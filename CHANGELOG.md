@@ -1,3 +1,10 @@
+## [0.10.9-dev] - 2026-12-12
+
+### Correctifs Flutter après suppression de l'ancien fournisseur
+- Correction de la fermeture de widget en trop dans la fenêtre Paramètres → Add-ons.
+- Réparation de l'imbrication des widgets qui empêchait l'analyse Dart de reconnaître correctement les classes du catalogue et de la recherche.
+- Relance des vérifications Flutter Android et Windows ; résultats à confirmer dans GitHub Actions.
+
 ## [0.10.8-dev] - 2026-12-12
 
 ### Suppression complète de l'ancien fournisseur média
