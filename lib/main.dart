@@ -507,6 +507,7 @@ class _AddonsSettingsDialogState extends State<_AddonsSettingsDialog> {
             );
             },
           ),
+          ),
           const SizedBox(height: 12),
           const Text('This product uses the TMDB API but is not endorsed or certified by TMDB.', style: TextStyle(color: _muted, fontSize: 11)),
         ],
