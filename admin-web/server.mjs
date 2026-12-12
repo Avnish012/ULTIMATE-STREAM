@@ -21,6 +21,68 @@ const plexDataDir = process.env.PLEX_DATA_DIR || join(root, "data");
 const plexTokenFile = join(plexDataDir, "plex-token.enc");
 const artworkCacheDir = join(plexDataDir, "artwork-cache");
 const artworkCacheMaxAgeSeconds = 60 * 60 * 24 * 365;
+const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\\/+$/, "");
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const supabaseArtworkBucket = process.env.SUPABASE_ARTWORK_BUCKET || "plex-artwork";
+let supabaseBucketReady = false;
+let supabaseBucketPending = null;
+
+function supabaseStorageHeaders(extra = {}) {
+  return { apikey: supabaseServiceRoleKey, Authorization: "Bearer " + supabaseServiceRoleKey, ...extra };
+}
+function supabaseObjectUrl(imagePath) {
+  const key = createHash("sha256").update(imagePath).digest("hex") + ".bin";
+  return supabaseUrl + "/storage/v1/object/" + encodeURIComponent(supabaseArtworkBucket) + "/" + key;
+}
+async function ensureSupabaseArtworkBucket() {
+  if (!supabaseUrl || !supabaseServiceRoleKey) return false;
+  if (supabaseBucketReady) return true;
+  if (supabaseBucketPending) return supabaseBucketPending;
+  const pending = (async () => {
+    const response = await fetch(supabaseUrl + "/storage/v1/bucket", {
+      method: "POST",
+      headers: supabaseStorageHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ id: supabaseArtworkBucket, name: supabaseArtworkBucket, public: false, file_size_limit: 10485760 })
+    });
+    if (!response.ok && response.status !== 409) {
+      const detail = await response.text().catch(() => "");
+      throw new Error("Création du bucket Supabase impossible (HTTP " + response.status + "): " + detail.slice(0, 200));
+    }
+    supabaseBucketReady = true;
+    return true;
+  })();
+  supabaseBucketPending = pending;
+  try { return await pending; }
+  finally { if (supabaseBucketPending === pending) supabaseBucketPending = null; }
+}
+async function readSupabaseArtwork(imagePath) {
+  try {
+    if (!(await ensureSupabaseArtworkBucket())) return null;
+    const response = await fetch(supabaseObjectUrl(imagePath), { headers: supabaseStorageHeaders(), signal: AbortSignal.timeout(8000) });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Lecture Supabase Storage HTTP " + response.status);
+    return { body: Buffer.from(await response.arrayBuffer()), contentType: response.headers.get("content-type") || "image/jpeg" };
+  } catch (error) {
+    console.warn("Cache Supabase indisponible, utilisation du cache local:", error.message);
+    return null;
+  }
+}
+async function writeSupabaseArtwork(imagePath, artwork) {
+  try {
+    if (!(await ensureSupabaseArtworkBucket())) return false;
+    const response = await fetch(supabaseObjectUrl(imagePath), {
+      method: "POST",
+      headers: supabaseStorageHeaders({ "Content-Type": artwork.contentType, "x-upsert": "true", "Cache-Control": "31536000" }),
+      body: artwork.body,
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error("Écriture Supabase Storage HTTP " + response.status + ": " + (await response.text().catch(() => "")).slice(0, 200));
+    return true;
+  } catch (error) {
+    console.warn("Enregistrement du cache Supabase impossible:", error.message);
+    return false;
+  }
+}
 const plexEncryptionKey = createHmac("sha256", secret).update("ultimate-stream-plex-token-v1").digest();
 const plexProduct = "Ultimate Stream Admin";
 
@@ -405,12 +467,24 @@ async function writeCachedArtwork(imagePath, artwork) {
   }
 }
 async function getPlexArtwork(token, imagePath) {
-  const cached = await readCachedArtwork(imagePath);
-  if (cached) return cached;
+  const remoteCached = await readSupabaseArtwork(imagePath);
+  if (remoteCached) {
+    await writeCachedArtwork(imagePath, remoteCached).catch(() => {});
+    return remoteCached;
+  }
+  const localCached = await readCachedArtwork(imagePath);
+  if (localCached) {
+    await writeSupabaseArtwork(imagePath, localCached);
+    return localCached;
+  }
   const pending = artworkPending.get(imagePath);
   if (pending) return pending;
 
-  const promise = fetchPlexArtwork(token, imagePath);
+  const promise = (async () => {
+    const artwork = await fetchPlexArtwork(token, imagePath);
+    await writeSupabaseArtwork(imagePath, artwork);
+    return artwork;
+  })();
   artworkPending.set(imagePath, promise);
   try {
     return await promise;
