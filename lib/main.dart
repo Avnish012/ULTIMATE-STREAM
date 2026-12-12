@@ -462,7 +462,7 @@ class _PlexDetailsSheetState extends State<_PlexDetailsSheet> {
           'title': (details['title'] ?? widget.item['title'] ?? 'Sans titre').toString(),
           'summary': (details['summary'] ?? widget.item['summary'] ?? '').toString(),
           'year': (details['year'] ?? widget.item['year'] ?? '').toString(),
-          'posterUrl': '',
+          'posterUrl': (details['posterUrl'] ?? widget.item['posterUrl'] ?? '').toString().isNotEmpty ? (details['posterUrl'] ?? widget.item['posterUrl']).toString() : (_imageUrl((details['thumb'] ?? widget.item['thumb'] ?? '').toString()) ?? ''),
         });
         if (mounted) setState(() => _isFavorite = true);
       }
@@ -1199,7 +1199,13 @@ class _LibraryPageState extends State<LibraryPage> {
         itemBuilder: (context, index) {
           final item = items[index];
           return ListTile(
-            leading: const Icon(Icons.bookmark, color: _red),
+            leading: SizedBox(width: 54, height: 76, child: (item['poster_url'] ?? '').toString().isEmpty
+              ? const Icon(Icons.bookmark, color: _red)
+              : CachedNetworkImage(
+                  imageUrl: (item['poster_url'] ?? '').toString(), fit: BoxFit.cover,
+                  httpHeaders: (item['poster_url'] ?? '').toString().contains('/api/app/image') ? {'Authorization': 'Bearer $_apiKey'} : null,
+                  errorWidget: (_, __, ___) => const Icon(Icons.bookmark, color: _red),
+                )),
             title: Text((item['title'] ?? 'Sans titre').toString()),
             subtitle: Text((item['year'] ?? '').toString()),
             trailing: IconButton(
