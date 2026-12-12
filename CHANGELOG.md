@@ -1,3 +1,12 @@
+## [0.9.5] - 2026-12-12
+
+### Optimisation du catalogue et des affiches Plex
+- Ajout d'un cache serveur de 60 secondes pour les catalogues Films et Séries, indexé par empreinte du jeton Plex afin d'éviter de réutiliser les données d'une autre connexion.
+- Mutualisation des chargements de catalogue simultanés : plusieurs écrans qui demandent le même catalogue partagent la même requête Plex.
+- Déduplication des téléchargements d'affiches simultanés ; le cache disque d'affiches existant et le cache local Flutter sont conservés.
+- Invalidation du cache de catalogue lors du changement ou de la déconnexion du compte Plex.
+- Vérification du parcours de lecture existant : films et épisodes ouvrent le même lecteur à partir de leur propre identifiant Plex. La lecture réelle nécessite encore un essai avec le serveur Plex connecté.
+
 ## [0.9.4] - 2026-12-11
 
 - Mise à jour des tests de recherche Plex pour vérifier l'état réel affiché lorsque le catalogue n'est pas configuré dans l'environnement de test.
