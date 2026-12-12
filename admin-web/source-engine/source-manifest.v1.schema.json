@@ -26,7 +26,8 @@
       "properties": {
         "protocol": { "const": "https-json-v1" },
         "baseUrl": { "type": "string", "format": "uri", "pattern": "^https://" },
-        "catalogPath": { "type": "string", "pattern": "^/", "maxLength": 300 }
+        "catalogPath": { "type": "string", "pattern": "^/", "maxLength": 300 },
+        "playbackPath": { "type": "string", "pattern": "^/", "maxLength": 300 }
       }
     },
     "catalogs": {
