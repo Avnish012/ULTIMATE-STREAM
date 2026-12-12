@@ -18,6 +18,7 @@ const _red = Color(0xFFE50914);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  FocusManager.instance.highlightStrategy = FocusHighlightStrategy.always;
   MediaKit.ensureInitialized();
   runApp(const UltimateStreamApp());
 }
@@ -39,6 +40,8 @@ class UltimateStreamApp extends StatelessWidget {
         useMaterial3: true,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: _background,
+        focusColor: Colors.white24,
+        hoverColor: Colors.white10,
         colorScheme: scheme,
         fontFamily: 'Roboto',
         appBarTheme: const AppBarTheme(
@@ -60,7 +63,10 @@ class UltimateStreamApp extends StatelessWidget {
           }),
         ),
       ),
-      home: const HomeShell(),
+      home: const FocusTraversalGroup(
+        policy: ReadingOrderTraversalPolicy(),
+        child: HomeShell(),
+      ),
     );
   }
 }
