@@ -4,6 +4,8 @@
 - Le catalogue unifié de l'application utilise maintenant TMDB comme seule source de fiches, titres et affiches ; les add-ons ne génèrent plus de doublons de présentation.
 - Ajout de la route de découverte des flux par identifiant TMDB : elle interroge les add-ons activés qui déclarent la capacité playback.
 - Les connecteurs catalogue+lecture existants peuvent être associés à un titre TMDB via leur tmdbId ; les connecteurs playback-only peuvent recevoir directement l'identifiant TMDB et le type de média.
+- Transmission des références saison/épisode aux add-ons vidéo pour la lecture des séries.
+- Validation stricte du chemin de lecture personnalisé dans le manifeste.
 - Dans Flutter, Play recherche les sources vidéo et propose un choix lorsque plusieurs add-ons fournissent un flux, puis conserve le lecteur intégré existant.
 - Extension du manifeste pour déclarer un chemin de lecture personnalisé ; le chemin par défaut reste /playback.
 - Conservation de Plex et de l'ancienne route de lecture pour compatibilité.
