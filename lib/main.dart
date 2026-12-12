@@ -361,7 +361,7 @@ class _HomePageState extends State<HomePage> {
         if (shows.isNotEmpty) _PosterRail(title: 'Séries à découvrir', items: shows, imageFor: _image, onTap: _details),
         if (movies.isEmpty && shows.isEmpty) Padding(padding: EdgeInsets.symmetric(horizontal: horizontal), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Votre univers, en un seul endroit', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-          SizedBox(height: 10), Text('Activez vos add-ons depuis les paramètres pour afficher vos films et séries ici.', style: TextStyle(color: _muted, height: 1.5)),
+          SizedBox(height: 10), Text('Le catalogue TMDB est indisponible. Vérifiez la configuration de l’API TMDB.', style: TextStyle(color: _muted, height: 1.5)),
           SizedBox(height: 16),
         ])),
         const SizedBox(height: 28),
