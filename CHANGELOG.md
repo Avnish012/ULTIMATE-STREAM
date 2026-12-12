@@ -7,6 +7,8 @@
 - Ajout dans Flutter d'un accès Paramètres → Add-ons depuis le menu de profil, d'une liste d'extensions activables/désactivables, de bannières/rangées alimentées par le catalogue unifié, d'une fiche de contenu basée sur TMDB et d'un écran de lecture source.
 - Le profil est encore limité à la préférence locale "default" par installation : le système de vrais profils et leur identité sécurisée restent à implémenter. L'installation et la suppression des add-ons restent réservées au panneau d'administration.
 - Ajout du formulaire d’installation par URL de manifeste et de la liste/suppression des add-ons dans le tableau de bord d’administration.
+- Ajout du chargement des saisons et épisodes depuis TMDB et de la résolution Play par saison/épisode via le connecteur.
+- Ajout de l’attribution TMDB dans les paramètres de l’application.
 - Documentation du protocole connecteur HTTPS JSON v1 : routes /catalog et /playback, structure des éléments et limites de sécurité.
 - Les connecteurs doivent respecter les droits des fournisseurs et exposer les routes JSON documentées ; aucun code exécutable tiers n'est chargé. Les flux vidéo doivent être autorisés par leur fournisseur.
 - Cette étape ne fournit pas encore de catalogue public prêt à installer : aucun fournisseur tiers n'est préconfiguré. Les pages Plex existantes sont conservées pendant la transition.
