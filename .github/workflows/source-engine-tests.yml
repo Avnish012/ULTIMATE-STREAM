@@ -1,0 +1,36 @@
+name: Source Engine Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "admin-web/source-engine/**"
+      - "admin-web/tests/**"
+      - "admin-web/package.json"
+      - ".github/workflows/source-engine-tests.yml"
+  pull_request:
+    paths:
+      - "admin-web/source-engine/**"
+      - "admin-web/tests/**"
+      - "admin-web/package.json"
+      - ".github/workflows/source-engine-tests.yml"
+
+jobs:
+  source-engine:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin-web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check source-engine/manifest.mjs
+          node --check source-engine/secure-transport.mjs
+      - name: Run Source Engine tests
+        run: npm test
