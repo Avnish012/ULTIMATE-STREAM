@@ -3,7 +3,7 @@
 ### Compatibilité Android TV et Google TV
 - Ajout d’une étape de configuration idempotente du manifeste Android après la génération du projet Flutter : catégorie de lancement Leanback, fonctionnalité Android TV facultative et écran tactile non obligatoire.
 - Ajout d’une bannière paysage dédiée pour l’affichage de l’application dans les lanceurs Android TV.
-- Activation permanente des indicateurs de focus et d’un ordre de navigation clavier/télécommande dans l’application Flutter ; les commandes Android D-pad peuvent ainsi déplacer le focus entre les contrôles compatibles.
+- Activation du mode automatique d’indication du focus et d’un ordre de navigation clavier/télécommande dans l’application Flutter ; les commandes Android D-pad peuvent ainsi déplacer le focus entre les contrôles compatibles sans imposer un focus visuel permanent sur téléphone.
 - Le même APK Android reste utilisable sur téléphone et téléviseur ; la génération de l’APK est conservée dans GitHub Actions.
 - La validation sur appareils physiques/émulateur Android TV, la navigation complète de chaque écran et la publication Play Store restent à effectuer.
 
