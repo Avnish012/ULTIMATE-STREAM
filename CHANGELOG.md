@@ -1,3 +1,14 @@
+## [0.10.4-dev] - 2026-12-12
+
+### Sécurisation du transport réseau des connecteurs
+- Ajout de `admin-web/source-engine/secure-transport.mjs` : contrôle des adresses IPv4/IPv6 publiques et refus des plages privées, locales, réservées et de documentation.
+- Résolution DNS contrôlée : si une seule réponse DNS est privée ou réservée, le nom d’hôte entier est refusé.
+- Requête HTTPS épinglée sur une adresse IP validée afin d’éviter une seconde résolution DNS au moment de la connexion.
+- Redirections suivies manuellement avec revalidation DNS/IP à chaque destination ; maximum de trois redirections et port HTTPS standard uniquement.
+- Délais d’attente plafonnés, taille maximale de réponse contrôlée, certificat TLS vérifié et réponses limitées au JSON.
+- Ajout de tests couvrant IPv4, IPv6, noms locaux, ports, identifiants URL et réponses DNS mixtes.
+- Cette couche est une primitive de sécurité prête à être utilisée par le registre et les adaptateurs ; aucune route d’installation ni requête de connecteur n’est encore activée. Les routes Plex existantes ne sont pas modifiées.
+
 ## [0.10.3-dev] - 2026-12-12
 
 ### Première fondation du Source Engine
