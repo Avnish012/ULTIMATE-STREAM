@@ -1,3 +1,10 @@
+## [0.10.2-dev] - 2026-12-12
+
+### Correctifs de l'analyse Flutter
+- Ajout des accolades aux conditions de chargement, d'erreur et de liste vide dans `LibraryPage`.
+- Déclaration `const` du texte d'état vide afin de respecter les règles d'analyse Dart et d'éviter une reconstruction inutile.
+- Aucun changement fonctionnel au chargement, à l'affichage ou à la gestion des favoris.
+
 ## [0.10.1-dev] - 2026-12-12
 
 ### Identité technique propre à Ultimate Stream
