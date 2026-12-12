@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { getTmdbDetails, getTmdbSeasonEpisodes, searchTmdb } from "./source-engine/tmdb-client.mjs";
+import { getTmdbCatalog, getTmdbDetails, getTmdbSeasonEpisodes, searchTmdb } from "./source-engine/tmdb-client.mjs";
 import { validateSourceManifest } from "./source-engine/manifest.mjs";
 import { requestSourceJson, resolvePublicHost, validateSourceUrlSyntax } from "./source-engine/secure-transport.mjs";
 
@@ -380,21 +380,58 @@ const server = createServer(async (req, res) => {
     const type = url.searchParams.get("type") || "movie";
     if (!["movie", "show", "all"].includes(type)) return sendJson(res, 400, { error: "Type de catalogue invalide." });
     try {
+      const items = await getTmdbCatalog(type, tmdbReadAccessToken, { language: "fr-FR" });
+      return sendJson(res, 200, { items, catalogProvider: "tmdb", playbackSources: "on-demand" });
+    } catch (error) { return sendJson(res, 502, { error: error.message || "Catalogue TMDB indisponible." }); }
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/app/source-playback-options") {
+    const installationId = req.headers["x-installation-id"] || "";
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    const tmdbId = Number(url.searchParams.get("tmdbId"));
+    const mediaType = url.searchParams.get("type") || "";
+    if (!Number.isSafeInteger(tmdbId) || tmdbId <= 0 || !["movie", "series"].includes(mediaType)) {
+      return sendJson(res, 400, { error: "Référence TMDB ou type de média invalide." });
+    }
+    try {
       const [sources, preferences] = await Promise.all([
         sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", status: "eq.installed" }),
-        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled,sort_order", installation_id: "eq." + installationId, profile_key: "eq.default", order: "sort_order.asc" })
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled", installation_id: "eq." + installationId, profile_key: "eq.default" })
       ]);
       const prefMap = new Map(preferences.map(item => [item.source_id, item.enabled]));
-      const active = sources.filter(source => prefMap.has(source.source_id) ? prefMap.get(source.source_id) === true : true);
-      const results = await Promise.allSettled(active.filter(source => source.manifest.capabilities.includes("catalog")).map(source => loadConnectorCatalog(source, type)));
-      const items = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
-      const unique = new Map();
-      for (const item of items) {
-        const key = item.tmdbId ? "tmdb:" + item.tmdbId : item.title.toLowerCase() + ":" + item.year;
-        if (!unique.has(key)) unique.set(key, item);
-      }
-      return sendJson(res, 200, { items: [...unique.values()], sources: active.length, failedSources: results.filter(item => item.status === "rejected").length });
-    } catch (error) { return sendJson(res, 503, { error: error.message || "Catalogue des add-ons indisponible." }); }
+      const active = sources.filter(source =>
+        (prefMap.has(source.source_id) ? prefMap.get(source.source_id) === true : true) &&
+        source.manifest?.capabilities?.includes("playback")
+      );
+      const attempts = await Promise.allSettled(active.map(async source => {
+        let sourceItemId = String(tmdbId);
+        if (source.manifest.capabilities.includes("catalog")) {
+          const catalog = await loadConnectorCatalog(source, mediaType === "movie" ? "movie" : "show");
+          const match = catalog.find(item => Number(item.tmdbId) === tmdbId);
+          if (!match) return null;
+          sourceItemId = match.sourceItemId;
+        }
+        const playbackPath = source.manifest.transport.playbackPath || "/playback";
+        const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\/+$/, "") + playbackPath);
+        endpoint.searchParams.set("id", sourceItemId);
+        endpoint.searchParams.set("tmdbId", String(tmdbId));
+        endpoint.searchParams.set("type", mediaType);
+        const data = await requestSourceJson(endpoint.toString(), {
+          timeoutMs: source.manifest.limits?.requestTimeoutMs || 8000,
+          maxResponseBytes: 256 * 1024
+        });
+        if (typeof data.url !== "string" || !validateSourceUrlSyntax(data.url)) throw new Error("URL de flux HTTPS invalide.");
+        const mediaUrl = new URL(data.url);
+        await resolvePublicHost(mediaUrl.hostname.replace(/^\[|\]$/g, ""));
+        return { sourceId: source.source_id, sourceName: source.name, url: mediaUrl.toString(), title: String(data.title || "").slice(0, 300) };
+      }));
+      const options = attempts.flatMap(result => result.status === "fulfilled" && result.value ? [result.value] : []);
+      return sendJson(res, 200, {
+        tmdbId, type: mediaType, options,
+        checkedSources: active.length,
+        failedSources: attempts.filter(result => result.status === "rejected").length
+      });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Recherche des sources vidéo impossible." }); }
   }
 
   if (req.method === "GET" && url.pathname === "/api/app/source-playback") {
