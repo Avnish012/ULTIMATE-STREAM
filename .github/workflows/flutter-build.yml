@@ -14,6 +14,9 @@ jobs:
   android:
     name: Android Mobile and TV APKs
     runs-on: ubuntu-latest
+    env:
+      # Reduce simultaneous Maven requests; the Mobile build warms the cache for TV.
+      GRADLE_OPTS: -Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -24,6 +27,10 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Generate Android project files
         run: flutter create --platforms=android .
       - name: Configure separate Mobile and TV variants
@@ -38,12 +45,34 @@ jobs:
         env:
           ULTIMATE_STREAM_API_URL: ${{ secrets.ULTIMATE_STREAM_API_URL }}
           ULTIMATE_STREAM_API_KEY: ${{ secrets.ULTIMATE_STREAM_API_KEY }}
-        run: flutter build apk --debug --flavor mobile --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --debug --flavor mobile --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Mobile APK build failed; retrying in ${delay}s (attempt $((attempt + 1))/3)..."
+              sleep "$delay"
+            fi
+          done
+          exit 1
       - name: Build Android TV APK
         env:
           ULTIMATE_STREAM_API_URL: ${{ secrets.ULTIMATE_STREAM_API_URL }}
           ULTIMATE_STREAM_API_KEY: ${{ secrets.ULTIMATE_STREAM_API_KEY }}
-        run: flutter build apk --debug --flavor tv --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --debug --flavor tv --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Android TV APK build failed; retrying in ${delay}s (attempt $((attempt + 1))/3)..."
+              sleep "$delay"
+            fi
+          done
+          exit 1
       - name: Upload Mobile and TV APKs
         uses: actions/upload-artifact@v7
         with:
