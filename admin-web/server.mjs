@@ -83,6 +83,24 @@ async function writeSupabaseArtwork(imagePath, artwork) {
     return false;
   }
 }
+function validInstallationId(value) {
+  return typeof value === "string" && /^[a-f0-9-]{36}$/i.test(value);
+}
+async function supabaseFavoritesRequest(method, installationId, payload = null) {
+  if (!supabaseUrl || !supabaseServiceRoleKey) throw new Error("Le stockage Supabase des favoris n'est pas configuré.");
+  const endpoint = supabaseUrl + "/rest/v1/app_favorites";
+  const headers = { ...supabaseStorageHeaders({ "Content-Type": "application/json", Accept: "application/json" }), Prefer: "return=representation" };
+  const url = new URL(endpoint);
+  if (method === "GET" || method === "DELETE") {
+    url.searchParams.set("installation_id", "eq." + installationId);
+    url.searchParams.set("select", "item_key,item_type,rating_key,title,summary,year,poster_url,created_at");
+    if (method === "GET") url.searchParams.set("order", "created_at.desc");
+  }
+  if (method === "POST") headers.Prefer = "resolution=merge-duplicates,return=representation";
+  const response = await fetch(url, { method, headers, body: payload ? JSON.stringify(payload) : undefined, signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw new Error("Stockage des favoris indisponible (HTTP " + response.status + ").");
+  return response.status === 204 ? [] : await response.json();
+}
 const plexEncryptionKey = createHmac("sha256", secret).update("ultimate-stream-plex-token-v1").digest();
 const plexProduct = "Ultimate Stream Admin";
 
@@ -596,6 +614,38 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/api/health") return sendJson(res, 200, { status: "ok", service: "ultimate-stream-admin" });
 
   if (url.pathname.startsWith("/api/app/") && !requireAppKey(req, res)) return;
+  if (url.pathname.startsWith("/api/app/favorites")) {
+    const installationId = req.headers["x-installation-id"] || "";
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    try {
+      if (req.method === "GET" && url.pathname === "/api/app/favorites") {
+        const items = await supabaseFavoritesRequest("GET", installationId);
+        return sendJson(res, 200, { items });
+      }
+      if (req.method === "POST" && url.pathname === "/api/app/favorites") {
+        const input = await body(req);
+        const ratingKey = String(input.ratingKey || "");
+        const type = input.type === "show" ? "show" : input.type === "movie" ? "movie" : "";
+        const title = String(input.title || "").trim().slice(0, 300);
+        if (!/^\d{1,20}$/.test(ratingKey) || !type || !title) return sendJson(res, 400, { error: "Informations du favori invalides." });
+        const item = { installation_id: installationId, item_key: type + ":" + ratingKey, item_type: type, rating_key: ratingKey, title, summary: String(input.summary || "").slice(0, 4000), year: String(input.year || "").slice(0, 8), poster_url: String(input.posterUrl || "").slice(0, 2000) };
+        const saved = await supabaseFavoritesRequest("POST", installationId, item);
+        return sendJson(res, 200, { item: saved[0] || item });
+      }
+      if (req.method === "DELETE" && url.pathname === "/api/app/favorites") {
+        const ratingKey = url.searchParams.get("ratingKey") || "";
+        const type = url.searchParams.get("type") || "";
+        if (!/^\d{1,20}$/.test(ratingKey) || !["movie", "show"].includes(type)) return sendJson(res, 400, { error: "Favori invalide." });
+        const endpoint = new URL(supabaseUrl + "/rest/v1/app_favorites");
+        endpoint.searchParams.set("installation_id", "eq." + installationId);
+        endpoint.searchParams.set("item_key", "eq." + type + ":" + ratingKey);
+        const response = await fetch(endpoint, { method: "DELETE", headers: supabaseStorageHeaders({ Prefer: "return=minimal" }), signal: AbortSignal.timeout(10000) });
+        if (!response.ok) throw new Error("Suppression du favori impossible (HTTP " + response.status + ").");
+        return sendJson(res, 200, { removed: true });
+      }
+      return sendJson(res, 405, { error: "Méthode non autorisée." });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Stockage des favoris indisponible." }); }
+  }
   if (req.method === "GET" && url.pathname === "/api/app/catalog") {
     try {
       const type = url.searchParams.get("type");
