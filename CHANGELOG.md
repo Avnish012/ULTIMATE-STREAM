@@ -4,7 +4,7 @@
 - Ajout de la migration Supabase `supabase/migrations/202612120001_app_favorites.sql` pour stocker les favoris par installation, avec unicité par élément et index de lecture.
 - Activation de Row Level Security sans politique publique : l'accès doit rester exclusivement côté serveur via la clé `service_role`.
 - Ajout des routes serveur authentifiées pour lire, ajouter et supprimer les favoris via Supabase REST ; la clé service_role reste exclusivement côté serveur.
-- Ajout du bouton « Ajouter à Ma liste » dans les fiches Plex et d'une grille « Ma liste » avec actualisation et suppression.
+- Ajout du bouton « Ajouter à Ma liste » dans les fiches Plex et d'une liste « Ma liste » avec affiches, actualisation, ouverture des fiches et suppression.
 - L'identifiant d'installation est conservé dans le répertoire temporaire local de l'application ; une suppression des données temporaires peut créer une nouvelle liste d'appareil.
 - La migration SQL doit être appliquée dans Supabase et le schéma public doit être activé pour la Data API ; seuls les droits service_role sont accordés.
 - Analyse Dart, tests et builds Android/Windows encore à exécuter ; fonctionnement réel Supabase/Plex non encore confirmé.
