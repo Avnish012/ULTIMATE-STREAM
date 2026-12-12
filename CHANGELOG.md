@@ -1,3 +1,13 @@
+## [0.10.3-dev] - 2026-12-12
+
+### Première fondation du Source Engine
+- Ajout du contrat JSON versionné `admin-web/source-engine/source-manifest.v1.schema.json` pour décrire l’identité, les capacités, le transport HTTPS, les catalogues et les limites d’un connecteur.
+- Ajout d’un validateur Node.js sans dépendance externe : version, identifiant, capacités, propriétés inconnues, transport et limites sont contrôlés.
+- Les manifestes n’acceptent aucune propriété exécutable ; les URL déclarées doivent utiliser HTTPS.
+- Ajout de tests Node natifs couvrant les manifestes valides et invalides, et de la commande `npm test` dans `admin-web`.
+- Cette étape ne connecte ni n’installe encore de source et ne modifie pas les parcours Plex existants.
+- Important : la validation du manifeste ne suffit pas à sécuriser les requêtes réseau ; le contrôle DNS/IP, les redirections, les délais et les tailles de réponse devront être appliqués au moment de chaque appel sortant.
+
 ## [0.10.2-dev] - 2026-12-12
 
 ### Correctifs de l'analyse Flutter
