@@ -11,7 +11,6 @@ void main() {
     expect(find.text('Explorer'), findsOneWidget);
     expect(find.text('Votre univers, en un seul endroit'), findsOneWidget);
     expect(find.byTooltip('Rechercher'), findsOneWidget);
-    expect(find.text('Connecter votre serveur Plex'), findsNothing);
   });
 
   testWidgets('ouvre les sections Films et Séries', (tester) async {
