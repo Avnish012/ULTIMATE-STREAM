@@ -1064,6 +1064,7 @@ class _SearchDialogState extends State<_SearchDialog> {
       final request = await client.getUrl(Uri.parse('$base/api/app/unified-catalog?type=$type'));
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      request.headers.set('X-Installation-Id', await _getInstallationId());
       final response = await request.close().timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) return [];
       final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -1085,10 +1086,7 @@ class _SearchDialogState extends State<_SearchDialog> {
   String? _image(Map<String, dynamic> item) {
     final poster = (item['posterUrl'] ?? '').toString();
     if (poster.isNotEmpty) return poster;
-    final thumb = (item['thumb'] ?? '').toString();
-    if (thumb.isEmpty || _apiBaseUrl.isEmpty) return null;
-    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-    return Uri.parse('$base/api/app/image').replace(queryParameters: {'path': thumb}).toString();
+    return null;
   }
 
   @override
@@ -1304,7 +1302,7 @@ class _SearchDialogState extends State<_SearchDialog> {
     final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
-      final request = await client.getUrl(Uri.parse('$base/api/app/catalog?type=$type'));
+      final request = await client.getUrl(Uri.parse('$base/api/app/unified-catalog?type=$type'));
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       final response = await request.close().timeout(const Duration(seconds: 20));
