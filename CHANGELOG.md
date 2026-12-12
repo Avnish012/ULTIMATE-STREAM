@@ -5,6 +5,7 @@
 - Refus explicite des réponses DNS sans adresse IP valide, avec un message exploitable au lieu d’une exception Node.js « Invalid IP address: undefined ».
 - Conservation des contrôles de sécurité : seules les IP publiques sont acceptées, les réponses mixtes/privées restent bloquées et la connexion HTTPS reste épinglée sur l’IP validée.
 - Ajout d’un test couvrant une réponse DNS sans adresse IP.
+- Correction complémentaire de la normalisation des noms d’hôte IPv6 entre crochets.
 - Aucun contournement des protections réseau ni désactivation de la validation DNS/IP.
 
 ## [0.10.11-dev] - 2026-12-12
