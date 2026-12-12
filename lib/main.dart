@@ -195,14 +195,14 @@ class _HomeShellState extends State<HomeShell> {
               'Les films des add-ons activés apparaîtront ici.',
         );
       case 2:
-        return const PlexCatalogPage(
+        return const SourceCatalogPage(
           title: 'Séries',
           type: 'show',
           emptyMessage:
               'Les séries et leurs épisodes apparaîtront ici après la connexion du catalogue.',
         );
       case 3:
-        return const PlexCatalogPage(
+        return const SourceCatalogPage(
           title: 'Nouveautés',
           type: 'all',
           emptyMessage:
@@ -337,7 +337,7 @@ class _HomePageState extends State<HomePage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF141414),
-      builder: (_) => item['sourceId'] != null ? _UnifiedDetailsSheet(item: item) : _PlexDetailsSheet(item: item),
+      builder: (_) => _UnifiedDetailsSheet(item: item),
     );
   }
   @override Widget build(BuildContext context) {
@@ -426,9 +426,9 @@ Future<Map<String, dynamic>> _fetchAppJson(String path) async {
     final body = await response.transform(utf8.decoder).join();
     final decoded = jsonDecode(body);
     if (response.statusCode != 200) {
-      throw Exception(decoded is Map ? decoded['error'] ?? 'Erreur Plex.' : 'Erreur Plex.');
+      throw Exception(decoded is Map ? decoded['error'] ?? 'Erreur de service.' : 'Erreur de service.');
     }
-    if (decoded is! Map) throw Exception('Réponse Plex invalide.');
+    if (decoded is! Map) throw Exception('Réponse du service invalide.');
     return Map<String, dynamic>.from(decoded);
   } finally {
     client.close(force: true);
@@ -1379,13 +1379,13 @@ class _SearchDialogState extends State<_SearchDialog> {
                 }
                 if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
                   return const Center(child: Text(
-                    'Aucun catalogue disponible. Vérifiez la connexion Plex.',
+                    'Aucun catalogue disponible. Activez un add-on compatible.',
                     textAlign: TextAlign.center, style: TextStyle(color: _muted),
                   ));
                 }
                 final query = _controller.text.trim().toLowerCase();
                 if (query.isEmpty) {
-                  return const Center(child: Text('Saisissez un titre pour rechercher dans Plex.', style: TextStyle(color: _muted)));
+                  return const Center(child: Text('Saisissez un titre pour rechercher dans les add-ons.', style: TextStyle(color: _muted)));
                 }
                 final results = snapshot.data!.where((item) {
                   final title = (item['title'] ?? '').toString().toLowerCase();
