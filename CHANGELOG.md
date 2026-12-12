@@ -1,3 +1,14 @@
+## [0.10.7-dev] - 2026-12-12
+
+### Catalogue unifié et gestion des add-ons
+- Ajout des routes serveur d'installation d'un add-on par URL de manifeste (administration uniquement), de suppression, de liste des extensions et d'activation/désactivation.
+- Ajout d'un agrégateur de catalogues déclaratifs utilisant le protocole HTTPS JSON du moteur de sources ; normalisation des films/séries et déduplication par identifiant TMDB lorsque disponible.
+- Ajout d'une résolution de lecture par connecteur avec contrôle HTTPS, résolution DNS publique et vérification de la capacité playback.
+- Ajout dans Flutter d'un accès Paramètres → Add-ons depuis le menu de profil, d'une liste d'extensions activables/désactivables, de bannières/rangées alimentées par le catalogue unifié, d'une fiche de contenu basée sur TMDB et d'un écran de lecture source.
+- Le profil est encore limité à la préférence locale "default" par installation : le système de vrais profils et leur identité sécurisée restent à implémenter. L'installation et la suppression des add-ons restent réservées au panneau d'administration.
+- Les connecteurs doivent respecter les droits des fournisseurs et exposer les routes JSON documentées ; aucun code exécutable tiers n'est chargé. Les flux vidéo doivent être autorisés par leur fournisseur.
+- Cette étape ne fournit pas encore de catalogue public prêt à installer : aucun fournisseur tiers n'est préconfiguré. Les pages Plex existantes sont conservées pendant la transition.
+
 ## [0.10.6-dev] - 2026-12-12
 
 ### Première intégration des métadonnées TMDB
