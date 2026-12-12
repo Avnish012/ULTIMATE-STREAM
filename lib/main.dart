@@ -554,6 +554,7 @@ class _UnifiedDetailsSheet extends StatefulWidget {
 class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
   late Future<Map<String, dynamic>> _future;
   bool _starting = false;
+  final Map<int, Future<List<Map<String, dynamic>>>> _episodeFutures = {};
   @override
   void initState() {
     super.initState();
@@ -562,6 +563,14 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
     _future = id is num
         ? _fetchAppJson('/api/app/metadata/details?id=$id&type=$type')
         : Future.value(widget.item);
+  }
+
+  Future<List<Map<String, dynamic>>> _loadSeasonEpisodes(int seasonNumber) async {
+    final id = widget.item['tmdbId'];
+    if (id is! num) return [];
+    final data = await _fetchAppJson('/api/app/metadata/season?id=$id&season=$seasonNumber');
+    final raw = data['episodes'];
+    return raw is List ? raw.whereType<Map>().map((episode) => Map<String, dynamic>.from(episode)).toList() : <Map<String, dynamic>>[];
   }
 
   Future<void> _play() async {
@@ -629,7 +638,43 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                       const SizedBox(height: 18),
                       const Text('Saisons', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                       for (final season in seasons)
-                        ListTile(title: Text((season['name'] ?? 'Saison').toString()), subtitle: Text('${season['episodeCount'] ?? 0} épisodes')),
+                        Builder(builder: (context) {
+                          final seasonNumber = (season['seasonNumber'] as num?)?.toInt() ?? 0;
+                          final future = _episodeFutures[seasonNumber];
+                          return ExpansionTile(
+                            title: Text((season['name'] ?? 'Saison').toString()),
+                            subtitle: Text('${season['episodeCount'] ?? 0} épisodes'),
+                            onExpansionChanged: (expanded) {
+                              if (expanded && !_episodeFutures.containsKey(seasonNumber)) {
+                                setState(() => _episodeFutures[seasonNumber] = _loadSeasonEpisodes(seasonNumber));
+                              }
+                            },
+                            children: [
+                              if (future == null)
+                                const ListTile(title: Text('Ouvrez cette saison pour charger les épisodes.'))
+                              else
+                                FutureBuilder<List<Map<String, dynamic>>>(
+                                  future: future,
+                                  builder: (context, episodeSnapshot) {
+                                    if (episodeSnapshot.connectionState != ConnectionState.done) {
+                                      return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(color: _red)));
+                                    }
+                                    final episodes = episodeSnapshot.data ?? [];
+                                    if (episodes.isEmpty) return const ListTile(title: Text('Aucun épisode disponible.'));
+                                    return Column(children: [
+                                      for (final episode in episodes)
+                                        ListTile(
+                                          leading: episode['stillUrl'] == null ? const Icon(Icons.play_circle_outline) : CachedNetworkImage(imageUrl: episode['stillUrl'].toString(), width: 92, height: 54, fit: BoxFit.cover),
+                                          title: Text('${episode['episodeNumber'] ?? ''}. ${episode['title'] ?? 'Épisode'}'),
+                                          subtitle: Text((episode['overview'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
+                                          trailing: const Icon(Icons.info_outline, color: _muted),
+                                        ),
+                                    ]);
+                                  },
+                                ),
+                            ],
+                          );
+                        }),
                     ],
                   ]),
                 ),
