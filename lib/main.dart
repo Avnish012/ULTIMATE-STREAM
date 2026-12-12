@@ -1537,28 +1537,36 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
   }
 
   Future<List<Map<String, dynamic>>> _loadCatalog() async {
-    if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) {
-      throw const _CatalogConfigurationException();
-    }
+    if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw const _CatalogConfigurationException();
     final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
     final types = widget.type == 'all' ? const ['movie', 'show'] : [widget.type];
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {
       final combined = <Map<String, dynamic>>[];
+      final installationId = await _getInstallationId();
       for (final type in types) {
-        final request = await client.getUrl(Uri.parse('$base/api/app/catalog?type=$type'));
-        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
-        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-        final response = await request.close().timeout(const Duration(seconds: 35));
-        final body = await response.transform(utf8.decoder).join();
-        final decoded = jsonDecode(body);
-        if (response.statusCode != 200) {
-          final message = decoded is Map ? (decoded['error'] ?? 'Erreur du catalogue Plex.').toString() : 'Erreur du catalogue Plex.';
-          throw Exception(message);
+        final unifiedRequest = await client.getUrl(Uri.parse('$base/api/app/unified-catalog?type=$type'));
+        unifiedRequest.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+        unifiedRequest.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        unifiedRequest.headers.set('X-Installation-Id', installationId);
+        final unifiedResponse = await unifiedRequest.close().timeout(const Duration(seconds: 35));
+        final unifiedBody = await unifiedResponse.transform(utf8.decoder).join();
+        if (unifiedResponse.statusCode == 200) {
+          final unifiedDecoded = jsonDecode(unifiedBody);
+          final unifiedItems = unifiedDecoded is Map ? unifiedDecoded['items'] : null;
+          if (unifiedItems is List) {
+            combined.addAll(unifiedItems.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
+          }
         }
-        final rawItems = decoded is Map ? decoded['items'] : null;
-        if (rawItems is List) {
-          combined.addAll(rawItems.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
+        // Keep the existing Plex catalogue available during migration.
+        final plexRequest = await client.getUrl(Uri.parse('$base/api/app/catalog?type=$type'));
+        plexRequest.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+        plexRequest.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        final plexResponse = await plexRequest.close().timeout(const Duration(seconds: 35));
+        if (plexResponse.statusCode == 200) {
+          final plexDecoded = jsonDecode(await plexResponse.transform(utf8.decoder).join());
+          final plexItems = plexDecoded is Map ? plexDecoded['items'] : null;
+          if (plexItems is List) combined.addAll(plexItems.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
         }
       }
       return combined;
@@ -1611,7 +1619,7 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
             const SizedBox(height: 14),
             Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            const Text('Cette bibliothèque Plex ne contient pas encore de contenu.', style: TextStyle(color: _muted)),
+            const Text('Activez un add-on ou connectez votre bibliothèque pour afficher les contenus.', style: TextStyle(color: _muted)),
             const SizedBox(height: 16),
             FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
           ]));
@@ -1639,7 +1647,7 @@ class _PlexCatalogPageState extends State<PlexCatalogPage> {
               return InkWell(
                 onTap: () => showModalBottomSheet<void>(
                   context: context, isScrollControlled: true, backgroundColor: const Color(0xFF141414),
-                  builder: (_) => _PlexDetailsSheet(item: item),
+                  builder: (_) => item['sourceId'] != null ? _UnifiedDetailsSheet(item: item) : _PlexDetailsSheet(item: item),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(child: ClipRRect(
