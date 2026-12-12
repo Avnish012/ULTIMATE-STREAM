@@ -87,13 +87,45 @@ function parseHttpsUrl(value) {
   return { url, hostname };
 }
 
-export async function resolvePublicHost(hostname, resolver = dns.lookup) {
-  if (net.isIP(hostname)) {
-    if (!isPublicIp(hostname)) throw new Error("Adresse IP privée ou réservée interdite.");
-    return [{ address: hostname, family: net.isIP(hostname) }];
+async function lookupAllPublicCandidates(hostname) {
+  const records = await dns.lookup(hostname, { all: true, verbatim: true });
+  if (Array.isArray(records) && records.length > 0 &&
+      records.every(record => record && typeof record.address === "string" && net.isIP(record.address) !== 0)) {
+    return records;
   }
-  const records = await resolver(hostname, { all: true, verbatim: true });
-  if (!Array.isArray(records) || records.length === 0) throw new Error("Le nom d’hôte ne possède aucune adresse IP.");
+
+  // Some hosting DNS shims return an incomplete lookup result. Retry using
+  // explicit A/AAAA queries; never accept a result without a concrete IP.
+  const answers = await Promise.allSettled([dns.resolve4(hostname), dns.resolve6(hostname)]);
+  const fallback = [];
+  for (let index = 0; index < answers.length; index += 1) {
+    const answer = answers[index];
+    if (answer.status !== "fulfilled" || !Array.isArray(answer.value)) continue;
+    for (const address of answer.value) {
+      if (typeof address === "string" && net.isIP(address) !== 0) {
+        fallback.push({ address, family: index === 0 ? 4 : 6 });
+      }
+    }
+  }
+  return fallback;
+}
+
+export async function resolvePublicHost(hostname, resolver = lookupAllPublicCandidates) {
+  if (typeof hostname !== "string" || !hostname.trim()) {
+    throw new Error("Nom d’hôte manquant pour la vérification DNS.");
+  }
+  const normalizedHost = hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+  if (net.isIP(normalizedHost)) {
+    if (!isPublicIp(normalizedHost)) throw new Error("Adresse IP privée ou réservée interdite.");
+    return [{ address: normalizedHost, family: net.isIP(normalizedHost) }];
+  }
+  const records = await resolver(normalizedHost, { all: true, verbatim: true });
+  if (!Array.isArray(records) || records.length === 0) {
+    throw new Error("Le DNS n’a renvoyé aucune adresse IP exploitable pour ce site.");
+  }
+  if (records.some(record => !record || typeof record.address !== "string" || net.isIP(record.address) === 0)) {
+    throw new Error("Le DNS du site a renvoyé une adresse IP absente ou invalide. Réessayez ou vérifiez le domaine.");
+  }
   // Reject the entire hostname if even one answer is non-public (DNS rebinding/mixed answers).
   if (records.some(record => !isPublicIp(record.address))) throw new Error("Le DNS de la source renvoie une adresse privée ou réservée.");
   return records;
