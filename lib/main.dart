@@ -1115,65 +1115,70 @@ class _ConnectionNote extends StatelessWidget {
   }
 }
 
-class LibraryPage extends StatelessWidget {
-  const LibraryPage({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.message,
-  });
 
+class LibraryPage extends StatefulWidget {
+  const LibraryPage({super.key, required this.title, required this.subtitle, required this.icon, required this.message});
   final String title;
   final String subtitle;
   final IconData icon;
   final String message;
+  @override State<LibraryPage> createState() => _LibraryPageState();
+}
 
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 62, color: _red),
-              const SizedBox(height: 20),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                style: const TextStyle(color: _muted),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: _surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFF303030)),
-                ),
-                child: Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, height: 1.5),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+class _LibraryPageState extends State<LibraryPage> {
+  late Future<List<Map<String, dynamic>>> _favorites;
+  @override void initState() { super.initState(); _favorites = _loadFavorites(); }
+  Future<void> _refresh() async { final next = _loadFavorites(); setState(() => _favorites = next); await next; }
+  @override Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _favorites, builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(color: _red));
+      if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.cloud_off_outlined, size: 48, color: _red),
+        const SizedBox(height: 12),
+        Text(snapshot.error.toString().replaceFirst('Exception: ', ''), textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
+      ]));
+      final items = snapshot.data ?? [];
+      if (items.isEmpty) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(widget.icon, size: 58, color: _red),
+        const SizedBox(height: 16),
+        Text(widget.title, style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 8),
+        Text('Votre liste est vide. Ajoutez un film ou une série depuis sa fiche.', style: const TextStyle(color: _muted), textAlign: TextAlign.center),
+      ]));
+      return RefreshIndicator(color: _red, onRefresh: _refresh, child: ListView.separated(
+        padding: const EdgeInsets.all(16), itemCount: items.length,
+        separatorBuilder: (_, __) => const Divider(color: Color(0xFF303030)),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          return ListTile(
+            leading: const Icon(Icons.bookmark, color: _red),
+            title: Text((item['title'] ?? 'Sans titre').toString()),
+            subtitle: Text((item['year'] ?? '').toString()),
+            trailing: IconButton(
+              tooltip: 'Retirer de Ma liste',
+              icon: const Icon(Icons.bookmark_remove_outlined),
+              onPressed: () async {
+                try {
+                  await _favoriteRequest('DELETE', ratingKey: (item['rating_key'] ?? '').toString(), type: (item['item_type'] ?? '').toString());
+                  await _refresh();
+                } catch (error) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+                }
+              },
+            ),
+            onTap: () => showModalBottomSheet<void>(
+              context: context, isScrollControlled: true, backgroundColor: const Color(0xFF141414),
+              builder: (_) => _PlexDetailsSheet(item: {
+                'ratingKey': item['rating_key'], 'title': item['title'], 'type': item['item_type'],
+                'year': item['year'], 'summary': item['summary'],
+              }),
+            ),
+          );
+        },
+      ));
+    });
 }
 
 class BrandMark extends StatelessWidget {
