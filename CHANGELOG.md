@@ -1,3 +1,11 @@
+## [0.10.18-dev] - 2026-12-12
+
+### Correctif Gradle des variantes Android
+- Activation explicite de la fonctionnalité Android Gradle Plugin `buildFeatures.resValues`, nécessaire aux valeurs de ressources `app_name` définies par les variantes Mobile et TV.
+- Le script de configuration reste idempotent : il vérifie aussi ce paramètre lorsque les variantes existent déjà, au lieu de quitter trop tôt.
+- Aucun changement aux identifiants distincts, aux manifestes de lancement, à l'interface Flutter ou à la distribution APK directe.
+- La compilation Android doit être relancée dans GitHub Actions pour confirmer le correctif.
+
 ## [0.10.17-dev] - 2026-12-12
 
 ### Séparation des applications Android Mobile et TV
