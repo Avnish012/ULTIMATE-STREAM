@@ -1,0 +1,94 @@
+import { requestSourceJson } from "./secure-transport.mjs";
+
+const TMDB_API = "https://api.themoviedb.org/3";
+const IMAGE_BASE = "https://image.tmdb.org/t/p";
+
+function requiredToken(token) {
+  if (typeof token !== "string" || token.trim().length < 20) {
+    throw new Error("Le jeton API TMDB n’est pas configuré sur le serveur.");
+  }
+  return token.trim();
+}
+
+function safeLanguage(value) {
+  return typeof value === "string" && /^[a-z]{2}-[A-Z]{2}$/.test(value) ? value : "fr-FR";
+}
+
+function yearOf(date) {
+  return typeof date === "string" && /^\d{4}/.test(date) ? date.slice(0, 4) : "";
+}
+
+function normalizeResult(item) {
+  const type = item.media_type === "tv" || item.first_air_date !== undefined ? "series" : "movie";
+  return {
+    metadataId: "tmdb:" + type + ":" + String(item.id),
+    tmdbId: Number(item.id),
+    mediaType: type,
+    title: String(item.title || item.name || ""),
+    originalTitle: String(item.original_title || item.original_name || ""),
+    overview: String(item.overview || ""),
+    releaseDate: String(item.release_date || item.first_air_date || ""),
+    year: yearOf(item.release_date || item.first_air_date),
+    posterUrl: item.poster_path ? IMAGE_BASE + "/w500" + item.poster_path : null,
+    backdropUrl: item.backdrop_path ? IMAGE_BASE + "/w1280" + item.backdrop_path : null,
+    rating: Number.isFinite(item.vote_average) ? item.vote_average : null,
+    genres: Array.isArray(item.genre_ids) ? item.genre_ids : []
+  };
+}
+
+async function tmdbRequest(path, token, params = {}) {
+  const url = new URL(TMDB_API + path);
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
+  }
+  return requestSourceJson(url.toString(), {
+    timeoutMs: 10000,
+    maxResponseBytes: 3 * 1024 * 1024,
+    headers: { Authorization: "Bearer " + requiredToken(token) }
+  });
+}
+
+export async function searchTmdb(query, token, options = {}) {
+  const term = String(query || "").trim().slice(0, 120);
+  if (term.length < 2) return { results: [] };
+  const language = safeLanguage(options.language);
+  const page = Math.min(500, Math.max(1, Number.parseInt(options.page, 10) || 1));
+  const data = await tmdbRequest("/search/multi", token, { query: term, language, page, include_adult: "false" });
+  const results = (Array.isArray(data.results) ? data.results : [])
+    .filter(item => item.media_type === "movie" || item.media_type === "tv")
+    .map(normalizeResult);
+  return { page: data.page || page, totalPages: data.total_pages || 0, results };
+}
+
+export async function getTmdbDetails(id, mediaType, token, options = {}) {
+  const numericId = Number(id);
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) throw new Error("Identifiant TMDB invalide.");
+  if (!["movie", "tv"].includes(mediaType)) throw new Error("Type de média TMDB invalide.");
+  const language = safeLanguage(options.language);
+  const data = await tmdbRequest("/" + mediaType + "/" + numericId, token, {
+    language,
+    append_to_response: mediaType === "movie" ? "credits,videos,external_ids" : "aggregate_credits,videos,external_ids"
+  });
+  const base = normalizeResult({ ...data, media_type: mediaType });
+  const credits = data.credits || data.aggregate_credits || {};
+  return {
+    ...base,
+    runtime: data.runtime || null,
+    status: data.status || "",
+    genres: Array.isArray(data.genres) ? data.genres.map(item => item.name) : [],
+    cast: (Array.isArray(credits.cast) ? credits.cast : []).slice(0, 30).map(person => ({
+      id: person.id,
+      name: person.name || "",
+      character: person.character || (Array.isArray(person.roles) ? person.roles[0]?.character : "") || "",
+      profileUrl: person.profile_path ? IMAGE_BASE + "/w185" + person.profile_path : null
+    })),
+    seasons: mediaType === "tv" && Array.isArray(data.seasons) ? data.seasons.map(season => ({
+      id: season.id, seasonNumber: season.season_number, name: season.name,
+      episodeCount: season.episode_count, overview: season.overview || "",
+      posterUrl: season.poster_path ? IMAGE_BASE + "/w500" + season.poster_path : null
+    })) : [],
+    videos: (Array.isArray(data.videos?.results) ? data.videos.results : [])
+      .filter(video => video.site === "YouTube" && ["Trailer", "Teaser"].includes(video.type))
+      .slice(0, 10).map(video => ({ name: video.name, key: video.key, type: video.type }))
+  };
+}
