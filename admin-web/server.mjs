@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { getTmdbDetails, searchTmdb } from "./source-engine/tmdb-client.mjs";
+import { getTmdbDetails, getTmdbSeasonEpisodes, searchTmdb } from "./source-engine/tmdb-client.mjs";
 import { validateSourceManifest } from "./source-engine/manifest.mjs";
 import { requestSourceJson, resolvePublicHost, validateSourceUrlSyntax } from "./source-engine/secure-transport.mjs";
 
@@ -816,6 +816,15 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, await searchTmdb(query, tmdbReadAccessToken, { page, language: "fr-FR" }));
     } catch (error) {
       return sendJson(res, 502, { error: error.message || "Recherche TMDB impossible." });
+    }
+  }
+  if (req.method === "GET" && url.pathname === "/api/app/metadata/season") {
+    try {
+      const id = url.searchParams.get("id") || "";
+      const season = url.searchParams.get("season") || "";
+      return sendJson(res, 200, await getTmdbSeasonEpisodes(id, season, tmdbReadAccessToken, { language: "fr-FR" }));
+    } catch (error) {
+      return sendJson(res, 502, { error: error.message || "Épisodes TMDB indisponibles." });
     }
   }
   if (req.method === "GET" && url.pathname === "/api/app/metadata/details") {
