@@ -96,7 +96,7 @@ async function supabaseFavoritesRequest(method, installationId, payload = null) 
     url.searchParams.set("select", "item_key,item_type,rating_key,title,summary,year,poster_url,created_at");
     if (method === "GET") url.searchParams.set("order", "created_at.desc");
   }
-  if (method === "POST") headers.Prefer = "resolution=merge-duplicates,return=representation";
+  if (method === "POST") { url.searchParams.set("on_conflict", "installation_id,item_key"); url.searchParams.set("select", "item_key,item_type,rating_key,title,summary,year,poster_url,created_at"); headers.Prefer = "resolution=merge-duplicates,return=representation"; }
   const response = await fetch(url, { method, headers, body: payload ? JSON.stringify(payload) : undefined, signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("Stockage des favoris indisponible (HTTP " + response.status + ").");
   return response.status === 204 ? [] : await response.json();
@@ -575,7 +575,7 @@ function body(req) {
     let raw = "";
     req.on("data", chunk => {
       raw += chunk;
-      if (raw.length > 4096) { reject(new Error("Requête trop volumineuse")); req.destroy(); }
+      if (raw.length > 16384) { reject(new Error("Requête trop volumineuse")); req.destroy(); }
     });
     req.on("end", () => { try { resolve(JSON.parse(raw || "{}")); } catch { reject(new Error("JSON invalide")); } });
     req.on("error", reject);
