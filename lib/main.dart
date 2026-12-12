@@ -313,16 +313,27 @@ class _HomePageState extends State<HomePage> {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
     try {
       final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-      final request = await client.getUrl(Uri.parse('$base/api/app/unified-catalog?type=$type'));
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.headers.set('X-Installation-Id', await _getInstallationId());
-      final response = await request.close().timeout(const Duration(seconds: 25));
-      if (response.statusCode != 200) return [];
-      final decoded = jsonDecode(await response.transform(utf8.decoder).join());
-      final raw = decoded is Map ? decoded['items'] : null;
-      if (raw is! List) return [];
-      return raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
+      final items = <Map<String, dynamic>>[];
+      final unifiedRequest = await client.getUrl(Uri.parse('$base/api/app/unified-catalog?type=$type'));
+      unifiedRequest.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+      unifiedRequest.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      unifiedRequest.headers.set('X-Installation-Id', await _getInstallationId());
+      final unifiedResponse = await unifiedRequest.close().timeout(const Duration(seconds: 25));
+      if (unifiedResponse.statusCode == 200) {
+        final decoded = jsonDecode(await unifiedResponse.transform(utf8.decoder).join());
+        final raw = decoded is Map ? decoded['items'] : null;
+        if (raw is List) items.addAll(raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
+      }
+      final plexRequest = await client.getUrl(Uri.parse('$base/api/app/catalog?type=$type'));
+      plexRequest.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+      plexRequest.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final plexResponse = await plexRequest.close().timeout(const Duration(seconds: 25));
+      if (plexResponse.statusCode == 200) {
+        final decoded = jsonDecode(await plexResponse.transform(utf8.decoder).join());
+        final raw = decoded is Map ? decoded['items'] : null;
+        if (raw is List) items.addAll(raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
+      }
+      return items;
     } catch (_) { return []; } finally { client.close(force: true); }
   }
   String? _image(Map<String, dynamic> item) {
@@ -352,11 +363,11 @@ class _HomePageState extends State<HomePage> {
         else const _WelcomeHero(),
         const SizedBox(height: 26),
         if (snapshot.connectionState == ConnectionState.waiting && movies.isEmpty && shows.isEmpty) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: _red))),
-        if (movies.isNotEmpty) _PosterRail(title: 'Films de vos add-ons', items: movies, imageFor: _image, onTap: _details),
-        if (shows.isNotEmpty) _PosterRail(title: 'Séries de vos add-ons', items: shows, imageFor: _image, onTap: _details),
+        if (movies.isNotEmpty) _PosterRail(title: 'Films à découvrir', items: movies, imageFor: _image, onTap: _details),
+        if (shows.isNotEmpty) _PosterRail(title: 'Séries à découvrir', items: shows, imageFor: _image, onTap: _details),
         if (movies.isEmpty && shows.isEmpty) Padding(padding: EdgeInsets.symmetric(horizontal: horizontal), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Votre univers, en un seul endroit', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-          SizedBox(height: 10), Text('Connectez votre serveur Plex depuis le site d’administration pour afficher vos films et séries ici.', style: TextStyle(color: _muted, height: 1.5)),
+          SizedBox(height: 10), Text('Activez vos add-ons ou connectez votre bibliothèque depuis l’administration pour afficher vos films et séries ici.', style: TextStyle(color: _muted, height: 1.5)),
           SizedBox(height: 16), _ConnectionNote(),
         ])),
         const SizedBox(height: 28),
