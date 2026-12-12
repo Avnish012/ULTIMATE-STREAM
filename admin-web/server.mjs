@@ -390,8 +390,14 @@ const server = createServer(async (req, res) => {
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
     const tmdbId = Number(url.searchParams.get("tmdbId"));
     const mediaType = url.searchParams.get("type") || "";
+    const season = url.searchParams.get("season");
+    const episode = url.searchParams.get("episode");
     if (!Number.isSafeInteger(tmdbId) || tmdbId <= 0 || !["movie", "series"].includes(mediaType)) {
       return sendJson(res, 400, { error: "Référence TMDB ou type de média invalide." });
+    }
+    if ((season !== null || episode !== null) &&
+        (mediaType !== "series" || !/^\\d{1,3}$/.test(season || "") || !/^\\d{1,3}$/.test(episode || ""))) {
+      return sendJson(res, 400, { error: "Référence d’épisode invalide." });
     }
     try {
       const [sources, preferences] = await Promise.all([
@@ -416,6 +422,10 @@ const server = createServer(async (req, res) => {
         endpoint.searchParams.set("id", sourceItemId);
         endpoint.searchParams.set("tmdbId", String(tmdbId));
         endpoint.searchParams.set("type", mediaType);
+        if (season !== null && episode !== null) {
+          endpoint.searchParams.set("season", season);
+          endpoint.searchParams.set("episode", episode);
+        }
         const data = await requestSourceJson(endpoint.toString(), {
           timeoutMs: source.manifest.limits?.requestTimeoutMs || 8000,
           maxResponseBytes: 256 * 1024
