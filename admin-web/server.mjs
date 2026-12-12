@@ -221,30 +221,44 @@ const server = createServer(async (req, res) => {
       const websiteUrl = String(input.websiteUrl || "").trim();
       if (!websiteUrl || !validateSourceUrlSyntax(websiteUrl)) return sendJson(res, 400, { error: "Saisissez une adresse HTTPS publique valide." });
       const site = new URL(websiteUrl);
-      const candidates = ["/catalog", "/api/catalog", "/api/v1/catalog", "/api/anime", "/api/animes", "/api/v1/anime", "/api/v1/animes", "/api/titles"];
+      const candidates = [
+        "/.well-known/ultimate-stream/catalog.json", "/catalog", "/api/catalog", "/api/v1/catalog",
+        "/api/movies", "/api/films", "/api/series", "/api/shows", "/api/anime", "/api/animes",
+        "/api/v1/movies", "/api/v1/films", "/api/v1/series", "/api/v1/shows",
+        "/api/v1/anime", "/api/v1/animes", "/api/titles"
+      ];
       let detected = null;
-      let lastError = "Aucune API de catalogue JSON compatible n’a été détectée sur les chemins standards.";
+      let lastError = "Aucune API de catalogue JSON publique compatible n’a été détectée sur les chemins standards.";
       for (const path of candidates) {
         const endpoint = new URL(path, site.origin);
         try {
           const data = await requestSourceJson(endpoint.toString(), { timeoutMs: 5000, maxResponseBytes: 1048576 });
           const items = Array.isArray(data) ? data : data && Array.isArray(data.items) ? data.items : null;
           if (!items || !items.length) { lastError = "Une API JSON existe, mais elle ne fournit aucun élément de catalogue exploitable."; continue; }
-          const sample = items.find(item => item && typeof item === "object" && !Array.isArray(item) && String(item.id || item.itemId || "").trim() && String(item.title || item.name || "").trim());
-          if (!sample) { lastError = "Le catalogue JSON détecté ne contient pas les champs d’identification et de titre attendus."; continue; }
-          detected = { endpoint, items }; break;
+          const sample = items.find(item => item && typeof item === "object" && !Array.isArray(item) &&
+            String(item.id || item.itemId || item.tmdbId || "").trim() &&
+            String(item.title || item.name || "").trim());
+          if (!sample) { lastError = "Le catalogue JSON ne contient pas d’identifiant et de titre reconnus."; continue; }
+          const declaredType = String(sample.type || sample.mediaType || "").toLowerCase();
+          const pathType = path.toLowerCase();
+          const inferredType = ["movie", "film", "movies", "films"].includes(declaredType) || /movie|film/.test(pathType)
+            ? "movie" : /anime/.test(declaredType + " " + pathType) ? "anime" : "series";
+          const sourceProbe = { source_id: "site-probe", name: site.hostname, manifest: { catalogs: [{ mediaTypes: [inferredType] }] } };
+          const usableCount = items.slice(0, 100).map(item => normalizeConnectorItem(item, sourceProbe)).filter(Boolean).length;
+          if (!usableCount) { lastError = "Des données JSON ont été trouvées, mais aucun élément ne peut être normalisé par Ultimate Stream."; continue; }
+          detected = { endpoint, items, inferredType, usableCount }; break;
         } catch (error) { lastError = error.message || lastError; }
       }
-      if (!detected) return sendJson(res, 422, { generated: false, error: lastError, hint: "Le générateur prend actuellement en charge les API JSON publiques exposant une liste items avec id et title (ou name)." });
-      const hostSlug = site.hostname.toLowerCase().replace(/^www\./, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) || "website";
+      if (!detected) return sendJson(res, 422, { generated: false, error: lastError, hint: "Le générateur accepte les API HTTPS JSON publiques qui exposent un tableau ou un champ items contenant des éléments avec id (ou itemId) et title (ou name). Le site doit autoriser cet accès public." });
+      const hostSlug = site.hostname.toLowerCase().replace(/^www\\./, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) || "website";
       const suffix = createHash("sha256").update(site.origin).digest("hex").slice(0, 8);
       const sourceId = ("site-" + hostSlug + "-" + suffix).slice(0, 48);
-      const inferredType = /anime/i.test(detected.endpoint.pathname) ? "anime" : "series";
-      const manifest = { manifestVersion: 1, sourceId, name: site.hostname.replace(/^www\./, "").slice(0, 80), version: "1.0.0", description: "Connecteur généré automatiquement par Ultimate Stream à partir du catalogue JSON public du site.", website: site.origin, capabilities: ["catalog"], transport: { protocol: "https-json-v1", baseUrl: site.origin, catalogPath: detected.endpoint.pathname }, catalogs: [{ catalogId: "main", title: "Catalogue", mediaTypes: [inferredType] }], limits: { requestTimeoutMs: 8000, maxResponseBytes: 1048576 } };
+      const inferredType = detected.inferredType;
+      const manifest = { manifestVersion: 1, sourceId, name: site.hostname.replace(/^www\\./, "").slice(0, 80), version: "1.0.0", description: "Connecteur généré automatiquement par Ultimate Stream à partir du catalogue JSON public du site.", website: site.origin, capabilities: ["catalog"], transport: { protocol: "https-json-v1", baseUrl: site.origin, catalogPath: detected.endpoint.pathname }, catalogs: [{ catalogId: "main", title: "Catalogue", mediaTypes: [inferredType] }], limits: { requestTimeoutMs: 8000, maxResponseBytes: 1048576 } };
       const validation = validateSourceManifest(manifest);
       if (!validation.valid) return sendJson(res, 422, { generated: false, error: "Le connecteur généré n’a pas passé la validation.", details: validation.errors });
       const saved = await sourceRegistryRequest("source_connectors", "POST", { on_conflict: "source_id", select: "source_id,name,version,manifest,status,installed_at" }, { source_id: manifest.sourceId, name: manifest.name, version: manifest.version, manifest, status: "installed", updated_at: new Date().toISOString() }, "resolution=merge-duplicates,return=representation");
-      return sendJson(res, 200, { generated: true, installed: true, source: sourceManifestFromRow(saved[0]), detected: { catalogPath: detected.endpoint.pathname, sampleCount: detected.items.length, mediaType: inferredType } });
+      return sendJson(res, 200, { generated: true, installed: true, source: sourceManifestFromRow(saved[0]), detected: { catalogPath: detected.endpoint.pathname, sampleCount: detected.usableCount, mediaType: inferredType } });
     } catch (error) { return sendJson(res, 400, { generated: false, error: error.message || "Génération de l’add-on impossible." }); }
   }
   if (url.pathname === "/api/sources/analyze" && req.method === "POST") {
