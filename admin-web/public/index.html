@@ -22,17 +22,51 @@ button{font:inherit;cursor:pointer}.primary,.secondary{border-radius:12px;paddin
 <form id="loginForm"><div class="field"><label for="username">Identifiant administrateur</label><input id="username" type="text" autocomplete="username" required maxlength="64" value="Avnish0125"></div><div class="field"><label for="password">Mot de passe administrateur</label><input id="password" type="password" autocomplete="current-password" required maxlength="1024"></div><button class="primary" id="loginButton" type="submit">Se connecter</button><div class="error" id="loginError" role="alert"></div></form></section>
 <section id="dashboardView" class="hidden"><div class="dashboard-head"><div class="hero"><div class="eyebrow">Vue d'ensemble</div><h1>Tableau de bord</h1><p>Votre espace central pour configurer Ultimate Stream.</p></div><button class="secondary" id="logoutButton">Déconnexion</button></div>
 <div class="grid"><article class="card"><div class="eyebrow">Serveur Plex</div><h2>Connexion Plex</h2><div class="status" id="plexState"><span class="dot"></span>Vérification…</div><p class="muted" id="plexDescription">Connectez votre compte Plex pour retrouver les serveurs auxquels vous avez accès.</p><div class="plex-actions"><button class="primary" id="connectPlexButton" type="button">Connecter Plex</button><button class="secondary hidden" id="disconnectPlexButton" type="button">Déconnecter</button></div><div class="plex-message" id="plexMessage" role="status"></div><ul class="server-list" id="plexServers"></ul><div class="plex-actions"><button class="secondary hidden" id="refreshLibrariesButton" type="button">Actualiser les bibliothèques</button></div><h3 class="muted" id="librariesHeading">Bibliothèques Plex</h3><ul class="server-list" id="plexLibraries"></ul><div class="plex-message" id="librariesMessage" role="status"></div></article>
-<article class="card"><div class="eyebrow">Application</div><h2>Ultimate Stream</h2><div class="status" style="color:#9fe0bd"><span class="dot" style="background:#65c996"></span>Site d'administration actif</div><p class="muted">L’API transmet les films, séries et affiches Plex à l’application Flutter.</p></article></div>
+<article class="card"><div class="eyebrow">Application</div><h2>Ultimate Stream</h2><div class="status" style="color:#9fe0bd"><span class="dot" style="background:#65c996"></span>Site d'administration actif</div><p class="muted">L’API transmet les films, séries et affiches Plex à l’application Flutter.</p></article>
+<article class="card"><div class="eyebrow">Catalogue</div><h2>Gestion des Add-ons</h2><p class="muted">Installez une extension en fournissant l’URL HTTPS de son manifeste Ultimate Stream. Seuls les connecteurs compatibles et autorisés doivent être utilisés.</p>
+<form id="addonForm"><div class="field"><label for="addonManifestUrl">URL du manifeste JSON</label><input id="addonManifestUrl" type="url" placeholder="https://provider.example/ultimate-stream.json" required></div><button class="primary" id="addonInstallButton" type="submit">Installer l’add-on</button><div class="plex-message" id="addonMessage" role="status"></div></form>
+<ul class="server-list" id="addonList"></ul><button class="secondary" id="refreshAddonsButton" type="button">Actualiser les add-ons</button>
+</article></div>
 <div class="panel notice" style="margin-top:18px"><strong>Sécurité</strong><p class="muted">Le jeton Plex ne sera jamais placé dans l'application Flutter ni exposé dans le navigateur. Il sera conservé côté serveur.</p></div></section>
 <footer class="footer">Ultimate Stream · Site d'administration privé · Ne partagez pas vos accès.</footer></main>
 <script>
 const loginView=document.querySelector("#loginView"),dashboardView=document.querySelector("#dashboardView"),form=document.querySelector("#loginForm"),errorBox=document.querySelector("#loginError"),loginButton=document.querySelector("#loginButton");
 async function request(path,options={}){const response=await fetch(path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})},credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Une erreur est survenue.");return data}
-function showDashboard(authenticated){loginView.classList.toggle("hidden",authenticated);dashboardView.classList.toggle("hidden",!authenticated);if(authenticated)loadPlexStatus()}
+function showDashboard(authenticated){loginView.classList.toggle("hidden",authenticated);dashboardView.classList.toggle("hidden",!authenticated);if(authenticated){loadPlexStatus();loadAddons()}}
 form.addEventListener("submit",async event=>{event.preventDefault();errorBox.textContent="";loginButton.disabled=true;loginButton.textContent="Connexion…";try{await request("/api/login",{method:"POST",body:JSON.stringify({username:document.querySelector("#username").value,password:document.querySelector("#password").value})});document.querySelector("#password").value="";showDashboard(true)}catch(error){errorBox.textContent=error.message}finally{loginButton.disabled=false;loginButton.textContent="Se connecter"}});
 const plexState=document.querySelector("#plexState"),plexDescription=document.querySelector("#plexDescription"),plexMessage=document.querySelector("#plexMessage"),plexServers=document.querySelector("#plexServers"),connectPlexButton=document.querySelector("#connectPlexButton"),disconnectPlexButton=document.querySelector("#disconnectPlexButton");
 const plexLibraries=document.querySelector("#plexLibraries"),librariesMessage=document.querySelector("#librariesMessage"),refreshLibrariesButton=document.querySelector("#refreshLibrariesButton");
 let plexPollingTimer=null;
+const addonForm=document.querySelector("#addonForm"),addonMessage=document.querySelector("#addonMessage"),addonList=document.querySelector("#addonList"),addonInstallButton=document.querySelector("#addonInstallButton");
+async function loadAddons(){
+  addonList.replaceChildren();addonMessage.textContent="Chargement des add-ons…";
+  try{
+    const result=await request("/api/sources");
+    addonMessage.textContent=(result.sources||[]).length+" add-on(s) installé(s).";
+    (result.sources||[]).forEach(source=>{
+      const li=document.createElement("li");
+      const label=document.createElement("span");label.textContent=source.name+" · v"+source.version+" · "+source.status+" ";
+      const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Supprimer";
+      remove.addEventListener("click",async()=>{
+        if(!confirm("Supprimer l’add-on "+source.name+" ?"))return;
+        remove.disabled=true;
+        try{await request("/api/sources/"+encodeURIComponent(source.sourceId),{method:"DELETE"});await loadAddons()}
+        catch(error){addonMessage.textContent=error.message;remove.disabled=false}
+      });
+      li.append(label,remove);addonList.append(li);
+    });
+  }catch(error){addonMessage.textContent=error.message}
+}
+addonForm.addEventListener("submit",async event=>{
+  event.preventDefault();addonInstallButton.disabled=true;addonMessage.textContent="Validation et installation du manifeste…";
+  try{
+    const result=await request("/api/sources/install",{method:"POST",body:JSON.stringify({manifestUrl:document.querySelector("#addonManifestUrl").value.trim()})});
+    addonMessage.textContent="Add-on installé : "+result.source.name;
+    document.querySelector("#addonManifestUrl").value="";await loadAddons();
+  }catch(error){addonMessage.textContent=error.message}
+  finally{addonInstallButton.disabled=false}
+});
+document.querySelector("#refreshAddonsButton").addEventListener("click",loadAddons);
 function renderPlex(data){
   plexServers.replaceChildren();
   if(data.connected){
