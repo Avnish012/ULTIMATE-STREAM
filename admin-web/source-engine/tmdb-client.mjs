@@ -115,3 +115,22 @@ export async function getTmdbSeasonEpisodes(id, seasonNumber, token, options = {
     }))
   };
 }
+
+/**
+ * TMDB remains the only presentation catalogue. Add-ons are queried later,
+ * at playback time, and never contribute posters or duplicate title cards.
+ */
+export async function getTmdbCatalog(type, token, options = {}) {
+  if (!["movie", "show", "all"].includes(type)) throw new Error("Type de catalogue TMDB invalide.");
+  const language = safeLanguage(options.language);
+  const kinds = type === "all" ? ["movie", "tv"] : [type === "show" ? "tv" : "movie"];
+  const pages = await Promise.all(kinds.map(async kind => {
+    const data = await tmdbRequest("/trending/" + kind + "/week", token, { language, page: 1 });
+    return (Array.isArray(data.results) ? data.results : [])
+      .filter(item => item && Number.isSafeInteger(Number(item.id)))
+      .map(item => ({ ...normalizeResult({ ...item, media_type: kind }), type: kind === "movie" ? "movie" : "show" }));
+  }));
+  const unique = new Map();
+  for (const item of pages.flat()) unique.set(item.metadataId, item);
+  return [...unique.values()].slice(0, 40);
+}
