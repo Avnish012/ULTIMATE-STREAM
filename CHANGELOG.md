@@ -1,11 +1,12 @@
-## [0.10.0-dev] - 2026-12-12
+## [0.10.1-dev] - 2026-12-12
 
-### Décision d’architecture : addons inspirés de Nuvio
-- Ajout de `docs/NUVIO_MIGRATION.md` décrivant la migration progressive vers un lecteur extensible compatible avec le protocole d’addons utilisé par Nuvio.
-- Le modèle cible utilise des manifestes, catalogues, métadonnées, flux et sous-titres provenant de sources que l’utilisateur est autorisé à utiliser ; aucun ajout manuel de liens vidéo dans l’administration.
+### Identité technique propre à Ultimate Stream
+- Remplacement de la documentation provisoire par `docs/SOURCE_ENGINE_ARCHITECTURE.md`, qui définit le moteur propriétaire **Ultimate Stream Source Engine** et ses composants Source Hub, Source Manifest, Catalog Engine, Metadata Engine et Playback Resolver.
+- Suppression des mentions de produits tiers dans le nom et la présentation de l’architecture cible : le contrat JSON, les schémas, les adaptateurs, les tests et le code seront développés spécifiquement pour Ultimate Stream, sans copie de code tiers.
+- Les intégrations externes resteront isolées derrière des adaptateurs conformes aux conditions et protocoles autorisés par chaque fournisseur.
+- Aucun lien vidéo ne sera ajouté manuellement dans l’administration ; le système reposera sur des connecteurs et des sources autorisés.
 - Préservation prévue du lecteur Flutter, de Supabase, des favoris et du cache lorsqu’ils ne dépendent pas de Plex.
-- Retrait de Plex différé jusqu’à validation du moteur d’addons, de la migration des favoris et des parcours de lecture afin de ne pas rendre l’application inutilisable.
-- Aucun code Plex supprimé dans cette étape ; aucune extension ou source tierce préinstallée.
+- Retrait de Plex différé jusqu’à validation complète du nouveau moteur, de la migration des favoris et des parcours de lecture.
 
 ## [0.9.7] - 2026-12-12
 
