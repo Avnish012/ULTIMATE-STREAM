@@ -214,6 +214,46 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 405, { error: "Méthode non autorisée." });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Stockage des favoris indisponible." }); }
   }
+  if (url.pathname === "/api/sources/analyze" && req.method === "POST") {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const input = await body(req);
+      let websiteUrl = String(input.websiteUrl || "").trim();
+      if (!websiteUrl || !validateSourceUrlSyntax(websiteUrl)) {
+        return sendJson(res, 400, { error: "Saisissez une adresse HTTPS publique valide." });
+      }
+      const parsed = new URL(websiteUrl);
+      const candidates = /\\.json(?:$|[?#])/i.test(parsed.pathname)
+        ? [parsed.toString()]
+        : [
+            new URL("/.well-known/ultimate-stream.json", parsed.origin).toString(),
+            new URL("/ultimate-stream.json", parsed.origin).toString(),
+            new URL("/manifest.json", parsed.origin).toString()
+          ];
+      let lastError = "Aucun manifeste Ultimate Stream détecté sur ce site.";
+      for (const manifestUrl of [...new Set(candidates)]) {
+        try {
+          const manifest = await requestSourceJson(manifestUrl, { timeoutMs: 6000, maxResponseBytes: 128 * 1024 });
+          const validation = validateSourceManifest(manifest);
+          if (!validation.valid) {
+            lastError = "Un fichier JSON a été trouvé, mais il ne respecte pas le format Ultimate Stream.";
+            continue;
+          }
+          return sendJson(res, 200, {
+            compatible: true,
+            manifestUrl,
+            manifest: {
+              sourceId: manifest.sourceId, name: manifest.name, version: manifest.version,
+              description: manifest.description, capabilities: manifest.capabilities
+            }
+          });
+        } catch (error) { lastError = error.message || lastError; }
+      }
+      return sendJson(res, 200, { compatible: false, message: lastError });
+    } catch (error) {
+      return sendJson(res, 400, { error: error.message || "Analyse du site impossible." });
+    }
+  }
   if (url.pathname === "/api/sources" && req.method === "GET") {
     if (!requireAdmin(req, res)) return;
     try {
