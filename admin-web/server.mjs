@@ -250,11 +250,11 @@ const server = createServer(async (req, res) => {
         } catch (error) { lastError = error.message || lastError; }
       }
       if (!detected) return sendJson(res, 422, { generated: false, error: lastError, hint: "Le générateur accepte les API HTTPS JSON publiques qui exposent un tableau ou un champ items contenant des éléments avec id (ou itemId) et title (ou name). Le site doit autoriser cet accès public." });
-      const hostSlug = site.hostname.toLowerCase().replace(/^www\\./, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) || "website";
+      const hostSlug = site.hostname.toLowerCase().replace(/^www\./, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) || "website";
       const suffix = createHash("sha256").update(site.origin).digest("hex").slice(0, 8);
       const sourceId = ("site-" + hostSlug + "-" + suffix).slice(0, 48);
       const inferredType = detected.inferredType;
-      const manifest = { manifestVersion: 1, sourceId, name: site.hostname.replace(/^www\\./, "").slice(0, 80), version: "1.0.0", description: "Connecteur généré automatiquement par Ultimate Stream à partir du catalogue JSON public du site.", website: site.origin, capabilities: ["catalog"], transport: { protocol: "https-json-v1", baseUrl: site.origin, catalogPath: detected.endpoint.pathname }, catalogs: [{ catalogId: "main", title: "Catalogue", mediaTypes: [inferredType] }], limits: { requestTimeoutMs: 8000, maxResponseBytes: 1048576 } };
+      const manifest = { manifestVersion: 1, sourceId, name: site.hostname.replace(/^www\./, "").slice(0, 80), version: "1.0.0", description: "Connecteur généré automatiquement par Ultimate Stream à partir du catalogue JSON public du site.", website: site.origin, capabilities: ["catalog"], transport: { protocol: "https-json-v1", baseUrl: site.origin, catalogPath: detected.endpoint.pathname }, catalogs: [{ catalogId: "main", title: "Catalogue", mediaTypes: [inferredType] }], limits: { requestTimeoutMs: 8000, maxResponseBytes: 1048576 } };
       const validation = validateSourceManifest(manifest);
       if (!validation.valid) return sendJson(res, 422, { generated: false, error: "Le connecteur généré n’a pas passé la validation.", details: validation.errors });
       const saved = await sourceRegistryRequest("source_connectors", "POST", { on_conflict: "source_id", select: "source_id,name,version,manifest,status,installed_at" }, { source_id: manifest.sourceId, name: manifest.name, version: manifest.version, manifest, status: "installed", updated_at: new Date().toISOString() }, "resolution=merge-duplicates,return=representation");
