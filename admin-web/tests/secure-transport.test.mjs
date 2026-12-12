@@ -42,3 +42,11 @@ test("accepts only public DNS answers", async () => {
   const publicResolver = async () => [{ address: "1.1.1.1", family: 4 }];
   assert.deepEqual(await resolvePublicHost("source.example", publicResolver), [{ address: "1.1.1.1", family: 4 }]);
 });
+
+test("returns a readable error when DNS provides a missing IP address", async () => {
+  const brokenResolver = async () => [{ family: 4 }];
+  await assert.rejects(
+    resolvePublicHost("source.example", brokenResolver),
+    /adresse IP absente ou invalide/
+  );
+});
