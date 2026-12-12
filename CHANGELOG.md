@@ -1,3 +1,14 @@
+## [0.10.5-dev] - 2026-12-12
+
+### Registre des extensions et préférences par profil
+- Ajout de la migration `supabase/migrations/202612120002_source_connector_registry.sql` et création vérifiée des tables `source_connectors` et `profile_source_preferences` dans le projet Supabase ULTIMATE-STREAM.
+- Le registre conserve l'identité, la version, le manifeste JSON et l'état de chaque connecteur installé.
+- Les préférences permettent d'activer/désactiver et d'ordonner les sources par installation et clé de profil.
+- RLS est activé sur les deux tables ; aucun accès `anon` ou `authenticated` n'est accordé. L'accès est réservé au serveur via `service_role`.
+- Aucun secret de connecteur n'est stocké dans ces tables.
+- Vérification Supabase : les deux tables existent avec RLS activé ; le contrôle de sécurité n'a signalé aucun problème.
+- Étape de fondation uniquement : l'écran Profils/Paramètres, les routes d'installation et le chargement des catalogues ne sont pas encore raccordés. Le profil Flutter actuel reste provisoire.
+
 ## [0.10.4-dev] - 2026-12-12
 
 ### Sécurisation du transport réseau des connecteurs
