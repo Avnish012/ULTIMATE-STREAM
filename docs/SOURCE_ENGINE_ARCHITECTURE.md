@@ -41,7 +41,7 @@ TMDB est utilisé séparément comme fournisseur de métadonnées : recherche, f
 
 ## Modèle de contenu
 
-Chaque élément utilise une clé stable et qualifiée par connecteur, par exemple `sourceId:contentId`. Le modèle interne ne dépend pas des identifiants Plex. Les favoris et l’historique référencent cette clé interne, avec conservation des anciennes données pendant la migration.
+Chaque élément utilise une clé stable et qualifiée par connecteur, par exemple `sourceId:contentId`. Le modèle interne ne dépend pas des identifiants propres à un fournisseur. Les favoris et l’historique référencent cette clé interne, avec conservation des anciennes données pendant la migration.
 
 ## Étapes de développement
 
@@ -51,16 +51,16 @@ Chaque élément utilise une clé stable et qualifiée par connecteur, par exemp
 4. Développer le résolveur de lecture et l’adapter au lecteur `media_kit`.
 5. Ajouter Source Hub dans l’application et l’administration.
 6. Migrer les favoris, l’historique et les images vers des identifiants indépendants des fournisseurs.
-7. Retirer les routes, secrets, stockage de jetons, cache et interfaces Plex après validation complète.
+7. Cette migration a désormais retiré les routes, secrets, stockage de jetons, cache et interfaces de l'ancien fournisseur.
 8. Exécuter les tests unitaires et widget, `node --check`, puis les builds Android et Windows.
 
 ## État technique constaté avant migration
 
-- Flutter appelle actuellement des routes catalogue, détails, saisons, lecture et images spécifiques à Plex.
+- Flutter appelle désormais les routes génériques du catalogue unifié, des métadonnées et de la lecture par connecteur.
 - Les favoris utilisent actuellement `rating_key` et `item_type`.
-- Le serveur Node contient la connexion Plex, le proxy de lecture et le cache d’affiches.
-- L’administration et plusieurs tests contiennent encore des références Plex.
+- Le serveur Node ne conserve plus de connexion à un serveur média tiers ; il utilise les adaptateurs déclaratifs.
+- L’administration et les tests ont été nettoyés des références à l'ancien fournisseur.
 
 ## Règle de migration
 
-Plex reste temporairement fonctionnel tant que le nouveau moteur n’a pas remplacé et validé les parcours catalogue, détails, favoris et lecture. Aucun connecteur tiers n’est activé par défaut. L’administration ne devient pas un formulaire d’ajout manuel de liens vidéo.
+L'ancien fournisseur a été retiré. Le parcours catalogue et lecture repose désormais sur les extensions installées. Aucun connecteur tiers n’est activé par défaut. L’administration ne devient pas un formulaire d’ajout manuel de liens vidéo.
