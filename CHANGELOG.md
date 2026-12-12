@@ -1,3 +1,14 @@
+## [0.10.14-dev] - 2026-12-12
+
+### Génération automatique d’add-ons depuis le panneau Admin
+- Remplacement de la recherche de manifeste existant par un parcours à une seule adresse : l’administrateur colle le site, puis le serveur détecte des points d’accès de catalogue JSON publics connus, vérifie un échantillon et génère un manifeste Ultimate Stream.
+- Installation automatique du connecteur généré dans le registre Supabase ; il reste désactivable depuis l’application et supprimable individuellement dans le panneau Admin.
+- Ajout du champ déclaratif `transport.catalogPath` afin de connecter les API dont le chemin de catalogue n’est pas `/catalog`, avec validation stricte du chemin.
+- Le générateur accepte actuellement les API JSON publiques qui renvoient un tableau ou `{ items: [...] }` et des éléments identifiables par `id`/`itemId` et `title`/`name`. Les sites HTML seuls, API privées ou formats non reconnus nécessitent un adaptateur dédié ; aucune génération universelle n’est promise.
+- Les requêtes passent par le transport HTTPS existant : validation DNS/IP publique, épinglage DNS, limites de taille, délais et contrôle des redirections. Aucun code distant n’est exécuté.
+- Le formulaire manuel d’URL de manifeste est retiré de l’interface Admin ; la route d’installation historique reste disponible pour compatibilité.
+- Tests et déploiement de production à confirmer après exécution de GitHub Actions et redéploiement Render.
+
 ## [0.10.13-dev] - 2026-12-12
 
 ### Correction complémentaire de la résolution HTTPS
