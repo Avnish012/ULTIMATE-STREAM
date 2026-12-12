@@ -1,3 +1,11 @@
+## [0.10.13-dev] - 2026-12-12
+
+### Correction complémentaire de la résolution HTTPS
+- Correction du callback DNS personnalisé utilisé par `https.request` : lorsque Node.js demande toutes les adresses (`all: true`), il reçoit désormais un tableau de résultats `{ address, family }` conforme à son API.
+- Le transport utilise maintenant le résolveur A/AAAA validé par défaut au lieu de contourner ce résolveur avec `dns.lookup`.
+- Cette correction cible l’erreur Node.js « Invalid IP address: undefined » pendant l’analyse ou les requêtes des add-ons.
+- Les contrôles d’IP publique, le DNS épinglé, la validation HTTPS et les contrôles de redirection restent actifs.
+
 ## [0.10.12-dev] - 2026-12-12
 
 ### Correction de l’erreur DNS « Invalid IP address: undefined »
