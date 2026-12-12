@@ -61,7 +61,7 @@ function isPublicIpv6(ip) {
   // Permit global unicast only (2000::/3), excluding special/documentation ranges.
   if ((words[0] & 0xe000) !== 0x2000) return false;
   // IANA special-purpose ranges, documentation space and deprecated 6to4.
-  if (words[0] === 0x2001 && words[1] <= 0x01ff) return false;
+  if (words[0] === 0x2001 && (words[1] <= 0x01ff || words[1] === 0x0db8)) return false;
   if (words[0] === 0x2002) return false;
   if (words[0] === 0x3fff) return false;
   return true;
