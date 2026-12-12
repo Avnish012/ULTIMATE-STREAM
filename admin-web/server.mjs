@@ -26,11 +26,17 @@ const plexProduct = "Ultimate Stream Admin";
 
 // Cache en mémoire des adresses Plex : évite une découverte Plex.tv pour chaque affiche.
 const plexConnectionCacheTtlMs = 5 * 60 * 1000;
+const plexCatalogCacheTtlMs = 60 * 1000;
 let plexConnectionCache = null;
 let plexConnectionPending = null;
+const plexCatalogCache = new Map();
+const plexCatalogPending = new Map();
+const artworkPending = new Map();
 function invalidatePlexConnectionCache() {
   plexConnectionCache = null;
   plexConnectionPending = null;
+  plexCatalogCache.clear();
+  plexCatalogPending.clear();
 }
 
 if (secret.length < 32) throw new Error("SESSION_SECRET doit contenir au moins 32 caractères.");
@@ -201,6 +207,25 @@ async function addTmdbPosters(items) {
 }
 
 async function getPlexCatalog(token, requestedType) {
+  const tokenFingerprint = createHash("sha256").update(token).digest("hex");
+  const cacheKey = tokenFingerprint + ":" + requestedType;
+  const cached = plexCatalogCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const pending = plexCatalogPending.get(cacheKey);
+  if (pending) return pending;
+
+  const promise = fetchPlexCatalog(token, requestedType);
+  plexCatalogPending.set(cacheKey, promise);
+  try {
+    const value = await promise;
+    plexCatalogCache.set(cacheKey, { value, expiresAt: Date.now() + plexCatalogCacheTtlMs });
+    return value;
+  } finally {
+    if (plexCatalogPending.get(cacheKey) === promise) plexCatalogPending.delete(cacheKey);
+  }
+}
+
+async function fetchPlexCatalog(token, requestedType) {
   const { server, connections } = await getPlexConnection(token);
   let lastError;
   for (const connection of connections) {
@@ -380,9 +405,22 @@ async function writeCachedArtwork(imagePath, artwork) {
   }
 }
 async function getPlexArtwork(token, imagePath) {
-  if (!/^\/library\/(?:metadata\/\d+\/(?:thumb|art)\/\d+|people\/\d+\/thumb\/\d+)$/.test(imagePath)) throw new Error("Chemin d'image Plex refusé.");
   const cached = await readCachedArtwork(imagePath);
   if (cached) return cached;
+  const pending = artworkPending.get(imagePath);
+  if (pending) return pending;
+
+  const promise = fetchPlexArtwork(token, imagePath);
+  artworkPending.set(imagePath, promise);
+  try {
+    return await promise;
+  } finally {
+    if (artworkPending.get(imagePath) === promise) artworkPending.delete(imagePath);
+  }
+}
+
+async function fetchPlexArtwork(token, imagePath) {
+  if (!/^\/library\/(?:metadata\/\d+\/(?:thumb|art)\/\d+|people\/\d+\/thumb\/\d+)$/.test(imagePath)) throw new Error("Chemin d'image Plex refusé.");
   const { connections } = await getPlexConnection(token);
   let lastError;
   for (const connection of connections) {
