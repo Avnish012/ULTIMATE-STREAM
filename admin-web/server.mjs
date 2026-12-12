@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { getTmdbDetails, searchTmdb } from "./source-engine/tmdb-client.mjs";
 
 const scrypt = promisify(scryptCallback);
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -12,6 +13,7 @@ const port = Number(process.env.PORT || 3000);
 const secret = process.env.SESSION_SECRET || "";
 const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
 const adminUsername = process.env.ADMIN_USERNAME || "";
+const tmdbReadAccessToken = process.env.TMDB_READ_ACCESS_TOKEN || "";
 const production = process.env.NODE_ENV === "production";
 const cookieName = "us_admin_session";
 const ttl = 8 * 60 * 60;
@@ -645,6 +647,24 @@ const server = createServer(async (req, res) => {
       }
       return sendJson(res, 405, { error: "Méthode non autorisée." });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Stockage des favoris indisponible." }); }
+  }
+  if (req.method === "GET" && url.pathname === "/api/app/metadata/search") {
+    try {
+      const query = url.searchParams.get("query") || "";
+      const page = url.searchParams.get("page") || "1";
+      return sendJson(res, 200, await searchTmdb(query, tmdbReadAccessToken, { page, language: "fr-FR" }));
+    } catch (error) {
+      return sendJson(res, 502, { error: error.message || "Recherche TMDB impossible." });
+    }
+  }
+  if (req.method === "GET" && url.pathname === "/api/app/metadata/details") {
+    try {
+      const id = url.searchParams.get("id") || "";
+      const type = url.searchParams.get("type") || "";
+      return sendJson(res, 200, await getTmdbDetails(id, type, tmdbReadAccessToken, { language: "fr-FR" }));
+    } catch (error) {
+      return sendJson(res, 502, { error: error.message || "Détails TMDB indisponibles." });
+    }
   }
   if (req.method === "GET" && url.pathname === "/api/app/catalog") {
     try {
