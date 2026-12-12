@@ -479,9 +479,12 @@ class _AddonsSettingsDialogState extends State<_AddonsSettingsDialog> {
     return AlertDialog(
       backgroundColor: _surface,
       title: const Text('Paramètres · Add-ons'),
-      content: SizedBox(
-        width: 460,
-        child: FutureBuilder<Map<String, dynamic>>(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 460,
+            child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -514,8 +517,11 @@ class _AddonsSettingsDialogState extends State<_AddonsSettingsDialog> {
                 },
               ),
             );
-          },
-        ),
+            },
+          ),
+          const SizedBox(height: 12),
+          const Text('This product uses the TMDB API but is not endorsed or certified by TMDB.', style: TextStyle(color: _muted, fontSize: 11)),
+        ],
       ),
       actions: [
         TextButton(onPressed: () => setState(() => _future = _fetchAppJson('/api/app/sources')), child: const Text('Actualiser')),
