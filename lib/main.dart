@@ -433,6 +433,45 @@ class _PlexDetailsSheet extends StatefulWidget {
 
 class _PlexDetailsSheetState extends State<_PlexDetailsSheet> {
   void _play(Map<String, dynamic> media) => _openPlexPlayer(context, media);
+  bool _isFavorite = false;
+  bool _favoriteBusy = false;
+
+  Future<void> _checkFavorite() async {
+    try {
+      final response = await _favoriteRequest('GET');
+      final raw = response['items'];
+      final key = '${widget.item['type'] == 'show' ? 'show' : 'movie'}:${widget.item['ratingKey']}';
+      final found = raw is List && raw.whereType<Map>().any((item) => item['item_key'] == key);
+      if (mounted) setState(() => _isFavorite = found);
+    } catch (_) {}
+  }
+
+  Future<void> _toggleFavorite(Map<String, dynamic> details) async {
+    if (_favoriteBusy) return;
+    setState(() => _favoriteBusy = true);
+    try {
+      final ratingKey = (widget.item['ratingKey'] ?? '').toString();
+      final type = (details['type'] ?? widget.item['type'] ?? 'movie').toString() == 'show' ? 'show' : 'movie';
+      if (_isFavorite) {
+        await _favoriteRequest('DELETE', ratingKey: ratingKey, type: type);
+        if (mounted) setState(() => _isFavorite = false);
+      } else {
+        await _favoriteRequest('POST', data: {
+          'ratingKey': ratingKey,
+          'type': type,
+          'title': (details['title'] ?? widget.item['title'] ?? 'Sans titre').toString(),
+          'summary': (details['summary'] ?? widget.item['summary'] ?? '').toString(),
+          'year': (details['year'] ?? widget.item['year'] ?? '').toString(),
+          'posterUrl': '',
+        });
+        if (mounted) setState(() => _isFavorite = true);
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _favoriteBusy = false);
+    }
+  }
 
   late Future<Map<String, dynamic>> _detailsFuture;
   final Map<String, Future<List<Map<String, dynamic>>>> _seasonFutures = {};
@@ -441,6 +480,7 @@ class _PlexDetailsSheetState extends State<_PlexDetailsSheet> {
   void initState() {
     super.initState();
     _detailsFuture = _fetchAppJson('/api/app/details?ratingKey=${Uri.encodeQueryComponent((widget.item['ratingKey'] ?? '').toString())}');
+    _checkFavorite();
   }
 
   Future<List<Map<String, dynamic>>> _loadEpisodes(String ratingKey) async {
@@ -608,6 +648,12 @@ class _PlexDetailsSheetState extends State<_PlexDetailsSheet> {
                     Text('Détails supplémentaires indisponibles : ${snapshot.error}', style: const TextStyle(color: _muted)),
                   Text((details['summary'] ?? item['summary'] ?? 'Aucun résumé disponible.').toString(),
                     style: const TextStyle(color: Colors.white70, height: 1.5)),
+                  SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                    onPressed: _favoriteBusy ? null : () => _toggleFavorite(details),
+                    icon: _favoriteBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_isFavorite ? Icons.bookmark_remove_outlined : Icons.bookmark_add_outlined),
+                    label: Text(_favoriteBusy ? 'Enregistrement…' : _isFavorite ? 'Retirer de Ma liste' : 'Ajouter à Ma liste'),
+                  )),
+                  const SizedBox(height: 12),
                   if ((details['type'] ?? item['type']) != 'show') ...[
                     const SizedBox(height: 18),
                     FilledButton.icon(
