@@ -48,8 +48,8 @@ function normalizeConnectorItem(item, source) {
   const itemId = String(item.id || item.itemId || "").slice(0, 180);
   const title = String(item.title || item.name || "").trim().slice(0, 300);
   const mediaType = String(item.type || item.mediaType || source.manifest.catalogs?.[0]?.mediaTypes?.[0] || "").toLowerCase();
-  if (!itemId || !title || !["movie", "show", "series", "anime"].includes(mediaType)) return null;
-  const type = mediaType === "movie" ? "movie" : "show";
+  if (!itemId || !title || !["movie", "movies", "film", "films", "show", "series", "anime"].includes(mediaType)) return null;
+  const type = ["movie", "movies", "film", "films"].includes(mediaType) ? "movie" : "show";
   const posterUrl = typeof item.posterUrl === "string" && item.posterUrl.startsWith("https://") ? item.posterUrl.slice(0, 2000) : "";
   const metadataId = typeof item.tmdbId === "number" && Number.isSafeInteger(item.tmdbId) ? item.tmdbId : null;
   return {
@@ -236,7 +236,7 @@ const server = createServer(async (req, res) => {
           const items = Array.isArray(data) ? data : data && Array.isArray(data.items) ? data.items : null;
           if (!items || !items.length) { lastError = "Une API JSON existe, mais elle ne fournit aucun élément de catalogue exploitable."; continue; }
           const sample = items.find(item => item && typeof item === "object" && !Array.isArray(item) &&
-            String(item.id || item.itemId || item.tmdbId || "").trim() &&
+            String(item.id || item.itemId || "").trim() &&
             String(item.title || item.name || "").trim());
           if (!sample) { lastError = "Le catalogue JSON ne contient pas d’identifiant et de titre reconnus."; continue; }
           const declaredType = String(sample.type || sample.mediaType || "").toLowerCase();
