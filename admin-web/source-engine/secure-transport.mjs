@@ -114,7 +114,7 @@ export async function resolvePublicHost(hostname, resolver = lookupAllPublicCand
   if (typeof hostname !== "string" || !hostname.trim()) {
     throw new Error("Nom d’hôte manquant pour la vérification DNS.");
   }
-  const normalizedHost = hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+  const normalizedHost = hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (net.isIP(normalizedHost)) {
     if (!isPublicIp(normalizedHost)) throw new Error("Adresse IP privée ou réservée interdite.");
     return [{ address: normalizedHost, family: net.isIP(normalizedHost) }];
