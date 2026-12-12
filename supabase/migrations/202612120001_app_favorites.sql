@@ -20,3 +20,6 @@ create index if not exists app_favorites_installation_created_idx
 alter table public.app_favorites enable row level security;
 -- Access is intentionally server-only through the Supabase service role.
 -- Do not create anon/authenticated policies for this table.
+grant usage on schema public to service_role;
+grant select, insert, delete on table public.app_favorites to service_role;
+grant usage, select on sequence public.app_favorites_id_seq to service_role;
