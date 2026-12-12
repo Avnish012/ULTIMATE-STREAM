@@ -1,3 +1,12 @@
+## [0.10.22-dev] - 2026-12-12
+
+### Diagnostic des erreurs HTTP 404 du générateur d'add-ons
+- Distinction entre un site qui ne publie pas les chemins d'API standards (HTTP 404) et les autres erreurs de découverte.
+- Affichage d'un message explicite dans l'Admin Panel lorsqu'aucune API JSON de catalogue compatible n'est exposée.
+- Ajout de quelques chemins testés aux diagnostics pour faciliter le dépannage, sans afficher de secrets.
+- Aucun contournement de connexion, de CAPTCHA, de paywall ou de DRM ; un site sans API publique compatible ne peut pas être converti en catalogue fonctionnel.
+- Vérification de syntaxe et déploiement Render à confirmer.
+
 ## [0.10.21-dev] - 2026-12-12
 
 ### Amélioration du générateur automatique d'add-ons
