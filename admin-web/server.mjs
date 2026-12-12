@@ -229,6 +229,8 @@ const server = createServer(async (req, res) => {
       ];
       let detected = null;
       let lastError = "Aucune API de catalogue JSON publique compatible n’a été détectée sur les chemins standards.";
+      let notFoundCount = 0;
+      const probeErrors = [];
       for (const path of candidates) {
         const endpoint = new URL(path, site.origin);
         try {
@@ -247,9 +249,24 @@ const server = createServer(async (req, res) => {
           const usableCount = items.slice(0, 100).map(item => normalizeConnectorItem(item, sourceProbe)).filter(Boolean).length;
           if (!usableCount) { lastError = "Des données JSON ont été trouvées, mais aucun élément ne peut être normalisé par Ultimate Stream."; continue; }
           detected = { endpoint, items, inferredType, usableCount }; break;
-        } catch (error) { lastError = error.message || lastError; }
+        } catch (error) {
+          lastError = error.message || lastError;
+          if (/HTTP 404\\b/.test(lastError)) notFoundCount += 1;
+          if (probeErrors.length < 4) probeErrors.push(path + " : " + lastError);
+        }
       }
-      if (!detected) return sendJson(res, 422, { generated: false, error: lastError, hint: "Le générateur accepte les API HTTPS JSON publiques qui exposent un tableau ou un champ items contenant des éléments avec id (ou itemId) et title (ou name). Le site doit autoriser cet accès public." });
+      if (!detected) {
+        const noApiFound = notFoundCount === candidates.length;
+        const message = noApiFound
+          ? "Le site répond, mais aucun des chemins d’API de catalogue testés n’existe (HTTP 404). Il ne publie probablement pas d’API JSON compatible avec Ultimate Stream."
+          : lastError;
+        return sendJson(res, 422, {
+          generated: false,
+          error: message,
+          hint: "Le générateur ne peut créer un add-on de catalogue qu’à partir d’une API HTTPS JSON publique autorisée, avec des éléments contenant id (ou itemId) et title (ou name). Un site web ou une page de téléchargement seule ne suffit pas.",
+          diagnostics: probeErrors
+        });
+      }
       const hostSlug = site.hostname.toLowerCase().replace(/^www\./, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) || "website";
       const suffix = createHash("sha256").update(site.origin).digest("hex").slice(0, 8);
       const sourceId = ("site-" + hostSlug + "-" + suffix).slice(0, 48);
