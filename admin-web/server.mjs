@@ -6,6 +6,8 @@ import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getTmdbDetails, searchTmdb } from "./source-engine/tmdb-client.mjs";
+import { validateSourceManifest } from "./source-engine/manifest.mjs";
+import { requestSourceJson } from "./source-engine/secure-transport.mjs";
 
 const scrypt = promisify(scryptCallback);
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -85,6 +87,63 @@ async function writeSupabaseArtwork(imagePath, artwork) {
     return false;
   }
 }
+
+function sourceRegistryUrl(table, params = {}) {
+  const url = new URL(supabaseUrl + "/rest/v1/" + table);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  return url;
+}
+async function sourceRegistryRequest(table, method, params = {}, payload = null, prefer = "return=representation") {
+  if (!supabaseUrl || !supabaseServiceRoleKey) throw new Error("Le registre des add-ons Supabase n’est pas configuré.");
+  const response = await fetch(sourceRegistryUrl(table, params), {
+    method,
+    headers: supabaseStorageHeaders({ "Content-Type": "application/json", Accept: "application/json", Prefer: prefer }),
+    body: payload ? JSON.stringify(payload) : undefined,
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error("Registre des add-ons indisponible (HTTP " + response.status + ").");
+  return response.status === 204 ? [] : response.json();
+}
+function sourceManifestFromRow(row) {
+  return { sourceId: row.source_id, name: row.name, version: row.version, manifest: row.manifest, status: row.status, installedAt: row.installed_at };
+}
+function normalizeConnectorItem(item, source) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const itemId = String(item.id || item.itemId || "").slice(0, 180);
+  const title = String(item.title || item.name || "").trim().slice(0, 300);
+  const mediaType = String(item.type || item.mediaType || "").toLowerCase();
+  if (!itemId || !title || !["movie", "show", "series", "anime"].includes(mediaType)) return null;
+  const type = mediaType === "movie" ? "movie" : "show";
+  const posterUrl = typeof item.posterUrl === "string" && item.posterUrl.startsWith("https://") ? item.posterUrl.slice(0, 2000) : "";
+  const metadataId = typeof item.tmdbId === "number" && Number.isSafeInteger(item.tmdbId) ? item.tmdbId : null;
+  return {
+    id: source.source_id + ":" + itemId,
+    sourceId: source.source_id,
+    sourceName: source.name,
+    sourceItemId: itemId,
+    type,
+    title,
+    summary: String(item.summary || item.overview || "").slice(0, 4000),
+    year: String(item.year || "").slice(0, 8),
+    posterUrl,
+    backdropUrl: typeof item.backdropUrl === "string" && item.backdropUrl.startsWith("https://") ? item.backdropUrl.slice(0, 2000) : "",
+    tmdbId: metadataId,
+    mediaType: mediaType
+  };
+}
+async function loadConnectorCatalog(source, type) {
+  const base = source.manifest.transport.baseUrl.replace(/\/+$/, "");
+  const url = new URL(base + "/catalog");
+  url.searchParams.set("type", type === "movie" ? "movie" : "series");
+  const data = await requestSourceJson(url.toString(), {
+    timeoutMs: source.manifest.limits?.requestTimeoutMs || 8000,
+    maxResponseBytes: source.manifest.limits?.maxResponseBytes || 1048576
+  });
+  const raw = Array.isArray(data) ? data : data.items;
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 100).map(item => normalizeConnectorItem(item, source)).filter(Boolean);
+}
+
 function validInstallationId(value) {
   return typeof value === "string" && /^[a-f0-9-]{36}$/i.test(value);
 }
@@ -648,6 +707,78 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 405, { error: "Méthode non autorisée." });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Stockage des favoris indisponible." }); }
   }
+  if (url.pathname === "/api/sources/install" && req.method === "POST") {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const input = await body(req);
+      const manifestUrl = String(input.manifestUrl || "");
+      const manifest = await requestSourceJson(manifestUrl, { timeoutMs: 8000, maxResponseBytes: 128 * 1024 });
+      const validation = validateSourceManifest(manifest);
+      if (!validation.valid) return sendJson(res, 400, { error: "Manifeste invalide.", details: validation.errors });
+      const saved = await sourceRegistryRequest("source_connectors", "POST", { on_conflict: "source_id", select: "source_id,name,version,manifest,status,installed_at" }, {
+        source_id: manifest.sourceId, name: manifest.name, version: manifest.version,
+        manifest, status: "installed", updated_at: new Date().toISOString()
+      }, "resolution=merge-duplicates,return=representation");
+      return sendJson(res, 200, { source: sourceManifestFromRow(saved[0]) });
+    } catch (error) { return sendJson(res, 502, { error: error.message || "Installation de l’add-on impossible." }); }
+  }
+  if (url.pathname.startsWith("/api/sources/") && req.method === "DELETE") {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const sourceId = decodeURIComponent(url.pathname.slice("/api/sources/".length));
+      if (!/^[a-z][a-z0-9-]{2,47}$/.test(sourceId)) return sendJson(res, 400, { error: "Identifiant d’add-on invalide." });
+      await sourceRegistryRequest("source_connectors", "DELETE", { source_id: "eq." + sourceId }, null, "return=minimal");
+      return sendJson(res, 200, { removed: true });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Suppression impossible." }); }
+  }
+  if (req.method === "GET" && url.pathname === "/api/app/sources") {
+    const installationId = req.headers["x-installation-id"] || "";
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    try {
+      const sources = await sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,version,manifest,status,installed_at", status: "neq.blocked", order: "name.asc" });
+      const preferences = await sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled,sort_order", installation_id: "eq." + installationId, profile_key: "eq.default" });
+      const prefMap = new Map(preferences.map(item => [item.source_id, item]));
+      return sendJson(res, 200, { sources: sources.map(row => ({ ...sourceManifestFromRow(row), enabled: prefMap.has(row.source_id) ? prefMap.get(row.source_id).enabled : row.status === "installed" })) });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Chargement des add-ons impossible." }); }
+  }
+  if (req.method === "POST" && url.pathname === "/api/app/sources/preferences") {
+    const installationId = req.headers["x-installation-id"] || "";
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    try {
+      const input = await body(req);
+      const sourceId = String(input.sourceId || "");
+      if (!/^[a-z][a-z0-9-]{2,47}$/.test(sourceId) || typeof input.enabled !== "boolean") return sendJson(res, 400, { error: "Préférence d’add-on invalide." });
+      const installed = await sourceRegistryRequest("source_connectors", "GET", { select: "source_id,status", source_id: "eq." + sourceId, limit: "1" });
+      if (!installed.length || installed[0].status !== "installed") return sendJson(res, 404, { error: "Cet add-on n’est pas installé." });
+      await sourceRegistryRequest("profile_source_preferences", "POST", { on_conflict: "installation_id,profile_key,source_id" }, {
+        installation_id: installationId, profile_key: "default", source_id: sourceId, enabled: input.enabled, updated_at: new Date().toISOString()
+      }, "resolution=merge-duplicates,return=minimal");
+      return sendJson(res, 200, { sourceId, enabled: input.enabled });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Enregistrement de la préférence impossible." }); }
+  }
+  if (req.method === "GET" && url.pathname === "/api/app/unified-catalog") {
+    const installationId = req.headers["x-installation-id"] || "";
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    const type = url.searchParams.get("type") || "movie";
+    if (!["movie", "show", "all"].includes(type)) return sendJson(res, 400, { error: "Type de catalogue invalide." });
+    try {
+      const [sources, preferences] = await Promise.all([
+        sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", status: "eq.installed" }),
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled,sort_order", installation_id: "eq." + installationId, profile_key: "eq.default", enabled: "eq.true", order: "sort_order.asc" })
+      ]);
+      const prefIds = new Set(preferences.map(item => item.source_id));
+      const active = sources.filter(source => preferences.length ? prefIds.has(source.source_id) : true);
+      const results = await Promise.allSettled(active.filter(source => source.manifest.capabilities.includes("catalog")).map(source => loadConnectorCatalog(source, type)));
+      const items = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
+      const unique = new Map();
+      for (const item of items) {
+        const key = item.tmdbId ? "tmdb:" + item.tmdbId : item.title.toLowerCase() + ":" + item.year;
+        if (!unique.has(key)) unique.set(key, item);
+      }
+      return sendJson(res, 200, { items: [...unique.values()], sources: active.length, failedSources: results.filter(item => item.status === "rejected").length });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Catalogue des add-ons indisponible." }); }
+  }
+
   if (req.method === "GET" && url.pathname === "/api/app/metadata/search") {
     try {
       const query = url.searchParams.get("query") || "";
