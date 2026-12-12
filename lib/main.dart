@@ -338,7 +338,7 @@ class _HomePageState extends State<HomePage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF141414),
-      builder: (_) => _PlexDetailsSheet(item: item),
+      builder: (_) => item['sourceId'] != null ? _UnifiedDetailsSheet(item: item) : _PlexDetailsSheet(item: item),
     );
   }
   @override Widget build(BuildContext context) {
