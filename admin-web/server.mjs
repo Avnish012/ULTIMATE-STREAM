@@ -396,7 +396,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 400, { error: "Référence TMDB ou type de média invalide." });
     }
     if ((season !== null || episode !== null) &&
-        (mediaType !== "series" || !/^\\d{1,3}$/.test(season || "") || !/^\\d{1,3}$/.test(episode || ""))) {
+        (mediaType !== "series" || !/^\d{1,3}$/.test(season || "") || !/^\d{1,3}$/.test(episode || ""))) {
       return sendJson(res, 400, { error: "Référence d’épisode invalide." });
     }
     try {
@@ -463,7 +463,7 @@ const server = createServer(async (req, res) => {
       const season = url.searchParams.get("season");
       const episode = url.searchParams.get("episode");
       if (season !== null || episode !== null) {
-        if (!/^\\d{1,3}$/.test(season || "") || !/^\\d{1,3}$/.test(episode || "")) return sendJson(res, 400, { error: "Référence d’épisode invalide." });
+        if (!/^\d{1,3}$/.test(season || "") || !/^\d{1,3}$/.test(episode || "")) return sendJson(res, 400, { error: "Référence d’épisode invalide." });
         endpoint.searchParams.set("season", season);
         endpoint.searchParams.set("episode", episode);
       }
