@@ -1,3 +1,12 @@
+## [0.10.20-dev] - 2026-12-12
+
+### Fiabilisation des builds Android face aux limites Maven Central
+- Activation du cache Gradle avec `gradle/actions/setup-gradle@v4`, partagé entre les compilations Mobile et Android TV d'un même job.
+- Limitation du parallélisme Gradle à deux workers pour réduire les rafales de téléchargements de dépendances.
+- Ajout de trois tentatives de compilation par variante, avec attentes progressives de 30 puis 60 secondes en cas d'échec transitoire.
+- Conservation des variantes Mobile/TV, des tests Flutter, des secrets de compilation et de l'artefact APK combiné.
+- Le cache et les nouvelles tentatives atténuent les réponses HTTP 429 de Maven Central ; la réussite doit être confirmée par la prochaine exécution GitHub Actions.
+
 ## [0.10.19-dev] - 2026-12-12
 
 ### Premier connecteur de catalogue intégré
