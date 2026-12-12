@@ -21,10 +21,10 @@ button{font:inherit;cursor:pointer}.primary,.secondary{border-radius:12px;paddin
 <section id="loginView" class="panel login"><div class="eyebrow">Accès administrateur</div><h1>Bienvenue.</h1><p>Connectez-vous pour gérer les extensions et la configuration de votre application.</p>
 <form id="loginForm"><div class="field"><label for="username">Identifiant administrateur</label><input id="username" type="text" autocomplete="username" required maxlength="64" value="Avnish0125"></div><div class="field"><label for="password">Mot de passe administrateur</label><input id="password" type="password" autocomplete="current-password" required maxlength="1024"></div><button class="primary" id="loginButton" type="submit">Se connecter</button><div class="error" id="loginError" role="alert"></div></form></section>
 <section id="dashboardView" class="hidden"><div class="dashboard-head"><div class="hero"><div class="eyebrow">Vue d'ensemble</div><h1>Tableau de bord</h1><p>Gérez les extensions et les services de métadonnées d'Ultimate Stream.</p></div><button class="secondary" id="logoutButton">Déconnexion</button></div>
-<div class="grid"><article class="card"><div class="section-kicker"><span class="section-icon">⌕</span><div class="eyebrow">Découverte de sources</div></div><h2>Créer un add-on depuis un site</h2><p class="muted card-intro">Collez l’adresse d’un site. Ultimate Stream recherche un manifeste compatible publié par son propriétaire. Aucun contournement ni extraction protégée.</p>
-<form id="siteAnalyzeForm"><div class="field"><label for="websiteUrl">Adresse du site (HTTPS)</label><input id="websiteUrl" type="url" placeholder="https://exemple.com" required></div><button class="primary" id="analyzeSiteButton" type="submit">Analyser la compatibilité</button><div class="message" id="siteAnalyzeMessage" role="status"></div><div id="siteAnalyzeResult"></div></form>
+<div class="grid"><article class="card"><div class="section-kicker"><span class="section-icon">⌕</span><div class="eyebrow">Découverte de sources</div></div><h2>Créer un add-on depuis un site</h2><p class="muted card-intro">Collez simplement l’adresse du site. Ultimate Stream analyse son catalogue JSON public, génère un connecteur et l’installe automatiquement.</p>
+<form id="siteAnalyzeForm"><div class="field"><label for="websiteUrl">Adresse du site (HTTPS)</label><input id="websiteUrl" type="url" placeholder="https://exemple.com" required></div><button class="primary" id="analyzeSiteButton" type="submit">Générer et installer</button><div class="message" id="siteAnalyzeMessage" role="status"></div><div id="siteAnalyzeResult"></div></form>
 </article><article class="card"><div class="section-kicker"><span class="section-icon">◈</span><div class="eyebrow">Catalogue</div></div><h2>Gestion des Add-ons</h2><p class="muted">Installez, consultez et supprimez les connecteurs compatibles et autorisés.</p>
-<form id="addonForm"><div class="field"><label for="addonManifestUrl">URL du manifeste JSON</label><input id="addonManifestUrl" type="url" placeholder="https://provider.example/ultimate-stream.json" required></div><button class="primary" id="addonInstallButton" type="submit">Installer l’add-on</button><div class="message" id="addonMessage" role="status"></div></form>
+<div class="message" id="addonMessage" role="status"></div>
 <ul class="addon-list" id="addonList"></ul><button class="secondary" id="refreshAddonsButton" type="button">Actualiser les add-ons</button>
 </article><article class="card"><div class="eyebrow">Métadonnées</div><h2>TMDB</h2><p class="muted">Les fiches, affiches, distributions et informations sur les saisons utilisent le service de métadonnées configuré côté serveur.</p></article></div></section>
 <footer class="footer">Ultimate Stream · Administration privée · Ne partagez pas vos accès.</footer></main>
@@ -33,21 +33,19 @@ const loginView=document.querySelector("#loginView"),dashboardView=document.quer
 async function request(path,options={}){const response=await fetch(path,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})},credentials:"same-origin"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Une erreur est survenue.");return data}
 function showDashboard(authenticated){loginView.classList.toggle("hidden",authenticated);dashboardView.classList.toggle("hidden",!authenticated);if(authenticated)loadAddons()}
 form.addEventListener("submit",async event=>{event.preventDefault();errorBox.textContent="";loginButton.disabled=true;loginButton.textContent="Connexion…";try{await request("/api/login",{method:"POST",body:JSON.stringify({username:document.querySelector("#username").value,password:document.querySelector("#password").value})});document.querySelector("#password").value="";showDashboard(true)}catch(error){errorBox.textContent=error.message}finally{loginButton.disabled=false;loginButton.textContent="Se connecter"}});
-const addonForm=document.querySelector("#addonForm"),addonMessage=document.querySelector("#addonMessage"),addonList=document.querySelector("#addonList"),addonInstallButton=document.querySelector("#addonInstallButton");
+const addonMessage=document.querySelector("#addonMessage"),addonList=document.querySelector("#addonList");
 const siteAnalyzeForm=document.querySelector("#siteAnalyzeForm"),siteAnalyzeButton=document.querySelector("#analyzeSiteButton"),siteAnalyzeMessage=document.querySelector("#siteAnalyzeMessage"),siteAnalyzeResult=document.querySelector("#siteAnalyzeResult");
 siteAnalyzeForm.addEventListener("submit",async event=>{
-  event.preventDefault();siteAnalyzeButton.disabled=true;siteAnalyzeResult.replaceChildren();siteAnalyzeMessage.textContent="Analyse sécurisée du site…";
+  event.preventDefault();siteAnalyzeButton.disabled=true;siteAnalyzeResult.replaceChildren();siteAnalyzeMessage.textContent="Analyse des API publiques et génération du connecteur…";siteAnalyzeMessage.className="message";
   try{
-    const result=await request("/api/sources/analyze",{method:"POST",body:JSON.stringify({websiteUrl:document.querySelector("#websiteUrl").value.trim()})});
-    if(!result.compatible){siteAnalyzeMessage.textContent=result.message||"Aucun connecteur compatible détecté.";siteAnalyzeMessage.className="message status-bad";return}
-    siteAnalyzeMessage.textContent="Connecteur compatible détecté.";siteAnalyzeMessage.className="message status-good";
+    const result=await request("/api/sources/generate",{method:"POST",body:JSON.stringify({websiteUrl:document.querySelector("#websiteUrl").value.trim()})});
+    if(!result.generated||!result.installed)throw new Error(result.error||"Le connecteur n’a pas pu être généré.");
     const box=document.createElement("div");box.className="result";
-    const name=document.createElement("strong");name.textContent=result.manifest.name+" · v"+result.manifest.version;
-    const description=document.createElement("p");description.className="muted";description.textContent=result.manifest.description||"Connecteur Ultimate Stream détecté.";
-    const url=document.createElement("code");url.textContent=result.manifestUrl;
-    const install=document.createElement("button");install.type="button";install.className="secondary";install.textContent="Installer cet add-on";
-    install.addEventListener("click",async()=>{install.disabled=true;try{await request("/api/sources/install",{method:"POST",body:JSON.stringify({manifestUrl:result.manifestUrl})});document.querySelector("#addonManifestUrl").value="";addonMessage.textContent="Add-on installé : "+result.manifest.name;await loadAddons();install.textContent="Add-on installé"}catch(error){siteAnalyzeMessage.textContent=error.message;install.disabled=false}});
-    box.append(name,description,url,document.createElement("br"),install);siteAnalyzeResult.append(box);
+    const name=document.createElement("strong");name.textContent=result.source.name+" · v"+result.source.version;
+    const description=document.createElement("p");description.className="muted";description.textContent="Connecteur créé et installé automatiquement. Catalogue détecté : "+result.detected.catalogPath+" · "+result.detected.sampleCount+" éléments examinés.";
+    const status=document.createElement("p");status.className="status-good";status.textContent="Add-on installé. Vous pouvez l’activer dans Ultimate Stream ou le supprimer ci-dessous.";
+    box.append(name,description,status);siteAnalyzeResult.append(box);
+    siteAnalyzeMessage.textContent="Génération terminée.";siteAnalyzeMessage.className="message status-good";await loadAddons();
   }catch(error){siteAnalyzeMessage.textContent=error.message;siteAnalyzeMessage.className="message status-bad"}
   finally{siteAnalyzeButton.disabled=false}
 });
@@ -65,11 +63,6 @@ async function loadAddons(){
     });
   }catch(error){addonMessage.textContent=error.message}
 }
-addonForm.addEventListener("submit",async event=>{
-  event.preventDefault();addonInstallButton.disabled=true;addonMessage.textContent="Validation et installation du manifeste…";
-  try{const result=await request("/api/sources/install",{method:"POST",body:JSON.stringify({manifestUrl:document.querySelector("#addonManifestUrl").value.trim()})});addonMessage.textContent="Add-on installé : "+result.source.name;document.querySelector("#addonManifestUrl").value="";await loadAddons()}
-  catch(error){addonMessage.textContent=error.message}finally{addonInstallButton.disabled=false}
-});
 document.querySelector("#refreshAddonsButton").addEventListener("click",loadAddons);
 document.querySelector("#logoutButton").addEventListener("click",async()=>{try{await request("/api/logout",{method:"POST",body:"{}"})}finally{showDashboard(false)}});
 request("/api/session").then(data=>showDashboard(data.authenticated)).catch(()=>showDashboard(false));
