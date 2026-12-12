@@ -27,7 +27,7 @@ test("rejects local names, non-HTTPS, credentials and nonstandard ports", () => 
     "https://user:pass@media.example/",
     "https://media.example:8443/"
   ]) assert.equal(validateSourceUrlSyntax(url), false, url);
-  assert.equal(validateSourceUrlSyntax("https://media.example/api"), true);
+  assert.equal(validateSourceUrlSyntax("https://media.example.com/api"), true);
 });
 
 test("rejects DNS answers containing any private address", async () => {
