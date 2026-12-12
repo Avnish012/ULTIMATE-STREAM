@@ -99,7 +99,7 @@ export async function resolvePublicHost(hostname, resolver = dns.lookup) {
   return records;
 }
 
-function requestPinned(url, hostname, address, { timeoutMs, maxResponseBytes }) {
+function requestPinned(url, hostname, address, { timeoutMs, maxResponseBytes, headers }) {
   return new Promise((resolve, reject) => {
     const options = {
       protocol: "https:",
@@ -107,7 +107,7 @@ function requestPinned(url, hostname, address, { timeoutMs, maxResponseBytes }) 
       port: 443,
       method: "GET",
       path: url.pathname + url.search,
-      headers: { Accept: "application/json", "User-Agent": "UltimateStream-SourceEngine/1" },
+      headers,
       servername: net.isIP(hostname) ? undefined : hostname,
       rejectUnauthorized: true,
       agent: false,
@@ -151,17 +151,31 @@ export async function requestSourceJson(value, options = {}) {
   const maxResponseBytes = Math.min(5 * 1024 * 1024, Math.max(1024, Number(options.maxResponseBytes) || 1024 * 1024));
   const resolver = options.resolver || dns.lookup;
   let current = value;
+  const requestHeaders = { Accept: "application/json", "User-Agent": "UltimateStream-SourceEngine/1" };
+  for (const [name, headerValue] of Object.entries(options.headers || {})) {
+    if (!/^[A-Za-z0-9-]+$/.test(name) || typeof headerValue !== "string" || /[\\r\\n]/.test(headerValue)) {
+      throw new Error("En-tête HTTP du connecteur invalide.");
+    }
+    requestHeaders[name] = headerValue;
+  }
 
   for (let redirects = 0; redirects <= 3; redirects += 1) {
     const { url, hostname } = parseHttpsUrl(current);
     const addresses = await resolvePublicHost(hostname, resolver);
-    const response = await requestPinned(url, hostname, addresses[0], { timeoutMs, maxResponseBytes });
+    const response = await requestPinned(url, hostname, addresses[0], { timeoutMs, maxResponseBytes, headers: requestHeaders });
 
     if (REDIRECT_STATUSES.has(response.statusCode)) {
       if (redirects === 3) throw new Error("Trop de redirections du connecteur.");
       const location = response.headers.location;
       if (!location) throw new Error("Redirection du connecteur sans destination.");
-      current = new URL(location, url).toString();
+      const next = new URL(location, url);
+      if (next.origin !== url.origin) {
+        delete requestHeaders.Authorization;
+        delete requestHeaders.authorization;
+        delete requestHeaders.Cookie;
+        delete requestHeaders.cookie;
+      }
+      current = next.toString();
       continue;
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
