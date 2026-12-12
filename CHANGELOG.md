@@ -1,6 +1,7 @@
 ## [0.10.11-dev] - 2026-12-12
 
 ### Refonte du panneau Admin et découverte de connecteurs
+- Correction de la détection des URL de manifeste JSON directes dans l’analyseur.
 - Réorganisation visuelle du tableau de bord privé avec cartes adaptatives, hiérarchie plus claire et présentation mobile améliorée.
 - Ajout dans le panneau Admin uniquement d’un analyseur d’adresse de site qui recherche les emplacements de manifeste Ultimate Stream documentés.
 - Ajout de la route administrateur protégée `POST /api/sources/analyze` : HTTPS public, validation DNS/IP, redirections contrôlées, limite de taille et validation stricte du manifeste.
