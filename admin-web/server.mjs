@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { createServer } from "node:http";
-import { extname, normalize } from "node:path";
+import { extname, join, normalize } from "node:path";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { getTmdbDetails, getTmdbSeasonEpisodes, searchTmdb } from "./source-engine/tmdb-client.mjs";
 import { validateSourceManifest } from "./source-engine/manifest.mjs";
