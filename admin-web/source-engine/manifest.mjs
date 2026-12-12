@@ -41,7 +41,7 @@ export function validateSourceManifest(manifest) {
   }
   if (!isPlainObject(manifest.transport)) add("transport", "Configuration de transport requise.");
   else {
-    for (const key of Object.keys(manifest.transport)) if (!["protocol", "baseUrl", "catalogPath"].includes(key)) add(`transport.${key}`, "Propriété non autorisée.");
+    for (const key of Object.keys(manifest.transport)) if (!["protocol", "baseUrl", "catalogPath", "playbackPath"].includes(key)) add(`transport.${key}`, "Propriété non autorisée.");
     if (manifest.transport.protocol !== "https-json-v1") add("transport.protocol", "Protocole non pris en charge.");
     if (!isHttpsUrl(manifest.transport.baseUrl)) add("transport.baseUrl", "L'adresse du connecteur doit utiliser HTTPS.");
     if (manifest.transport.catalogPath !== undefined && (typeof manifest.transport.catalogPath !== "string" || !manifest.transport.catalogPath.startsWith("/") || manifest.transport.catalogPath.length > 300 || /[?#\\]/.test(manifest.transport.catalogPath))) add("transport.catalogPath", "Chemin de catalogue invalide.");
