@@ -595,7 +595,7 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text((details['title'] ?? item['title'] ?? '').toString(), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
-                    Text('\${details['year'] ?? item['year'] ?? ''}  ·  \${item['type'] == 'show' ? 'Série' : 'Film'}  ·  \${item['sourceName'] ?? 'Add-on'}', style: const TextStyle(color: _muted)),
+                    Text('${details['year'] ?? item['year'] ?? ''}  ·  ${item['type'] == 'show' ? 'Série' : 'Film'}  ·  ${item['sourceName'] ?? 'Add-on'}', style: const TextStyle(color: _muted)),
                     const SizedBox(height: 12),
                     if (snapshot.connectionState == ConnectionState.waiting) const LinearProgressIndicator(color: _red),
                     Text((details['overview'] ?? details['summary'] ?? item['summary'] ?? 'Aucun résumé disponible.').toString(), style: const TextStyle(color: Colors.white70, height: 1.5)),
@@ -618,7 +618,7 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                       const SizedBox(height: 18),
                       const Text('Saisons', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                       for (final season in seasons)
-                        ListTile(title: Text((season['name'] ?? 'Saison').toString()), subtitle: Text('\${season['episodeCount'] ?? 0} épisodes')),
+                        ListTile(title: Text((season['name'] ?? 'Saison').toString()), subtitle: Text('${season['episodeCount'] ?? 0} épisodes')),
                     ],
                   ]),
                 ),
