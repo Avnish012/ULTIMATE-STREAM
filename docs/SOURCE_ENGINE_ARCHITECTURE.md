@@ -32,7 +32,7 @@ Les schémas JSON, exemples, validations et tests de compatibilité sont écrits
 
 Le champ transport.baseUrl désigne une base HTTPS publique. Le connecteur expose :
 - GET {baseUrl}/catalog?type=movie ou type=series, réponse { items: [...] } (ou un tableau JSON). Chaque item fournit id, title, type, et facultativement summary, year, posterUrl, backdropUrl, tmdbId.
-- GET {baseUrl}/playback?id={itemId}, réponse { url: https://..., title: ... }. L’URL doit être un flux HTTPS autorisé et accessible au lecteur. Les en-têtes d’authentification privés ne sont pas transférés au client dans cette première version.
+- GET {baseUrl}/playback?id={itemId}, réponse { url: https://..., title: ... }. Pour un épisode, les paramètres season et episode sont ajoutés. L’URL doit être un flux HTTPS autorisé et accessible au lecteur. Les en-têtes d’authentification privés ne sont pas transférés au client dans cette première version.
 - Les réponses sont limitées en taille et en durée. Les redirections et les adresses DNS sont revalidées ; les hôtes privés/locaux sont bloqués.
 
 L’installation est déclenchée depuis le panneau d’administration à partir de l’URL HTTPS d’un manifeste JSON. Le manifeste est validé avant enregistrement. Flutter permet ensuite d’activer ou désactiver les connecteurs disponibles. Le catalogue fusionne leurs résultats et déduplique par identifiant TMDB lorsqu’il est présent.
