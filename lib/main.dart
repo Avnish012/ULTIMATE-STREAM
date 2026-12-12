@@ -580,7 +580,10 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
       final tmdbId = widget.item['tmdbId'];
       if (tmdbId is! num) throw Exception('Identifiant TMDB indisponible pour ce titre.');
       final mediaType = widget.item['mediaType'] == 'movie' ? 'movie' : 'series';
-      final data = await _fetchAppJson('/api/app/source-playback-options?tmdbId=${tmdbId.toInt()}&type=$mediaType');
+      final episodeQuery = seasonNumber != null && episodeNumber != null
+          ? '&season=$seasonNumber&episode=$episodeNumber'
+          : '';
+      final data = await _fetchAppJson('/api/app/source-playback-options?tmdbId=${tmdbId.toInt()}&type=$mediaType$episodeQuery');
       final raw = data['options'];
       final options = raw is List
           ? raw.whereType<Map>().map((entry) => Map<String, dynamic>.from(entry)).toList()
