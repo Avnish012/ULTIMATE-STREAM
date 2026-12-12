@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   android:
-    name: Android APK
+    name: Android Mobile and TV APKs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,7 +26,7 @@ jobs:
           cache: true
       - name: Generate Android project files
         run: flutter create --platforms=android .
-      - name: Configure Android TV and Google TV launcher
+      - name: Configure separate Mobile and TV variants
         run: python3 tools/configure_android_tv.py
       - name: Install dependencies
         run: flutter pub get
@@ -34,16 +34,23 @@ jobs:
         run: flutter analyze
       - name: Run widget tests
         run: flutter test
-      - name: Build debug APK
+      - name: Build Mobile APK
         env:
           ULTIMATE_STREAM_API_URL: ${{ secrets.ULTIMATE_STREAM_API_URL }}
           ULTIMATE_STREAM_API_KEY: ${{ secrets.ULTIMATE_STREAM_API_KEY }}
-        run: flutter build apk --debug --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"
-      - name: Upload APK
+        run: flutter build apk --debug --flavor mobile --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"
+      - name: Build Android TV APK
+        env:
+          ULTIMATE_STREAM_API_URL: ${{ secrets.ULTIMATE_STREAM_API_URL }}
+          ULTIMATE_STREAM_API_KEY: ${{ secrets.ULTIMATE_STREAM_API_KEY }}
+        run: flutter build apk --debug --flavor tv --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"
+      - name: Upload Mobile and TV APKs
         uses: actions/upload-artifact@v7
         with:
-          name: ultimate-stream-android-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: ultimate-stream-android-apks
+          path: |
+            build/app/outputs/flutter-apk/app-mobile-debug.apk
+            build/app/outputs/flutter-apk/app-tv-debug.apk
           if-no-files-found: error
 
   windows:
