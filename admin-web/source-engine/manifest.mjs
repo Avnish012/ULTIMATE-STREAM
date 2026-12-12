@@ -45,6 +45,7 @@ export function validateSourceManifest(manifest) {
     if (manifest.transport.protocol !== "https-json-v1") add("transport.protocol", "Protocole non pris en charge.");
     if (!isHttpsUrl(manifest.transport.baseUrl)) add("transport.baseUrl", "L'adresse du connecteur doit utiliser HTTPS.");
     if (manifest.transport.catalogPath !== undefined && (typeof manifest.transport.catalogPath !== "string" || !manifest.transport.catalogPath.startsWith("/") || manifest.transport.catalogPath.length > 300 || /[?#\\]/.test(manifest.transport.catalogPath))) add("transport.catalogPath", "Chemin de catalogue invalide.");
+    if (manifest.transport.playbackPath !== undefined && (typeof manifest.transport.playbackPath !== "string" || !manifest.transport.playbackPath.startsWith("/") || manifest.transport.playbackPath.length > 300 || /[?#\\\\]/.test(manifest.transport.playbackPath))) add("transport.playbackPath", "Chemin de lecture invalide.");
   }
   if (manifest.catalogs !== undefined) {
     if (!Array.isArray(manifest.catalogs)) add("catalogs", "Un tableau est requis.");
