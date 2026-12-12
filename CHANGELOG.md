@@ -1,4 +1,4 @@
-## [0.9.5] - 2026-12-12
+## [0.9.6] - 2026-12-12\n\n### Cache durable des affiches Plex avec Supabase Storage\n- Ajout d'un cache distant privé `plex-artwork`, créé automatiquement par le serveur lorsque les identifiants Supabase sont configurés.\n- Lecture du cache Supabase avant le cache disque local ; les affiches déjà présentes localement sont également synchronisées vers Supabase.\n- Enregistrement des nouvelles affiches dans Supabase après téléchargement depuis Plex, tout en conservant le cache local comme secours.\n- La clé `SUPABASE_SERVICE_ROLE_KEY` reste exclusivement côté serveur ; aucune clé Supabase n'est envoyée à Flutter.\n- Si Supabase est temporairement indisponible ou non configuré, le chargement Plex continue avec le cache local.\n\n## [0.9.5] - 2026-12-12
 
 ### Optimisation du catalogue et des affiches Plex
 - Ajout d'un cache serveur de 60 secondes pour les catalogues Films et Séries, indexé par empreinte du jeton Plex afin d'éviter de réutiliser les données d'une autre connexion.
