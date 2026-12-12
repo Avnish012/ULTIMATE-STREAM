@@ -1,3 +1,14 @@
+## [0.10.6-dev] - 2026-12-12
+
+### Première intégration des métadonnées TMDB
+- Choix de TMDB comme fournisseur principal de métadonnées : recherche multi-films/séries, fiches détaillées, affiches, fonds, genres, distribution, saisons et bandes-annonces YouTube.
+- Ajout de l'adaptateur serveur `admin-web/source-engine/tmdb-client.mjs`, avec normalisation des résultats vers un modèle commun Ultimate Stream.
+- Ajout des routes application `/api/app/metadata/search` et `/api/app/metadata/details`, protégées par la clé d'accès de l'application.
+- Le jeton TMDB est lu exclusivement depuis la variable serveur `TMDB_READ_ACCESS_TOKEN` ; il n'est pas envoyé à Flutter.
+- Le transport HTTPS sécurisé prend désormais en charge les en-têtes d'authentification et retire les en-têtes sensibles lors d'une redirection vers une autre origine.
+- Cette étape fournit la couche de métadonnées ; elle n'agrège pas encore les catalogues des add-ons dans les bannières et ne fournit pas de flux vidéo. Les pages Flutter et le lecteur restent à raccorder au moteur de sources.
+- Configuration Render requise : définir `TMDB_READ_ACCESS_TOKEN` avec le jeton API Read Access TMDB. Respecter les conditions TMDB et afficher son attribution ; un usage commercial nécessite une licence adaptée.
+
 ## [0.10.5-dev] - 2026-12-12
 
 ### Registre des extensions et préférences par profil
