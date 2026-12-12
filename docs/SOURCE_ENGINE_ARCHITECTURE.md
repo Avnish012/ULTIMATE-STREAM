@@ -64,3 +64,11 @@ Chaque élément utilise une clé stable et qualifiée par connecteur, par exemp
 ## Règle de migration
 
 L'ancien fournisseur a été retiré. Le parcours catalogue et lecture repose désormais sur les extensions installées. Aucun connecteur tiers n’est activé par défaut. L’administration ne devient pas un formulaire d’ajout manuel de liens vidéo.
+
+
+## Catalogue TMDB et add-ons vidéo uniquement
+- L'API `/api/app/unified-catalog` sert désormais les tendances TMDB comme catalogue de présentation unique : titres, identifiants TMDB et visuels proviennent de TMDB.
+- Les add-ons ne doivent pas créer de fiches/affiches dans ce parcours. Au clic sur Play, `/api/app/source-playback-options?tmdbId=...&type=movie|series` interroge uniquement les add-ons activés qui déclarent `playback`.
+- Un add-on playback-only reçoit `GET /playback?id={tmdbId}&tmdbId={tmdbId}&type=movie|series` et répond avec `{ "url": "https://..." }`. Les connecteurs combinés catalogue+lecture existants peuvent encore être résolus en associant leur élément au `tmdbId`.
+- Si plusieurs add-ons autorisés proposent un flux, l'application affiche un choix de source. Les fiches TMDB restent uniques et indépendantes du nombre d'add-ons.
+- Les flux sont limités à HTTPS et les destinations sont vérifiées contre les plages IP privées/réservées. Cette interface ne contourne ni DRM, ni connexion, ni paywall.
