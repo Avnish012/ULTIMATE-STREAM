@@ -802,6 +802,13 @@ const server = createServer(async (req, res) => {
       if (!source.manifest.capabilities.includes("playback")) return sendJson(res, 409, { error: "Cette source ne prend pas en charge la lecture." });
       const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\/+$/, "") + "/playback");
       endpoint.searchParams.set("id", itemId);
+      const season = url.searchParams.get("season");
+      const episode = url.searchParams.get("episode");
+      if (season !== null || episode !== null) {
+        if (!/^\\d{1,3}$/.test(season || "") || !/^\\d{1,3}$/.test(episode || "")) return sendJson(res, 400, { error: "Référence d’épisode invalide." });
+        endpoint.searchParams.set("season", season);
+        endpoint.searchParams.set("episode", episode);
+      }
       const data = await requestSourceJson(endpoint.toString(), { timeoutMs: source.manifest.limits?.requestTimeoutMs || 8000, maxResponseBytes: 256 * 1024 });
       if (typeof data.url !== "string" || !validateSourceUrlSyntax(data.url)) return sendJson(res, 502, { error: "Le connecteur n’a pas fourni d’URL HTTPS valide." });
       const mediaUrl = new URL(data.url);
