@@ -92,3 +92,26 @@ export async function getTmdbDetails(id, mediaType, token, options = {}) {
       .slice(0, 10).map(video => ({ name: video.name, key: video.key, type: video.type }))
   };
 }
+
+export async function getTmdbSeasonEpisodes(id, seasonNumber, token, options = {}) {
+  const numericId = Number(id);
+  const numericSeason = Number(seasonNumber);
+  if (!Number.isSafeInteger(numericId) || numericId <= 0 || !Number.isSafeInteger(numericSeason) || numericSeason < 0 || numericSeason > 100) {
+    throw new Error("Référence de saison TMDB invalide.");
+  }
+  const data = await tmdbRequest("/tv/" + numericId + "/season/" + numericSeason, token, {
+    language: safeLanguage(options.language)
+  });
+  return {
+    seasonNumber: numericSeason,
+    episodes: (Array.isArray(data.episodes) ? data.episodes : []).slice(0, 100).map(episode => ({
+      id: episode.id,
+      episodeNumber: episode.episode_number,
+      title: episode.name || "",
+      overview: episode.overview || "",
+      airDate: episode.air_date || "",
+      runtime: episode.runtime || null,
+      stillUrl: episode.still_path ? IMAGE_BASE + "/w500" + episode.still_path : null
+    }))
+  };
+}
