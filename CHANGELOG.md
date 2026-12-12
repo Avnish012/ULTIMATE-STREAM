@@ -1,3 +1,12 @@
+## [0.10.0-dev] - 2026-12-12
+
+### Décision d’architecture : addons inspirés de Nuvio
+- Ajout de `docs/NUVIO_MIGRATION.md` décrivant la migration progressive vers un lecteur extensible compatible avec le protocole d’addons utilisé par Nuvio.
+- Le modèle cible utilise des manifestes, catalogues, métadonnées, flux et sous-titres provenant de sources que l’utilisateur est autorisé à utiliser ; aucun ajout manuel de liens vidéo dans l’administration.
+- Préservation prévue du lecteur Flutter, de Supabase, des favoris et du cache lorsqu’ils ne dépendent pas de Plex.
+- Retrait de Plex différé jusqu’à validation du moteur d’addons, de la migration des favoris et des parcours de lecture afin de ne pas rendre l’application inutilisable.
+- Aucun code Plex supprimé dans cette étape ; aucune extension ou source tierce préinstallée.
+
 ## [0.9.7] - 2026-12-12
 
 ### Fondation de « Ma liste »
