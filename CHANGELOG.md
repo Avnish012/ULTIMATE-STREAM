@@ -1,3 +1,10 @@
+## [0.9.7] - 2026-12-12
+
+### Fondation de « Ma liste »
+- Ajout de la migration Supabase `supabase/migrations/202612120001_app_favorites.sql` pour stocker les favoris par installation, avec unicité par élément et index de lecture.
+- Activation de Row Level Security sans politique publique : l'accès doit rester exclusivement côté serveur via la clé `service_role`.
+- Cette livraison prépare le stockage ; les routes API et l'interface Flutter de gestion des favoris restent à intégrer et à tester.
+
 ## [0.9.6] - 2026-12-12\n\n### Cache durable des affiches Plex avec Supabase Storage\n- Correction de l'expression régulière qui normalise `SUPABASE_URL` en supprimant les barres obliques finales ; le serveur Node.js peut maintenant analyser ce fichier correctement.\n- Ajout d'un cache distant privé `plex-artwork`, créé automatiquement par le serveur lorsque les identifiants Supabase sont configurés.\n- Lecture du cache Supabase avant le cache disque local ; les affiches déjà présentes localement sont également synchronisées vers Supabase.\n- Enregistrement des nouvelles affiches dans Supabase après téléchargement depuis Plex, tout en conservant le cache local comme secours.\n- La clé `SUPABASE_SERVICE_ROLE_KEY` reste exclusivement côté serveur ; aucune clé Supabase n'est envoyée à Flutter.\n- Si Supabase est temporairement indisponible ou non configuré, le chargement Plex continue avec le cache local.\n\n## [0.9.5] - 2026-12-12
 
 ### Optimisation du catalogue et des affiches Plex
