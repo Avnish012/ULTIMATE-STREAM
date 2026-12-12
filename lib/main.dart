@@ -507,6 +507,7 @@ class _AddonsSettingsDialogState extends State<_AddonsSettingsDialog> {
             );
             },
           ),
+          ),
           const SizedBox(height: 12),
           const Text('This product uses the TMDB API but is not endorsed or certified by TMDB.', style: TextStyle(color: _muted, fontSize: 11)),
         ],
@@ -1024,6 +1025,7 @@ class BrandMark extends StatelessWidget {
   }
 }
 
+
 class SourceCatalogPage extends StatefulWidget {
   const SourceCatalogPage({super.key, required this.title, required this.type, required this.emptyMessage});
   final String title;
@@ -1035,12 +1037,158 @@ class SourceCatalogPage extends StatefulWidget {
 
 class _SourceCatalogPageState extends State<SourceCatalogPage> {
   late Future<List<Map<String, dynamic>>> _catalogFuture;
+
   @override
-  void initState() { super.initState(); _catalogFuture = _loadCatalog(); }
+  void initState() {
+    super.initState();
+    _catalogFuture = _loadCatalog();
+  }
 
   Future<List<Map<String, dynamic>>> _loadCatalog() async {
     if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw const _CatalogConfigurationException();
-    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+
+    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    final types = widget.type == 'all' ? const ['movie', 'show'] : [widget.type];
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+    try {
+      final items = <Map<String, dynamic>>[];
+      for (final type in types) {
+        final request = await client.getUrl(Uri.parse('$base/api/app/unified-catalog?type=$type'));
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        request.headers.set('X-Installation-Id', await _getInstallationId());
+        final response = await request.close().timeout(const Duration(seconds: 35));
+        if (response.statusCode != 200) continue;
+        final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+        final raw = decoded is Map ? decoded['items'] : null;
+        if (raw is List) {
+          items.addAll(raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
+        }
+      }
+      return items;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  void _refresh() => setState(() => _catalogFuture = _loadCatalog());
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _catalogFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          final missingConfig = snapshot.error is _CatalogConfigurationException;
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(missingConfig ? Icons.settings_outlined : Icons.cloud_off_outlined, size: 54, color: _red),
+                    const SizedBox(height: 18),
+                    Text(widget.title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    Text(
+                      missingConfig ? widget.emptyMessage : snapshot.error.toString().replaceFirst('Exception: ', ''),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70, height: 1.5),
+                    ),
+                    if (!missingConfig) ...[
+                      const SizedBox(height: 18),
+                      FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator(color: _red));
+        }
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.extension_outlined, size: 52, color: _muted),
+                const SizedBox(height: 14),
+                Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                const Text('Activez un add-on compatible dans les paramètres.', style: TextStyle(color: _muted)),
+                const SizedBox(height: 16),
+                FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
+              ],
+            ),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async {
+            final next = _loadCatalog();
+            setState(() => _catalogFuture = next);
+            await next;
+          },
+          color: _red,
+          child: GridView.builder(
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 190,
+              mainAxisExtent: 285,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 18,
+            ),
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final title = (item['title'] ?? 'Sans titre').toString();
+              final year = item['year']?.toString() ?? '';
+              final poster = (item['posterUrl'] ?? '').toString();
+              return InkWell(
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: const Color(0xFF141414),
+                  builder: (_) => _UnifiedDetailsSheet(item: item),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(9),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: poster.isEmpty
+                              ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
+                              : CachedNetworkImage(
+                                  imageUrl: poster,
+                                  fit: BoxFit.cover,
+                                  fadeInDuration: Duration.zero,
+                                  placeholder: (_, __) => Container(color: _surface),
+                                  errorWidget: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38)),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CatalogConfigurationException implements Exception {
   const _CatalogConfigurationException();
 }
 
@@ -1084,8 +1232,7 @@ class _SearchDialogState extends State<_SearchDialog> {
 
   String? _image(Map<String, dynamic> item) {
     final poster = (item['posterUrl'] ?? '').toString();
-    if (poster.isNotEmpty) return poster;
-    return null;
+    return poster.isEmpty ? null : poster;
   }
 
   @override
@@ -1105,322 +1252,90 @@ class _SearchDialogState extends State<_SearchDialog> {
         constraints: BoxConstraints(maxWidth: 760, maxHeight: MediaQuery.sizeOf(context).height * 0.82),
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Expanded(child: Text('Rechercher', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900))),
-              IconButton(tooltip: 'Fermer', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
-            ]),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _controller, autofocus: true, onChanged: (_) => setState(() {}),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Films, séries, titres…', prefixIcon: const Icon(Icons.search),
-                suffixIcon: _controller.text.isEmpty ? null : IconButton(
-                  tooltip: 'Effacer', onPressed: () { _controller.clear(); setState(() {}); },
-                  icon: const Icon(Icons.close),
-                ),
-                filled: true, fillColor: const Color(0xFF252525),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(9), borderSide: BorderSide.none),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(child: Text('Rechercher', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900))),
+                  IconButton(tooltip: 'Fermer', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                ],
               ),
-            ),
-            const SizedBox(height: 18),
-            Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: _catalogue,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator(color: _red));
-                }
-                if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
-                  return const Center(child: Text(
-                    'Aucun catalogue disponible. Activez un add-on compatible.',
-                    textAlign: TextAlign.center, style: TextStyle(color: _muted),
-                  ));
-                }
-                final query = _controller.text.trim().toLowerCase();
-                if (query.isEmpty) {
-                  return const Center(child: Text('Saisissez un titre pour rechercher dans les add-ons.', style: TextStyle(color: _muted)));
-                }
-                final results = snapshot.data!.where((item) {
-                  final title = (item['title'] ?? '').toString().toLowerCase();
-                  final summary = (item['summary'] ?? '').toString().toLowerCase();
-                  return title.contains(query) || summary.contains(query);
-                }).take(60).toList();
-                if (results.isEmpty) {
-                  return const Center(child: Text('Aucun résultat trouvé.', style: TextStyle(color: _muted)));
-                }
-                return ListView.separated(
-                  itemCount: results.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFF303030)),
-                  itemBuilder: (context, index) {
-                    final item = results[index];
-                    final image = _image(item);
-                    final poster = (item['posterUrl'] ?? '').toString();
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(vertical: 5),
-                      leading: ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(
-                        width: 48, height: 68,
-                        child: image == null
-                          ? const ColoredBox(color: _surface, child: Icon(Icons.movie_outlined, color: _muted))
-                          : CachedNetworkImage(
-                              imageUrl: image, fit: BoxFit.cover,
-                              httpHeaders: poster.isEmpty ? {'Authorization': 'Bearer $_apiKey'} : null,
-                              errorWidget: (_, __, ___) => const ColoredBox(color: _surface),
-                            ),
-                      )),
-                      title: Text((item['title'] ?? 'Sans titre').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text([
-                        if ((item['year'] ?? '').toString().isNotEmpty) item['year'].toString(),
-                        (item['type'] ?? '').toString() == 'show' ? 'Série' : 'Film',
-                      ].join(' • '), style: const TextStyle(color: _muted)),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => widget.onOpenDetails(item),
-                    );
-                  },
-                );
-              },
-            )),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-), '');
-    final types = widget.type == 'all' ? const ['movie', 'show'] : [widget.type];
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
-    try {
-      final items = <Map<String, dynamic>>[];
-      for (final type in types) {
-        final request = await client.getUrl(Uri.parse('$base/api/app/unified-catalog?type=$type'));
-        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
-        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-        request.headers.set('X-Installation-Id', await _getInstallationId());
-        final response = await request.close().timeout(const Duration(seconds: 35));
-        if (response.statusCode != 200) continue;
-        final decoded = jsonDecode(await response.transform(utf8.decoder).join());
-        final raw = decoded is Map ? decoded['items'] : null;
-        if (raw is List) items.addAll(raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
-      }
-      return items;
-    } finally { client.close(force: true); }
-  }
-
-  void _refresh() => setState(() => _catalogFuture = _loadCatalog());
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
-    future: _catalogFuture,
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        final missingConfig = snapshot.error is _CatalogConfigurationException;
-        return Center(child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: Column(
-            mainAxisSize: MainAxisSize.min, children: [
-              Icon(missingConfig ? Icons.settings_outlined : Icons.cloud_off_outlined, size: 54, color: _red),
-              const SizedBox(height: 18),
-              Text(widget.title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
               const SizedBox(height: 12),
-              Text(missingConfig ? widget.emptyMessage : snapshot.error.toString().replaceFirst('Exception: ', ''),
-                textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, height: 1.5)),
-              if (!missingConfig) ...[
-                const SizedBox(height: 18),
-                FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
-              ],
-            ],
-          )),
-        ));
-      }
-      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(color: _red));
-      final items = snapshot.data ?? [];
-      if (items.isEmpty) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.extension_outlined, size: 52, color: _muted),
-        const SizedBox(height: 14),
-        Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        const Text('Activez un add-on compatible dans les paramètres.', style: TextStyle(color: _muted)),
-        const SizedBox(height: 16),
-        FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
-      ]));
-      return RefreshIndicator(
-        onRefresh: () async { final next = _loadCatalog(); setState(() => _catalogFuture = next); await next; },
-        color: _red,
-        child: GridView.builder(
-          padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 190, mainAxisExtent: 285, crossAxisSpacing: 14, mainAxisSpacing: 18),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-            final title = (item['title'] ?? 'Sans titre').toString();
-            final year = item['year']?.toString() ?? '';
-            final poster = (item['posterUrl'] ?? '').toString();
-            return InkWell(
-              onTap: () => showModalBottomSheet<void>(
-                context: context, isScrollControlled: true, backgroundColor: const Color(0xFF141414),
-                builder: (_) => _UnifiedDetailsSheet(item: item),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: ClipRRect(
-                  borderRadius: BorderRadius.circular(9),
-                  child: SizedBox(width: double.infinity, child: poster.isEmpty
-                    ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
-                    : CachedNetworkImage(imageUrl: poster, fit: BoxFit.cover, fadeInDuration: Duration.zero,
-                        placeholder: (_, __) => Container(color: _surface),
-                        errorWidget: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38))),
-                )),
-                const SizedBox(height: 8),
-                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
-              ]),
-            );
-          },
-        ),
-      );
-    },
-  );
-}
-
-class _CatalogConfigurationException implements Exception {
-  const _CatalogConfigurationException();
-}
-
-class _SearchDialog extends StatefulWidget {
-  const _SearchDialog({required this.onOpenDetails});
-  final ValueChanged<Map<String, dynamic>> onOpenDetails;
-  @override
-  State<_SearchDialog> createState() => _SearchDialogState();
-}
-
-class _SearchDialogState extends State<_SearchDialog> {
-  final TextEditingController _controller = TextEditingController();
-  late final Future<List<Map<String, dynamic>>> _catalogue = _loadCatalogue();
-
-  Future<List<Map<String, dynamic>>> _loadType(String type) async {
-    if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) return [];
-    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-    try {
-      final request = await client.getUrl(Uri.parse('$base/api/app/unified-catalog?type=$type'));
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final response = await request.close().timeout(const Duration(seconds: 20));
-      if (response.statusCode != 200) return [];
-      final decoded = jsonDecode(await response.transform(utf8.decoder).join());
-      final raw = decoded is Map ? decoded['items'] : null;
-      if (raw is! List) return [];
-      return raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
-    } catch (_) {
-      return [];
-    } finally {
-      client.close(force: true);
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> _loadCatalogue() async {
-    final results = await Future.wait([_loadType('movie'), _loadType('show')]);
-    return [...results[0], ...results[1]];
-  }
-
-  String? _image(Map<String, dynamic> item) {
-    final poster = (item['posterUrl'] ?? '').toString();
-    if (poster.isNotEmpty) return poster;
-    return null;
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 700;
-    return Dialog(
-      backgroundColor: const Color(0xFF151515),
-      insetPadding: EdgeInsets.symmetric(horizontal: wide ? 48 : 12, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 760, maxHeight: MediaQuery.sizeOf(context).height * 0.82),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Expanded(child: Text('Rechercher', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900))),
-              IconButton(tooltip: 'Fermer', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
-            ]),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _controller, autofocus: true, onChanged: (_) => setState(() {}),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Films, séries, titres…', prefixIcon: const Icon(Icons.search),
-                suffixIcon: _controller.text.isEmpty ? null : IconButton(
-                  tooltip: 'Effacer', onPressed: () { _controller.clear(); setState(() {}); },
-                  icon: const Icon(Icons.close),
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Films, séries, titres…',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _controller.text.isEmpty
+                      ? null
+                      : IconButton(tooltip: 'Effacer', onPressed: () { _controller.clear(); setState(() {}); }, icon: const Icon(Icons.close)),
+                  filled: true,
+                  fillColor: const Color(0xFF252525),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(9), borderSide: BorderSide.none),
                 ),
-                filled: true, fillColor: const Color(0xFF252525),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(9), borderSide: BorderSide.none),
               ),
-            ),
-            const SizedBox(height: 18),
-            Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: _catalogue,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator(color: _red));
-                }
-                if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
-                  return const Center(child: Text(
-                    'Aucun catalogue disponible. Activez un add-on compatible.',
-                    textAlign: TextAlign.center, style: TextStyle(color: _muted),
-                  ));
-                }
-                final query = _controller.text.trim().toLowerCase();
-                if (query.isEmpty) {
-                  return const Center(child: Text('Saisissez un titre pour rechercher dans les add-ons.', style: TextStyle(color: _muted)));
-                }
-                final results = snapshot.data!.where((item) {
-                  final title = (item['title'] ?? '').toString().toLowerCase();
-                  final summary = (item['summary'] ?? '').toString().toLowerCase();
-                  return title.contains(query) || summary.contains(query);
-                }).take(60).toList();
-                if (results.isEmpty) {
-                  return const Center(child: Text('Aucun résultat trouvé.', style: TextStyle(color: _muted)));
-                }
-                return ListView.separated(
-                  itemCount: results.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFF303030)),
-                  itemBuilder: (context, index) {
-                    final item = results[index];
-                    final image = _image(item);
-                    final poster = (item['posterUrl'] ?? '').toString();
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(vertical: 5),
-                      leading: ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(
-                        width: 48, height: 68,
-                        child: image == null
-                          ? const ColoredBox(color: _surface, child: Icon(Icons.movie_outlined, color: _muted))
-                          : CachedNetworkImage(
-                              imageUrl: image, fit: BoxFit.cover,
-                              httpHeaders: poster.isEmpty ? {'Authorization': 'Bearer $_apiKey'} : null,
-                              errorWidget: (_, __, ___) => const ColoredBox(color: _surface),
+              const SizedBox(height: 18),
+              Expanded(
+                child: FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _catalogue,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator(color: _red));
+                    }
+                    if (snapshot.hasError || snapshot.data == null || snapshot.data!.isEmpty) {
+                      return const Center(
+                        child: Text('Aucun catalogue disponible. Activez un add-on compatible.', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
+                      );
+                    }
+                    final query = _controller.text.trim().toLowerCase();
+                    if (query.isEmpty) {
+                      return const Center(child: Text('Saisissez un titre pour rechercher dans les add-ons.', style: TextStyle(color: _muted)));
+                    }
+                    final results = snapshot.data!.where((item) {
+                      final title = (item['title'] ?? '').toString().toLowerCase();
+                      final summary = (item['summary'] ?? '').toString().toLowerCase();
+                      return title.contains(query) || summary.contains(query);
+                    }).take(60).toList();
+                    if (results.isEmpty) {
+                      return const Center(child: Text('Aucun résultat trouvé.', style: TextStyle(color: _muted)));
+                    }
+                    return ListView.separated(
+                      itemCount: results.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFF303030)),
+                      itemBuilder: (context, index) {
+                        final item = results[index];
+                        final image = _image(item);
+                        return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(vertical: 5),
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(5),
+                            child: SizedBox(
+                              width: 48,
+                              height: 68,
+                              child: image == null
+                                  ? const ColoredBox(color: _surface, child: Icon(Icons.movie_outlined, color: _muted))
+                                  : CachedNetworkImage(imageUrl: image, fit: BoxFit.cover, errorWidget: (_, __, ___) => const ColoredBox(color: _surface)),
                             ),
-                      )),
-                      title: Text((item['title'] ?? 'Sans titre').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text([
-                        if ((item['year'] ?? '').toString().isNotEmpty) item['year'].toString(),
-                        (item['type'] ?? '').toString() == 'show' ? 'Série' : 'Film',
-                      ].join(' • '), style: const TextStyle(color: _muted)),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => widget.onOpenDetails(item),
+                          ),
+                          title: Text((item['title'] ?? 'Sans titre').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text([
+                            if ((item['year'] ?? '').toString().isNotEmpty) item['year'].toString(),
+                            (item['type'] ?? '').toString() == 'show' ? 'Série' : 'Film',
+                          ].join(' • '), style: const TextStyle(color: _muted)),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => widget.onOpenDetails(item),
+                        );
+                      },
                     );
                   },
-                );
-              },
-            )),
-          ]),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
