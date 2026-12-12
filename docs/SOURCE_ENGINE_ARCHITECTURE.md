@@ -1,0 +1,55 @@
+# Ultimate Stream — Architecture du moteur de sources
+
+## Vision produit
+
+Ultimate Stream possède son propre moteur de sources, son propre contrat d’intégration et son propre modèle de données. Le code, les noms, les interfaces et la documentation de ce moteur sont développés pour Ultimate Stream.
+
+L’application est un lecteur multimédia extensible. Elle découvre les catalogues et les options de lecture auprès de connecteurs installés par l’utilisateur. Elle ne distribue pas elle-même de films ou de séries : les sources doivent être autorisées et respecter leurs conditions d’utilisation.
+
+## Composants propriétaires
+
+- **Source Hub** : interface de découverte, installation, activation, actualisation et suppression des connecteurs.
+- **Source Manifest** : contrat JSON versionné décrivant l’identité, les capacités, les catalogues et les fonctions d’un connecteur.
+- **Catalog Engine** : agrégation, pagination, recherche et déduplication des films, séries, saisons et épisodes.
+- **Metadata Engine** : normalisation des titres, résumés, genres, années, images, personnes et identifiants externes.
+- **Playback Resolver** : résolution des options de lecture, choix de la source, transmission au lecteur intégré et gestion des sous-titres.
+- **Source Security Layer** : validation des manifestes et des réponses, HTTPS, délais d’attente, limites de taille, contrôle des redirections et blocage des destinations locales/privées.
+- **Profile Sync** : préférences de sources, favoris et historique associés au profil, sans dépendance à un identifiant fournisseur.
+
+## Contrat d’intégration
+
+Le contrat sera défini dans le dépôt et versionné indépendamment de l’interface. Il comprendra au minimum :
+- un manifeste de connecteur avec identifiant stable, nom, version, description et capacités ;
+- des opérations normalisées pour les catalogues et la recherche ;
+- une opération de métadonnées pour les fiches et épisodes ;
+- une opération de résolution de lecture qui retourne des options structurées, sans exécuter de code arbitraire dans l’application ;
+- une opération facultative pour les sous-titres ;
+- des codes d’erreur normalisés et des délais d’expiration.
+
+Les schémas JSON, exemples, validations et tests de compatibilité seront écrits spécifiquement pour Ultimate Stream. Aucun code tiers ne sera copié en bloc. Les intégrations avec des fournisseurs externes respecteront leurs protocoles et licences, et seront isolées derrière nos adaptateurs.
+
+## Modèle de contenu
+
+Chaque élément utilise une clé stable et qualifiée par connecteur, par exemple `sourceId:contentId`. Le modèle interne ne dépend pas des identifiants Plex. Les favoris et l’historique référencent cette clé interne, avec conservation des anciennes données pendant la migration.
+
+## Étapes de développement
+
+1. Définir les schémas JSON versionnés, les modèles Dart et les validations serveur.
+2. Créer le registre des connecteurs et le stockage des sources par profil.
+3. Développer le moteur de catalogue, de recherche et de métadonnées.
+4. Développer le résolveur de lecture et l’adapter au lecteur `media_kit`.
+5. Ajouter Source Hub dans l’application et l’administration.
+6. Migrer les favoris, l’historique et les images vers des identifiants indépendants des fournisseurs.
+7. Retirer les routes, secrets, stockage de jetons, cache et interfaces Plex après validation complète.
+8. Exécuter les tests unitaires et widget, `node --check`, puis les builds Android et Windows.
+
+## État technique constaté avant migration
+
+- Flutter appelle actuellement des routes catalogue, détails, saisons, lecture et images spécifiques à Plex.
+- Les favoris utilisent actuellement `rating_key` et `item_type`.
+- Le serveur Node contient la connexion Plex, le proxy de lecture et le cache d’affiches.
+- L’administration et plusieurs tests contiennent encore des références Plex.
+
+## Règle de migration
+
+Plex reste temporairement fonctionnel tant que le nouveau moteur n’a pas remplacé et validé les parcours catalogue, détails, favoris et lecture. Aucun connecteur tiers n’est activé par défaut. L’administration ne devient pas un formulaire d’ajout manuel de liens vidéo.
