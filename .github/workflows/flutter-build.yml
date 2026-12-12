@@ -26,6 +26,8 @@ jobs:
           cache: true
       - name: Generate Android project files
         run: flutter create --platforms=android .
+      - name: Configure Android TV and Google TV launcher
+        run: python3 tools/configure_android_tv.py
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart code
