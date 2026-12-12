@@ -511,7 +511,7 @@ class _AddonsSettingsDialogState extends State<_AddonsSettingsDialog> {
                     title: Text((source['name'] ?? id).toString()),
                     subtitle: Text('Version ${source['version'] ?? '—'} · ${source['status'] ?? 'installé'}'),
                     value: enabled,
-                    activeColor: _red,
+                    activeThumbColor: _red,
                     onChanged: _busy.contains(id) ? null : (value) => _toggle(id, value),
                   );
                 },
