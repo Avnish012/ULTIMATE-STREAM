@@ -1,3 +1,12 @@
+## [0.10.11-dev] - 2026-12-12
+
+### Refonte du panneau Admin et découverte de connecteurs
+- Réorganisation visuelle du tableau de bord privé avec cartes adaptatives, hiérarchie plus claire et présentation mobile améliorée.
+- Ajout dans le panneau Admin uniquement d’un analyseur d’adresse de site qui recherche les emplacements de manifeste Ultimate Stream documentés.
+- Ajout de la route administrateur protégée `POST /api/sources/analyze` : HTTPS public, validation DNS/IP, redirections contrôlées, limite de taille et validation stricte du manifeste.
+- Si un manifeste valide est trouvé, l’administration peut l’installer directement ; sinon le panneau indique qu’aucun connecteur compatible n’a été détecté.
+- Aucun scraping de contenu protégé, contournement de connexion, exécution de code tiers ou changement de l’interface des profils/utilisateurs.
+
 ## [0.10.10-dev] - 2026-12-12
 - Corrected the add-on settings dialog nesting by restoring the missing SizedBox closing parenthesis after its FutureBuilder.
 - Recorded the follow-up fix for the Flutter analyzer errors at lines 510–512.
