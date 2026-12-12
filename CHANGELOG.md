@@ -1,3 +1,13 @@
+## [0.10.17-dev] - 2026-12-12
+
+### Séparation des applications Android Mobile et TV
+- Remplacement de l'APK Android unique par deux variantes Flutter indépendantes : Mobile et TV.
+- La variante TV possède l'identifiant d'application suffixé `.tv`, le nom « Ultimate Stream TV », une entrée Android TV/Google TV Leanback et une bannière dédiée.
+- La variante Mobile conserve son identifiant d'application principal, son nom « Ultimate Stream Mobile » et son lancement Android standard, sans entrée TV.
+- GitHub Actions construit et publie les deux APK comme artefacts distincts ; Windows reste inchangé.
+- Les deux variantes partagent pour l'instant le même code Flutter et les mêmes services/catalogues. Une interface TV plus poussée et les tests sur téléviseur restent à effectuer.
+- Distribution prévue par APK direct, sans publication Google Play.
+
 ## [0.10.16-dev] - 2026-12-12
 
 ### Correctif de l'analyse Flutter Android TV
