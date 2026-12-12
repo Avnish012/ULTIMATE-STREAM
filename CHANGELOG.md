@@ -1,3 +1,10 @@
+## [0.10.16-dev] - 2026-12-12
+
+### Correctif de l'analyse Flutter Android TV
+- Suppression du `const` placé devant `FocusTraversalGroup`, car `ReadingOrderTraversalPolicy` n'a pas de constructeur constant.
+- Conservation de `HomeShell` en constructeur `const` afin de limiter les reconstructions inutiles.
+- Correctif ciblé sur les deux erreurs `const_with_non_const` signalées dans `lib/main.dart` ; l'analyse complète reste à relancer dans GitHub Actions.
+
 ## [0.10.15-dev] - 2026-12-12
 
 ### Compatibilité Android TV et Google TV
