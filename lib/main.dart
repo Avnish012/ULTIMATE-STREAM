@@ -63,9 +63,9 @@ class UltimateStreamApp extends StatelessWidget {
           }),
         ),
       ),
-      home: const FocusTraversalGroup(
+      home: FocusTraversalGroup(
         policy: ReadingOrderTraversalPolicy(),
-        child: HomeShell(),
+        child: const HomeShell(),
       ),
     );
   }
