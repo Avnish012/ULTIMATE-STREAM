@@ -199,7 +199,7 @@ class _HomeShellState extends State<HomeShell> {
           title: 'Séries',
           type: 'show',
           emptyMessage:
-              'Les séries et leurs épisodes apparaîtront ici après la connexion du catalogue.',
+              'Les séries et leurs épisodes apparaîtront ici après activation d’un add-on.',
         );
       case 3:
         return const SourceCatalogPage(
