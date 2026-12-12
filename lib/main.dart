@@ -361,11 +361,46 @@ class _HomePageState extends State<HomePage> {
 }
 
 
+
 Future<String> _getInstallationId() async {
   final file = File('${Directory.systemTemp.path}/ultimate_stream_installation_id');
   try {
     final existing = (await file.readAsString()).trim();
-    if (RegExp(r'^[a-f0-9-]{36}
+    if (existing.length == 36) return existing;
+  } catch (_) {}
+  final random = Random.secure();
+  final hex = List.generate(32, (_) => random.nextInt(16).toRadixString(16)).join();
+  final id = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-4${hex.substring(13, 16)}-${(8 + random.nextInt(4)).toRadixString(16)}${hex.substring(17, 20)}-${hex.substring(20, 32)}';
+  try { await file.writeAsString(id, flush: true); } catch (_) {}
+  return id;
+}
+
+Future<Map<String, dynamic>> _favoriteRequest(String method, {Map<String, dynamic>? data, String? ratingKey, String? type}) async {
+  if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw Exception('Configuration de l’API Ultimate Stream absente.');
+  final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  final uri = Uri.parse('$base/api/app/favorites').replace(queryParameters: method == 'DELETE' ? {'ratingKey': ratingKey ?? '', 'type': type ?? ''} : null);
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+  try {
+    final request = await client.openUrl(method, uri);
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    request.headers.set('X-Installation-Id', await _getInstallationId());
+    if (data != null) { request.headers.contentType = ContentType.json; request.write(jsonEncode(data)); }
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+    if (response.statusCode < 200 || response.statusCode >= 300) throw Exception(decoded is Map ? decoded['error'] ?? 'Erreur des favoris.' : 'Erreur des favoris.');
+    if (decoded is! Map) return <String, dynamic>{};
+    return Map<String, dynamic>.from(decoded);
+  } finally { client.close(force: true); }
+}
+
+Future<List<Map<String, dynamic>>> _loadFavorites() async {
+  final response = await _favoriteRequest('GET');
+  final raw = response['items'];
+  return raw is List ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() : <Map<String, dynamic>>[];
+}
+
+Future<Map<String, dynamic>> _fetchAppJson(String path) async {
   if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) {
     throw Exception("L’API Ultimate Stream n’est pas configurée.");
   }
