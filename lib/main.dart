@@ -18,7 +18,7 @@ const _red = Color(0xFFE50914);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  FocusManager.instance.highlightStrategy = FocusHighlightStrategy.always;
+  FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
   MediaKit.ensureInitialized();
   runApp(const UltimateStreamApp());
 }
