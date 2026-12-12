@@ -1,6 +1,8 @@
 ## [0.10.7-dev] - 2026-12-12
 
 ### Catalogue unifié et gestion des add-ons
+- Corrections de sécurité validées dans les tests : blocage de la plage IPv6 de documentation et utilisation d’un nom DNS public dans le test HTTPS.
+- Correction d’une propriété Flutter dépréciée détectée par l’analyse statique.
 - Ajout des routes serveur d'installation d'un add-on par URL de manifeste (administration uniquement), de suppression, de liste des extensions et d'activation/désactivation.
 - Ajout d'un agrégateur de catalogues déclaratifs utilisant le protocole HTTPS JSON du moteur de sources ; normalisation des films/séries et déduplication par identifiant TMDB lorsque disponible.
 - Ajout d'une résolution de lecture par connecteur avec contrôle HTTPS, résolution DNS publique et vérification de la capacité playback.
