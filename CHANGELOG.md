@@ -1,3 +1,13 @@
+## [0.10.21-dev] - 2026-12-12
+
+### Amélioration du générateur automatique d'add-ons
+- Élargissement de la détection aux chemins publics courants de catalogues films, séries et anime, ainsi qu'à un emplacement de découverte documenté.
+- Détection du type de média à partir du chemin d'API et du type déclaré par les éléments du catalogue.
+- Validation des éléments avec le même normaliseur que le catalogue Ultimate Stream avant toute installation ; un simple endpoint JSON sans éléments exploitables n'est plus accepté.
+- Le générateur reste limité aux API HTTPS JSON publiques accessibles sans contournement de connexion, de paywall, de CAPTCHA ou de DRM.
+- La capacité installée reste limitée au catalogue : aucune capacité de lecture n'est inventée si le fournisseur ne fournit pas un flux autorisé compatible.
+- Tests et déploiement Render à confirmer après ce changement.
+
 ## [0.10.20-dev] - 2026-12-12
 
 ### Fiabilisation des builds Android face aux limites Maven Central
