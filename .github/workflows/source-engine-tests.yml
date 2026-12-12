@@ -32,5 +32,7 @@ jobs:
         run: |
           node --check source-engine/manifest.mjs
           node --check source-engine/secure-transport.mjs
+          node --check source-engine/tmdb-client.mjs
+          node --check server.mjs
       - name: Run Source Engine tests
         run: npm test
