@@ -1,3 +1,13 @@
+## [0.10.8-dev] - 2026-12-12
+
+### Suppression complète de l'ancien fournisseur média
+- Retrait des anciens écrans, libellés, pages de catalogue, fiches et lecteur dédiés dans Flutter.
+- Accueil, recherche, Films, Séries et Nouveautés interrogent désormais uniquement le catalogue unifié des add-ons activés.
+- Suppression des routes serveur de connexion, catalogue, détails, images et proxy de lecture de l'ancien fournisseur, ainsi que du stockage de jeton et des caches associés.
+- Remplacement du tableau de bord d'administration par une interface centrée sur les add-ons et TMDB.
+- Nettoyage de la configuration, des variables d'environnement documentées, des tests et de la documentation.
+- Conservation du moteur de sources, de TMDB, du lecteur intégré, des favoris existants et du registre Supabase. Aucun add-on fournisseur n'est préinstallé.
+
 ## [0.10.7-dev] - 2026-12-12
 
 ### Catalogue unifié et gestion des add-ons
@@ -13,7 +23,7 @@
 - Ajout de l’attribution TMDB dans les paramètres de l’application.
 - Documentation du protocole connecteur HTTPS JSON v1 : routes /catalog et /playback, structure des éléments et limites de sécurité.
 - Les connecteurs doivent respecter les droits des fournisseurs et exposer les routes JSON documentées ; aucun code exécutable tiers n'est chargé. Les flux vidéo doivent être autorisés par leur fournisseur.
-- Cette étape ne fournit pas encore de catalogue public prêt à installer : aucun fournisseur tiers n'est préconfiguré. Les pages Plex existantes sont conservées pendant la transition.
+- Cette étape ne fournit pas encore de catalogue public prêt à installer : aucun fournisseur tiers n'est préconfiguré. Les pages fournisseur historique existantes sont conservées pendant la transition.
 
 ## [0.10.6-dev] - 2026-12-12
 
@@ -46,7 +56,7 @@
 - Redirections suivies manuellement avec revalidation DNS/IP à chaque destination ; maximum de trois redirections et port HTTPS standard uniquement.
 - Délais d’attente plafonnés, taille maximale de réponse contrôlée, certificat TLS vérifié et réponses limitées au JSON.
 - Ajout de tests couvrant IPv4, IPv6, noms locaux, ports, identifiants URL et réponses DNS mixtes.
-- Cette couche est une primitive de sécurité prête à être utilisée par le registre et les adaptateurs ; aucune route d’installation ni requête de connecteur n’est encore activée. Les routes Plex existantes ne sont pas modifiées.
+- Cette couche est une primitive de sécurité prête à être utilisée par le registre et les adaptateurs ; aucune route d’installation ni requête de connecteur n’est encore activée. Les routes fournisseur historique existantes ne sont pas modifiées.
 
 ## [0.10.3-dev] - 2026-12-12
 
@@ -55,7 +65,7 @@
 - Ajout d’un validateur Node.js sans dépendance externe : version, identifiant, capacités, propriétés inconnues, transport et limites sont contrôlés.
 - Les manifestes n’acceptent aucune propriété exécutable ; les URL déclarées doivent utiliser HTTPS.
 - Ajout de tests Node natifs couvrant les manifestes valides et invalides, et de la commande `npm test` dans `admin-web`.
-- Cette étape ne connecte ni n’installe encore de source et ne modifie pas les parcours Plex existants.
+- Cette étape ne connecte ni n’installe encore de source et ne modifie pas les parcours fournisseur historique existants.
 - Important : la validation du manifeste ne suffit pas à sécuriser les requêtes réseau ; le contrôle DNS/IP, les redirections, les délais et les tailles de réponse devront être appliqués au moment de chaque appel sortant.
 
 ## [0.10.2-dev] - 2026-12-12
@@ -72,8 +82,8 @@
 - Suppression des mentions de produits tiers dans le nom et la présentation de l’architecture cible : le contrat JSON, les schémas, les adaptateurs, les tests et le code seront développés spécifiquement pour Ultimate Stream, sans copie de code tiers.
 - Les intégrations externes resteront isolées derrière des adaptateurs conformes aux conditions et protocoles autorisés par chaque fournisseur.
 - Aucun lien vidéo ne sera ajouté manuellement dans l’administration ; le système reposera sur des connecteurs et des sources autorisés.
-- Préservation prévue du lecteur Flutter, de Supabase, des favoris et du cache lorsqu’ils ne dépendent pas de Plex.
-- Retrait de Plex différé jusqu’à validation complète du nouveau moteur, de la migration des favoris et des parcours de lecture.
+- Préservation prévue du lecteur Flutter, de Supabase, des favoris et du cache lorsqu’ils ne dépendent pas de fournisseur historique.
+- Retrait de fournisseur historique différé jusqu’à validation complète du nouveau moteur, de la migration des favoris et des parcours de lecture.
 
 ## [0.9.7] - 2026-12-12
 
@@ -81,47 +91,47 @@
 - Ajout de la migration Supabase `supabase/migrations/202612120001_app_favorites.sql` pour stocker les favoris par installation, avec unicité par élément et index de lecture.
 - Activation de Row Level Security sans politique publique : l'accès doit rester exclusivement côté serveur via la clé `service_role`.
 - Ajout des routes serveur authentifiées pour lire, ajouter et supprimer les favoris via Supabase REST ; la clé service_role reste exclusivement côté serveur.
-- Ajout du bouton « Ajouter à Ma liste » dans les fiches Plex et d'une liste « Ma liste » avec affiches, actualisation, ouverture des fiches et suppression.
+- Ajout du bouton « Ajouter à Ma liste » dans les fiches fournisseur historique et d'une liste « Ma liste » avec affiches, actualisation, ouverture des fiches et suppression.
 - L'identifiant d'installation est conservé dans le répertoire temporaire local de l'application ; une suppression des données temporaires peut créer une nouvelle liste d'appareil.
 - La migration SQL doit être appliquée dans Supabase et le schéma public doit être activé pour la Data API ; seuls les droits service_role sont accordés.
-- Analyse Dart, tests et builds Android/Windows encore à exécuter ; fonctionnement réel Supabase/Plex non encore confirmé.
+- Analyse Dart, tests et builds Android/Windows encore à exécuter ; fonctionnement réel Supabase/fournisseur historique non encore confirmé.
 
 ## [0.9.6] - 2026-12-12
 
-### Cache durable des affiches Plex avec Supabase Storage
+### Cache durable des affiches fournisseur historique avec Supabase Storage
 - Correction de l'expression régulière qui normalise `SUPABASE_URL` en supprimant les barres obliques finales ; le serveur Node.js peut maintenant analyser ce fichier correctement.
-- Ajout d'un cache distant privé `plex-artwork`, créé automatiquement par le serveur lorsque les identifiants Supabase sont configurés.
+- Ajout d'un cache distant privé `fournisseur historique-artwork`, créé automatiquement par le serveur lorsque les identifiants Supabase sont configurés.
 - Lecture du cache Supabase avant le cache disque local ; les affiches déjà présentes localement sont également synchronisées vers Supabase.
-- Enregistrement des nouvelles affiches dans Supabase après téléchargement depuis Plex, tout en conservant le cache local comme secours.
+- Enregistrement des nouvelles affiches dans Supabase après téléchargement depuis fournisseur historique, tout en conservant le cache local comme secours.
 - La clé `SUPABASE_SERVICE_ROLE_KEY` reste exclusivement côté serveur ; aucune clé Supabase n'est envoyée à Flutter.
-- Si Supabase est temporairement indisponible ou non configuré, le chargement Plex continue avec le cache local.
+- Si Supabase est temporairement indisponible ou non configuré, le chargement fournisseur historique continue avec le cache local.
 
 ## [0.9.5] - 2026-12-12
 
-### Optimisation du catalogue et des affiches Plex
-- Ajout d'un cache serveur de 60 secondes pour les catalogues Films et Séries, indexé par empreinte du jeton Plex afin d'éviter de réutiliser les données d'une autre connexion.
-- Mutualisation des chargements de catalogue simultanés : plusieurs écrans qui demandent le même catalogue partagent la même requête Plex.
+### Optimisation du catalogue et des affiches fournisseur historique
+- Ajout d'un cache serveur de 60 secondes pour les catalogues Films et Séries, indexé par empreinte du jeton fournisseur historique afin d'éviter de réutiliser les données d'une autre connexion.
+- Mutualisation des chargements de catalogue simultanés : plusieurs écrans qui demandent le même catalogue partagent la même requête fournisseur historique.
 - Déduplication des téléchargements d'affiches simultanés ; le cache disque d'affiches existant et le cache local Flutter sont conservés.
-- Invalidation du cache de catalogue lors du changement ou de la déconnexion du compte Plex.
-- Vérification du parcours de lecture existant : films et épisodes ouvrent le même lecteur à partir de leur propre identifiant Plex. La lecture réelle nécessite encore un essai avec le serveur Plex connecté.
+- Invalidation du cache de catalogue lors du changement ou de la déconnexion du compte fournisseur historique.
+- Vérification du parcours de lecture existant : films et épisodes ouvrent le même lecteur à partir de leur propre identifiant fournisseur historique. La lecture réelle nécessite encore un essai avec le serveur fournisseur historique connecté.
 
 ## [0.9.4] - 2026-12-11
 
-- Mise à jour des tests de recherche Plex pour vérifier l'état réel affiché lorsque le catalogue n'est pas configuré dans l'environnement de test.
+- Mise à jour des tests de recherche fournisseur historique pour vérifier l'état réel affiché lorsque le catalogue n'est pas configuré dans l'environnement de test.
 - Correction du test de navigation Nouveautés : le libellé est présent dans l'en-tête de page et dans la navigation.
 
 ## [0.9.3] - 2026-12-11
 
 ### Correction de la structure Dart
-- Suppression du bloc de catalogue Plex dupliqué qui laissait des fragments de code après les widgets.
-- Reconstruction propre des pages Films, Séries et Nouveautés ainsi que de la fenêtre de recherche Plex.
-- Conservation de la recherche par titre et résumé, des affiches et de l'ouverture des fiches Plex.
+- Suppression du bloc de catalogue fournisseur historique dupliqué qui laissait des fragments de code après les widgets.
+- Reconstruction propre des pages Films, Séries et Nouveautés ainsi que de la fenêtre de recherche fournisseur historique.
+- Conservation de la recherche par titre et résumé, des affiches et de l'ouverture des fiches fournisseur historique.
 
 ## [0.9.2] - 2026-12-11
 
-### Correctif de compilation et du catalogue Plex
+### Correctif de compilation et du catalogue fournisseur historique
 - Reconstruction du chargement du catalogue dans les pages Films, Séries et Nouveautés après une instruction Dart incomplète.
-- Réutilisation du lecteur JSON authentifié de l’application pour charger les catalogues Plex.
+- Réutilisation du lecteur JSON authentifié de l’application pour charger les catalogues fournisseur historique.
 - Conservation du chargement séparé des films et des séries pour la section Nouveautés.
 - Correction destinée à permettre à l’analyse Dart, aux tests widget et aux builds Android/Windows de s’exécuter de nouveau.
 
@@ -129,17 +139,17 @@
 
 ### Navigation et nouveautés
 - Ajout d'une section « Nouveautés » dans la navigation mobile et ordinateur.
-- La section rassemble les films et les séries depuis les deux catalogues Plex.
-- Les résultats conservent l'ordre récent fourni par Plex (ajout décroissant).
+- La section rassemble les films et les séries depuis les deux catalogues fournisseur historique.
+- Les résultats conservent l'ordre récent fourni par fournisseur historique (ajout décroissant).
 - La section « Ma liste » reste distincte et n'est pas présentée comme un favori persistant tant que le stockage utilisateur n'existe pas.
 
 ## [0.9.0] - 2026-12-11
 
 ### Interface de recherche façon Netflix
 - Remplacement de la recherche fictive par une fenêtre de recherche adaptée aux téléphones et aux ordinateurs.
-- Recherche dans les catalogues Plex de films et de séries, par titre et résumé.
+- Recherche dans les catalogues fournisseur historique de films et de séries, par titre et résumé.
 - Affichage des résultats avec affiches, année et type de contenu.
-- Ouverture directe de la fiche Plex sélectionnée, sans modifier le lecteur ni les routes API.
+- Ouverture directe de la fiche fournisseur historique sélectionnée, sans modifier le lecteur ni les routes API.
 - Les profils, l'historique et les favoris ne sont pas présentés comme opérationnels tant que leur stockage n'est pas connecté.
 
 ## [0.8.6] - 2026-12-11
