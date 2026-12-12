@@ -7,7 +7,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getTmdbDetails, searchTmdb } from "./source-engine/tmdb-client.mjs";
 import { validateSourceManifest } from "./source-engine/manifest.mjs";
-import { requestSourceJson } from "./source-engine/secure-transport.mjs";
+import { requestSourceJson, resolvePublicHost, validateSourceUrlSyntax } from "./source-engine/secure-transport.mjs";
 
 const scrypt = promisify(scryptCallback);
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -764,10 +764,10 @@ const server = createServer(async (req, res) => {
     try {
       const [sources, preferences] = await Promise.all([
         sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", status: "eq.installed" }),
-        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled,sort_order", installation_id: "eq." + installationId, profile_key: "eq.default", enabled: "eq.true", order: "sort_order.asc" })
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled,sort_order", installation_id: "eq." + installationId, profile_key: "eq.default", order: "sort_order.asc" })
       ]);
-      const prefIds = new Set(preferences.map(item => item.source_id));
-      const active = sources.filter(source => preferences.length ? prefIds.has(source.source_id) : true);
+      const prefMap = new Map(preferences.map(item => [item.source_id, item.enabled]));
+      const active = sources.filter(source => prefMap.has(source.source_id) ? prefMap.get(source.source_id) === true : true);
       const results = await Promise.allSettled(active.filter(source => source.manifest.capabilities.includes("catalog")).map(source => loadConnectorCatalog(source, type)));
       const items = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
       const unique = new Map();
@@ -779,6 +779,29 @@ const server = createServer(async (req, res) => {
     } catch (error) { return sendJson(res, 503, { error: error.message || "Catalogue des add-ons indisponible." }); }
   }
 
+  if (req.method === "GET" && url.pathname === "/api/app/source-playback") {
+    const installationId = req.headers["x-installation-id"] || "";
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    try {
+      const sourceId = url.searchParams.get("sourceId") || "";
+      const itemId = url.searchParams.get("itemId") || "";
+      if (!/^[a-z][a-z0-9-]{2,47}$/.test(sourceId) || !itemId || itemId.length > 180) return sendJson(res, 400, { error: "Référence de lecture invalide." });
+      const [sources, preferences] = await Promise.all([
+        sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", source_id: "eq." + sourceId, status: "eq.installed", limit: "1" }),
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "enabled", installation_id: "eq." + installationId, profile_key: "eq.default", source_id: "eq." + sourceId, limit: "1" })
+      ]);
+      if (!sources.length || (preferences.length && preferences[0].enabled !== true)) return sendJson(res, 404, { error: "Cette source n’est pas activée." });
+      const source = sources[0];
+      if (!source.manifest.capabilities.includes("playback")) return sendJson(res, 409, { error: "Cette source ne prend pas en charge la lecture." });
+      const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\/+$/, "") + "/playback");
+      endpoint.searchParams.set("id", itemId);
+      const data = await requestSourceJson(endpoint.toString(), { timeoutMs: source.manifest.limits?.requestTimeoutMs || 8000, maxResponseBytes: 256 * 1024 });
+      if (typeof data.url !== "string" || !validateSourceUrlSyntax(data.url)) return sendJson(res, 502, { error: "Le connecteur n’a pas fourni d’URL HTTPS valide." });
+      const mediaUrl = new URL(data.url);
+      await resolvePublicHost(mediaUrl.hostname.replace(/^\[|\]$/g, ""));
+      return sendJson(res, 200, { url: mediaUrl.toString(), title: String(data.title || "").slice(0, 300), subtitles: Array.isArray(data.subtitles) ? data.subtitles.slice(0, 10) : [] });
+    } catch (error) { return sendJson(res, 502, { error: error.message || "Résolution de lecture impossible." }); }
+  }
   if (req.method === "GET" && url.pathname === "/api/app/metadata/search") {
     try {
       const query = url.searchParams.get("query") || "";
