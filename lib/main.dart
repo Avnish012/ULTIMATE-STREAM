@@ -577,15 +577,50 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
   Future<void> _play({int? seasonNumber, int? episodeNumber, String? episodeTitle}) async {
     setState(() => _starting = true);
     try {
-      final sourceId = Uri.encodeQueryComponent((widget.item['sourceId'] ?? '').toString());
-      final itemId = Uri.encodeQueryComponent((widget.item['sourceItemId'] ?? '').toString());
-      final episodeQuery = seasonNumber != null && episodeNumber != null ? '&season=$seasonNumber&episode=$episodeNumber' : '';
-      final data = await _fetchAppJson('/api/app/source-playback?sourceId=$sourceId&itemId=$itemId$episodeQuery');
+      final tmdbId = widget.item['tmdbId'];
+      if (tmdbId is! num) throw Exception('Identifiant TMDB indisponible pour ce titre.');
+      final mediaType = widget.item['mediaType'] == 'movie' ? 'movie' : 'series';
+      final data = await _fetchAppJson('/api/app/source-playback-options?tmdbId=${tmdbId.toInt()}&type=$mediaType');
+      final raw = data['options'];
+      final options = raw is List
+          ? raw.whereType<Map>().map((entry) => Map<String, dynamic>.from(entry)).toList()
+          : <Map<String, dynamic>>[];
       if (!mounted) return;
+      if (options.isEmpty) {
+        throw Exception('Aucun flux autorisé trouvé dans les add-ons activés.');
+      }
+      Map<String, dynamic>? selected;
+      if (options.length == 1) {
+        selected = options.first;
+      } else {
+        selected = await showDialog<Map<String, dynamic>>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: _surface,
+            title: const Text('Choisir une source vidéo'),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final option in options)
+                    ListTile(
+                      leading: const Icon(Icons.play_circle_outline, color: _red),
+                      title: Text((option['sourceName'] ?? 'Add-on').toString()),
+                      subtitle: const Text('Flux vidéo disponible'),
+                      onTap: () => Navigator.pop(dialogContext, option),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+      if (selected == null || !mounted) return;
       Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
         builder: (_) => _DirectSourcePlayerPage(
-          url: (data['url'] ?? '').toString(),
-          title: (episodeTitle ?? data['title'] ?? widget.item['title'] ?? 'Lecture').toString(),
+          url: (selected!['url'] ?? '').toString(),
+          title: (episodeTitle ?? widget.item['title'] ?? 'Lecture').toString(),
         ),
       ));
     } catch (error) {
