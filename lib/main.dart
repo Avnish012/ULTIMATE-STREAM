@@ -1177,22 +1177,28 @@ class _LibraryPageState extends State<LibraryPage> {
   Future<void> _refresh() async { final next = _loadFavorites(); setState(() => _favorites = next); await next; }
   @override Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
     future: _favorites, builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(color: _red));
-      if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator(color: _red));
+      }
+      if (snapshot.hasError) {
+        return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.cloud_off_outlined, size: 48, color: _red),
         const SizedBox(height: 12),
         Text(snapshot.error.toString().replaceFirst('Exception: ', ''), textAlign: TextAlign.center),
         const SizedBox(height: 12),
         FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
-      ]));
+        ]));
+      }
       final items = snapshot.data ?? [];
-      if (items.isEmpty) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      if (items.isEmpty) {
+        return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(widget.icon, size: 58, color: _red),
         const SizedBox(height: 16),
         Text(widget.title, style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 8),
-        Text('Votre liste est vide. Ajoutez un film ou une série depuis sa fiche.', style: const TextStyle(color: _muted), textAlign: TextAlign.center),
-      ]));
+        const Text('Votre liste est vide. Ajoutez un film ou une série depuis sa fiche.', style: TextStyle(color: _muted), textAlign: TextAlign.center),
+        ]));
+      }
       return RefreshIndicator(color: _red, onRefresh: _refresh, child: ListView.separated(
         padding: const EdgeInsets.all(16), itemCount: items.length,
         separatorBuilder: (_, __) => const Divider(color: Color(0xFF303030)),
