@@ -707,6 +707,13 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 405, { error: "Méthode non autorisée." });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Stockage des favoris indisponible." }); }
   }
+  if (url.pathname === "/api/sources" && req.method === "GET") {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const sources = await sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,version,manifest,status,installed_at", order: "name.asc" });
+      return sendJson(res, 200, { sources: sources.map(sourceManifestFromRow) });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Liste des add-ons indisponible." }); }
+  }
   if (url.pathname === "/api/sources/install" && req.method === "POST") {
     if (!requireAdmin(req, res)) return;
     try {
