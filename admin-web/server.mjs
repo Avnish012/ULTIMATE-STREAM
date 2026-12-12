@@ -68,7 +68,7 @@ function normalizeConnectorItem(item, source) {
   };
 }
 async function loadConnectorCatalog(source, type) {
-  const base = source.manifest.transport.baseUrl.replace(/\\/+$/, "");
+  const base = source.manifest.transport.baseUrl.replace(/\/+$/, "");
   const url = new URL(base + "/catalog");
   url.searchParams.set("type", type === "movie" ? "movie" : "series");
   const data = await requestSourceJson(url.toString(), {
