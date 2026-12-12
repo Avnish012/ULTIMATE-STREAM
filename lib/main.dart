@@ -573,17 +573,18 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
     return raw is List ? raw.whereType<Map>().map((episode) => Map<String, dynamic>.from(episode)).toList() : <Map<String, dynamic>>[];
   }
 
-  Future<void> _play() async {
+  Future<void> _play({int? seasonNumber, int? episodeNumber, String? episodeTitle}) async {
     setState(() => _starting = true);
     try {
       final sourceId = Uri.encodeQueryComponent((widget.item['sourceId'] ?? '').toString());
       final itemId = Uri.encodeQueryComponent((widget.item['sourceItemId'] ?? '').toString());
-      final data = await _fetchAppJson('/api/app/source-playback?sourceId=$sourceId&itemId=$itemId');
+      final episodeQuery = seasonNumber != null && episodeNumber != null ? '&season=$seasonNumber&episode=$episodeNumber' : '';
+      final data = await _fetchAppJson('/api/app/source-playback?sourceId=$sourceId&itemId=$itemId$episodeQuery');
       if (!mounted) return;
       Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
         builder: (_) => _DirectSourcePlayerPage(
           url: (data['url'] ?? '').toString(),
-          title: (data['title'] ?? widget.item['title'] ?? 'Lecture').toString(),
+          title: (episodeTitle ?? data['title'] ?? widget.item['title'] ?? 'Lecture').toString(),
         ),
       ));
     } catch (error) {
@@ -667,7 +668,7 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                                           leading: episode['stillUrl'] == null ? const Icon(Icons.play_circle_outline) : CachedNetworkImage(imageUrl: episode['stillUrl'].toString(), width: 92, height: 54, fit: BoxFit.cover),
                                           title: Text('${episode['episodeNumber'] ?? ''}. ${episode['title'] ?? 'Épisode'}'),
                                           subtitle: Text((episode['overview'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
-                                          trailing: const Icon(Icons.info_outline, color: _muted),
+                                          trailing: IconButton(icon: const Icon(Icons.play_circle_fill_rounded, color: _red, size: 30), onPressed: () => _play(seasonNumber: seasonNumber, episodeNumber: (episode['episodeNumber'] as num?)?.toInt(), episodeTitle: (episode['title'] ?? 'Épisode').toString())),
                                         ),
                                     ]);
                                   },
