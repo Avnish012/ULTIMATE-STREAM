@@ -1,3 +1,11 @@
+## [0.10.19-dev] - 2026-12-12
+
+### Premier connecteur de catalogue intégré
+- Déploiement de la fonction Supabase Edge publique `starter-movies`, qui expose un catalogue JSON de dix films et filtre les requêtes par type de média.
+- Enregistrement de `ultimate-stream-starter` comme connecteur installé dans `source_connectors`, avec transport HTTPS JSON et limites de requête.
+- Le connecteur fournit des identifiants TMDB pour relier les éléments aux fiches de métadonnées ; il ne fournit aucun flux vidéo et ne déclare donc pas la capacité `playback`.
+- Ce catalogue sert de première source de validation du parcours add-ons → catalogue. La réponse HTTP réelle depuis l'application et l'affichage sur Mobile/TV restent à tester après synchronisation et redéploiement.
+ 
 ## [0.10.18-dev] - 2026-12-12
 
 ### Correctif Gradle des variantes Android
