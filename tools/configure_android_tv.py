@@ -1,69 +1,105 @@
 #!/usr/bin/env python3
-"""Apply Android TV / Google TV launcher metadata to Flutter's generated project."""
+"""Configure separate Mobile and Android TV Flutter product flavors."""
 from pathlib import Path
+import re
 import xml.etree.ElementTree as ET
 
+ROOT = Path(__file__).resolve().parents[1]
+ANDROID = ROOT / "android"
+APP_GRADLE_KTS = ANDROID / "app/build.gradle.kts"
+APP_GRADLE_GROOVY = ANDROID / "app/build.gradle"
+MAIN_MANIFEST = ANDROID / "app/src/main/AndroidManifest.xml"
+TV_MANIFEST = ANDROID / "app/src/tv/AndroidManifest.xml"
+TV_BANNER = ANDROID / "app/src/tv/res/drawable/tv_banner.xml"
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
 ET.register_namespace("android", ANDROID_NS)
-ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "android/app/src/main/AndroidManifest.xml"
-BANNER = ROOT / "android/app/src/main/res/drawable/tv_banner.xml"
 
 
-def android_attr(name: str) -> str:
+def a(name: str) -> str:
     return f"{{{ANDROID_NS}}}{name}"
 
 
-def add_optional_feature(root: ET.Element, feature_name: str) -> None:
-    for element in root.findall("uses-feature"):
-        if element.get(android_attr("name")) == feature_name:
-            element.set(android_attr("required"), "false")
-            return
-    ET.SubElement(root, "uses-feature", {
-        android_attr("name"): feature_name,
-        android_attr("required"): "false",
-    })
+def configure_gradle(path: Path, kotlin: bool) -> None:
+    content = path.read_text(encoding="utf-8")
+    if "create(\"mobile\")" in content or "create('mobile')" in content:
+        print(f"Product flavors already configured in {path.name}.")
+        return
+    if kotlin:
+        block = """
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("mobile") {
+            dimension = "distribution"
+            resValue("string", "app_name", "Ultimate Stream Mobile")
+        }
+        create("tv") {
+            dimension = "distribution"
+            applicationIdSuffix = ".tv"
+            resValue("string", "app_name", "Ultimate Stream TV")
+        }
+    }
+"""
+        anchor = re.search(r"(?m)^\s*defaultConfig\s*\{", content)
+    else:
+        block = """
+    flavorDimensions "distribution"
+    productFlavors {
+        mobile {
+            dimension "distribution"
+            resValue "string", "app_name", "Ultimate Stream Mobile"
+        }
+        tv {
+            dimension "distribution"
+            applicationIdSuffix ".tv"
+            resValue "string", "app_name", "Ultimate Stream TV"
+        }
+    }
+"""
+        anchor = re.search(r"(?m)^\s*defaultConfig\s*\{", content)
+    if not anchor:
+        raise SystemExit(f"Could not find defaultConfig in {path}")
+    content = content[:anchor.start()] + block + content[anchor.start():]
+    path.write_text(content, encoding="utf-8")
+    print(f"Configured mobile and tv flavors in {path.name}.")
 
 
 def main() -> None:
-    if not MANIFEST.is_file():
-        raise SystemExit(f"Flutter Android manifest not found: {MANIFEST}")
+    gradle = APP_GRADLE_KTS if APP_GRADLE_KTS.is_file() else APP_GRADLE_GROOVY
+    if not gradle.is_file() or not MAIN_MANIFEST.is_file():
+        raise SystemExit("Generated Flutter Android Gradle or manifest files are missing.")
+    configure_gradle(gradle, gradle == APP_GRADLE_KTS)
 
-    tree = ET.parse(MANIFEST)
+    tree = ET.parse(MAIN_MANIFEST)
     root = tree.getroot()
     application = root.find("application")
     if application is None:
-        raise SystemExit("Generated Android manifest has no application element.")
+        raise SystemExit("Android manifest has no application element.")
+    application.set(a("label"), "@string/app_name")
+    application.attrib.pop(a("banner"), None)
+    for feature in list(root.findall("uses-feature")):
+        if feature.get(a("name")) == "android.software.leanback":
+            root.remove(feature)
+    ET.indent(tree, space="    ")
+    tree.write(MAIN_MANIFEST, encoding="utf-8", xml_declaration=True)
 
-    application.set(android_attr("label"), "Ultimate Stream")
-    application.set(android_attr("banner"), "@drawable/tv_banner")
-    add_optional_feature(root, "android.software.leanback")
-    add_optional_feature(root, "android.hardware.touchscreen")
+    TV_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    TV_MANIFEST.write_text(f"""<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <application android:label="@string/app_name" android:banner="@drawable/tv_banner">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+""", encoding="utf-8")
 
-    launcher_found = False
-    for activity in application.findall("activity"):
-        for intent_filter in activity.findall("intent-filter"):
-            actions = {
-                item.get(android_attr("name"))
-                for item in intent_filter.findall("action")
-            }
-            if "android.intent.action.MAIN" not in actions:
-                continue
-            launcher_found = True
-            categories = {
-                item.get(android_attr("name"))
-                for item in intent_filter.findall("category")
-            }
-            if "android.intent.category.LEANBACK_LAUNCHER" not in categories:
-                ET.SubElement(intent_filter, "category", {
-                    android_attr("name"): "android.intent.category.LEANBACK_LAUNCHER"
-                })
-
-    if not launcher_found:
-        raise SystemExit("No MAIN launcher activity found in generated Android manifest.")
-
-    BANNER.parent.mkdir(parents=True, exist_ok=True)
-    BANNER.write_text("""<?xml version="1.0" encoding="utf-8"?>
+    TV_BANNER.parent.mkdir(parents=True, exist_ok=True)
+    TV_BANNER.write_text("""<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="320dp"
     android:height="180dp"
@@ -74,10 +110,7 @@ def main() -> None:
     <path android:fillColor="#FFFFFF" android:pathData="M139,76l50,14 -50,14z" />
 </vector>
 """, encoding="utf-8")
-
-    ET.indent(tree, space="    ")
-    tree.write(MANIFEST, encoding="utf-8", xml_declaration=True)
-    print("Android TV / Google TV launcher metadata configured.")
+    print("Separate Mobile and TV Android variants configured.")
 
 
 if __name__ == "__main__":
