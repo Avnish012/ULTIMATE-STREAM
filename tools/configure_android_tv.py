@@ -21,11 +21,9 @@ def a(name: str) -> str:
 
 def configure_gradle(path: Path, kotlin: bool) -> None:
     content = path.read_text(encoding="utf-8")
-    if "create(\"mobile\")" in content or "create('mobile')" in content:
-        print(f"Product flavors already configured in {path.name}.")
-        return
     if kotlin:
-        block = """
+        flavor_marker = 'create("mobile")'
+        flavor_block = """
     flavorDimensions += "distribution"
     productFlavors {
         create("mobile") {
@@ -39,9 +37,13 @@ def configure_gradle(path: Path, kotlin: bool) -> None:
         }
     }
 """
-        anchor = re.search(r"(?m)^\s*defaultConfig\s*\{", content)
+        build_features = """    buildFeatures {
+        resValues = true
+    }
+"""
     else:
-        block = """
+        flavor_marker = "mobile {"
+        flavor_block = """
     flavorDimensions "distribution"
     productFlavors {
         mobile {
@@ -55,12 +57,42 @@ def configure_gradle(path: Path, kotlin: bool) -> None:
         }
     }
 """
+        build_features = """    buildFeatures {
+        resValues true
+    }
+"""
+
+    if flavor_marker not in content:
         anchor = re.search(r"(?m)^\s*defaultConfig\s*\{", content)
-    if not anchor:
-        raise SystemExit(f"Could not find defaultConfig in {path}")
-    content = content[:anchor.start()] + block + content[anchor.start():]
+        if not anchor:
+            raise SystemExit(f"Could not find defaultConfig in {path}")
+        content = content[:anchor.start()] + flavor_block + content[anchor.start():]
+
+    # ProductFlavor.resValue requires the Android Gradle Plugin resValues feature.
+    if re.search(r"(?m)^\s*buildFeatures\s*\{", content):
+        if kotlin:
+            if not re.search(r"(?m)^\s*resValues\s*=\s*true\b", content):
+                content = re.sub(
+                    r"(?m)^(\s*buildFeatures\s*\{)",
+                    r"\1\n        resValues = true",
+                    content,
+                    count=1,
+                )
+        elif not re.search(r"(?m)^\s*resValues\s+true\b", content):
+            content = re.sub(
+                r"(?m)^(\s*buildFeatures\s*\{)",
+                r"\1\n        resValues true",
+                content,
+                count=1,
+            )
+    else:
+        anchor = re.search(r"(?m)^\s*android\s*\{", content)
+        if not anchor:
+            raise SystemExit(f"Could not find android block in {path}")
+        content = content[:anchor.end()] + "\n" + build_features + content[anchor.end():]
+
     path.write_text(content, encoding="utf-8")
-    print(f"Configured mobile and tv flavors in {path.name}.")
+    print(f"Configured Mobile/TV flavors and resValues in {path.name}.")
 
 
 def main() -> None:
@@ -83,7 +115,7 @@ def main() -> None:
     tree.write(MAIN_MANIFEST, encoding="utf-8", xml_declaration=True)
 
     TV_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
-    TV_MANIFEST.write_text(f"""<?xml version="1.0" encoding="utf-8"?>
+    TV_MANIFEST.write_text("""<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
