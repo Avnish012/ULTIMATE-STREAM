@@ -251,7 +251,7 @@ const server = createServer(async (req, res) => {
           detected = { endpoint, items, inferredType, usableCount }; break;
         } catch (error) {
           lastError = error.message || lastError;
-          if (/HTTP 404\\b/.test(lastError)) notFoundCount += 1;
+          if (/HTTP 404\b/.test(lastError)) notFoundCount += 1;
           if (probeErrors.length < 4) probeErrors.push(path + " : " + lastError);
         }
       }
