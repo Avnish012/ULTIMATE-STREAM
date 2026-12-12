@@ -26,7 +26,18 @@ Le contrat sera défini dans le dépôt et versionné indépendamment de l’int
 - une opération facultative pour les sous-titres ;
 - des codes d’erreur normalisés et des délais d’expiration.
 
-Les schémas JSON, exemples, validations et tests de compatibilité seront écrits spécifiquement pour Ultimate Stream. Aucun code tiers ne sera copié en bloc. Les intégrations avec des fournisseurs externes respecteront leurs protocoles et licences, et seront isolées derrière nos adaptateurs.
+Les schémas JSON, exemples, validations et tests de compatibilité sont écrits spécifiquement pour Ultimate Stream. Aucun code tiers ne sera copié en bloc. Les intégrations avec des fournisseurs externes respecteront leurs protocoles et licences, et seront isolées derrière nos adaptateurs.
+
+### Protocole HTTPS JSON v1 actuellement pris en charge
+
+Le champ transport.baseUrl désigne une base HTTPS publique. Le connecteur expose :
+- GET {baseUrl}/catalog?type=movie ou type=series, réponse { items: [...] } (ou un tableau JSON). Chaque item fournit id, title, type, et facultativement summary, year, posterUrl, backdropUrl, tmdbId.
+- GET {baseUrl}/playback?id={itemId}, réponse { url: https://..., title: ... }. L’URL doit être un flux HTTPS autorisé et accessible au lecteur. Les en-têtes d’authentification privés ne sont pas transférés au client dans cette première version.
+- Les réponses sont limitées en taille et en durée. Les redirections et les adresses DNS sont revalidées ; les hôtes privés/locaux sont bloqués.
+
+L’installation est déclenchée depuis le panneau d’administration à partir de l’URL HTTPS d’un manifeste JSON. Le manifeste est validé avant enregistrement. Flutter permet ensuite d’activer ou désactiver les connecteurs disponibles. Le catalogue fusionne leurs résultats et déduplique par identifiant TMDB lorsqu’il est présent.
+
+TMDB est utilisé séparément comme fournisseur de métadonnées : recherche, fiches, distribution, saisons et images. Il ne fournit pas les flux vidéo. Le jeton TMDB est conservé côté serveur dans TMDB_READ_ACCESS_TOKEN.
 
 ## Modèle de contenu
 
