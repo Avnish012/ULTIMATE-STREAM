@@ -958,7 +958,6 @@ class _LibraryPageState extends State<LibraryPage> {
               ? const Icon(Icons.bookmark, color: _red)
               : CachedNetworkImage(
                   imageUrl: (item['poster_url'] ?? '').toString(), fit: BoxFit.cover,
-                  httpHeaders: (item['poster_url'] ?? '').toString().contains('/api/app/image') ? {'Authorization': 'Bearer $_apiKey'} : null,
                   errorWidget: (_, __, ___) => const Icon(Icons.bookmark, color: _red),
                 )),
             title: Text((item['title'] ?? 'Sans titre').toString()),
@@ -1326,10 +1325,7 @@ class _SearchDialogState extends State<_SearchDialog> {
   String? _image(Map<String, dynamic> item) {
     final poster = (item['posterUrl'] ?? '').toString();
     if (poster.isNotEmpty) return poster;
-    final thumb = (item['thumb'] ?? '').toString();
-    if (thumb.isEmpty || _apiBaseUrl.isEmpty) return null;
-    final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-    return Uri.parse('$base/api/app/image').replace(queryParameters: {'path': thumb}).toString();
+    return null;
   }
 
   @override
