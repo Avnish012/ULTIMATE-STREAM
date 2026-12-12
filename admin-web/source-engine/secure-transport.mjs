@@ -143,7 +143,15 @@ function requestPinned(url, hostname, address, { timeoutMs, maxResponseBytes, he
       servername: net.isIP(hostname) ? undefined : hostname,
       rejectUnauthorized: true,
       agent: false,
-      lookup: (_host, _options, callback) => callback(null, address.address, address.family)
+      lookup: (_host, lookupOptions, callback) => {
+        // Node.js can request all DNS records from the custom lookup callback.
+        // In that mode it requires an array of { address, family } records.
+        if (lookupOptions && lookupOptions.all) {
+          callback(null, [{ address: address.address, family: address.family }]);
+          return;
+        }
+        callback(null, address.address, address.family);
+      }
     };
     const request = https.request(options, response => {
       const chunks = [];
@@ -181,7 +189,7 @@ function requestPinned(url, hostname, address, { timeoutMs, maxResponseBytes, he
 export async function requestSourceJson(value, options = {}) {
   const timeoutMs = Math.min(30000, Math.max(1000, Number(options.timeoutMs) || 8000));
   const maxResponseBytes = Math.min(5 * 1024 * 1024, Math.max(1024, Number(options.maxResponseBytes) || 1024 * 1024));
-  const resolver = options.resolver || dns.lookup;
+  const resolver = options.resolver || lookupAllPublicCandidates;
   let current = value;
   const requestHeaders = { Accept: "application/json", "User-Agent": "UltimateStream-SourceEngine/1" };
   for (const [name, headerValue] of Object.entries(options.headers || {})) {
