@@ -1,3 +1,7 @@
+## [0.10.10-dev] - 2026-12-12
+- Corrected the add-on settings dialog nesting by restoring the missing SizedBox closing parenthesis after its FutureBuilder.
+- Recorded the follow-up fix for the Flutter analyzer errors at lines 510–512.
+
 ## [0.10.9-dev] - 2026-12-12
 
 ### Correctifs Flutter après suppression de l'ancien fournisseur
