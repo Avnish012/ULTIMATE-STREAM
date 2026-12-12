@@ -7,6 +7,7 @@
 - Transmission des références saison/épisode aux add-ons vidéo pour la lecture des séries.
 - Validation stricte du chemin de lecture personnalisé dans le manifeste.
 - Dans Flutter, Play recherche les sources vidéo et propose un choix lorsque plusieurs add-ons fournissent un flux, puis conserve le lecteur intégré existant.
+- Ajustement des libellés de la fiche et de l’état vide : TMDB est présenté comme catalogue et les add-ons ne sont plus indiqués comme prérequis pour afficher les titres.
 - Extension du manifeste pour déclarer un chemin de lecture personnalisé ; le chemin par défaut reste /playback.
 - Conservation de Plex et de l'ancienne route de lecture pour compatibilité.
 - Vérifications et déploiement à confirmer dans GitHub Actions et sur Render. Les sources doivent fournir des flux HTTPS autorisés ; aucun contournement DRM, connexion ou paywall n'est ajouté.
