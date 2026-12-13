@@ -28,18 +28,40 @@ if not defined KEYTOOL_EXE if exist "%LOCALAPPDATA%\Programs\Android Studio\jbr\
 if not defined KEYTOOL_EXE if exist "C:\Android\Android Studio\jbr\bin\keytool.exe" set "KEYTOOL_EXE=C:\Android\Android Studio\jbr\bin\keytool.exe"
 
 if not defined KEYTOOL_EXE (
-  echo ERREUR : aucun keytool n'a ete trouve sur ce PC.
+  echo Aucun Java n'a ete trouve. Le programme peut installer le JDK 17 officiel.
+  echo Cette installation ne telecharge pas Android Studio.
   echo.
-  echo Il faut installer Android Studio ou un JDK 17.
-  echo Telechargement officiel Android Studio :
-  echo https://developer.android.com/studio
-  echo.
-  echo Apres installation, relancez ce fichier CMD.
-  echo Il recherchera automatiquement keytool dans le dossier jbr.
-  echo.
-  pause
-  exit /b 1
+  where winget >nul 2>nul
+  if errorlevel 1 (
+    echo ERREUR : winget est indisponible sur ce PC.
+    echo Installez un JDK 17 depuis https://adoptium.net/temurin/releases/
+    echo Puis relancez ce fichier CMD.
+    echo.
+    pause
+    exit /b 1
+  )
+  choice /C ON /N /M "Installer automatiquement Eclipse Temurin JDK 17 ? (O/N) "
+  if errorlevel 2 (
+    echo Installation annulee. Aucun changement effectue.
+    pause
+    exit /b 1
+  )
+  winget install --id EclipseAdoptium.Temurin.17.JDK -e --accept-package-agreements --accept-source-agreements
+  if errorlevel 1 (
+    echo L'installation automatique a echoue.
+    echo Vous pouvez installer le JDK depuis https://adoptium.net/temurin/releases/
+    pause
+    exit /b 1
+  )
+  for /d %%D in ("%ProgramFiles%\Eclipse Adoptium\jdk-17*") do if exist "%%~fD\bin\keytool.exe" set "KEYTOOL_EXE=%%~fD\bin\keytool.exe"
+  if not defined KEYTOOL_EXE (
+    echo Le JDK a ete installe. Fermez cette fenetre et relancez le CMD.
+    echo.
+    pause
+    exit /b 1
+  )
 )
+
 
 echo Outil Java trouve :
 echo "%KEYTOOL_EXE%"
