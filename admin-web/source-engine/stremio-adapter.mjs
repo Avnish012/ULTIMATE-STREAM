@@ -11,8 +11,11 @@ export function normalizeStremioManifest(manifest, manifestUrl) {
   if (typeof manifest.version !== "string" || !/^\d+\.\d+\.\d+/.test(manifest.version)) throw new Error("Version Stremio invalide.");
   const resources = (Array.isArray(manifest.resources) ? manifest.resources : []).map(item => typeof item === "string" ? item : item?.name);
   if (!resources.includes("stream")) throw new Error("Cet add-on ne fournit pas de flux vidéo (ressource stream).");
-  const idProperties = Array.isArray(manifest.idProperty) ? manifest.idProperty : [manifest.idProperty];
-  if (!idProperties.includes("imdb_id")) throw new Error("Cet add-on ne prend pas en charge les identifiants IMDb nécessaires à la correspondance TMDB.");
+  // Stremio uses IMDb IDs by default when idProperty is omitted.
+  const idProperties = manifest.idProperty === undefined
+    ? ["imdb_id"]
+    : (Array.isArray(manifest.idProperty) ? manifest.idProperty : [manifest.idProperty]);
+  if (!idProperties.includes("imdb_id")) throw new Error("Cet add-on utilise un identifiant incompatible : Ultimate Stream a besoin de imdb_id pour la correspondance TMDB.");
   const types = Array.isArray(manifest.types) ? manifest.types.filter(type => ["movie", "series"].includes(type)) : [];
   if (!types.length) throw new Error("Cet add-on ne prend pas en charge les films ou séries.");
   const url = new URL(manifestUrl);
