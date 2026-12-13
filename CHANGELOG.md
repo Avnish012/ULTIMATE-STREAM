@@ -1,3 +1,12 @@
+## [0.10.40-dev] - 2026-12-13
+
+### Préparation des mises à jour automatiques Android et Windows
+- Ajout d'un script PowerShell qui génère localement la clé permanente de signature Android, hors du dépôt, et prépare sa valeur encodée pour les secrets GitHub.
+- Ajout des motifs d'exclusion des keystores et fichiers d'encodage dans .gitignore afin d'éviter leur publication accidentelle.
+- La même clé Android sera utilisée pour signer les APK Mobile et Android TV ; les identifiants d'application restent distincts.
+- Préparation uniquement : l'intégration du vérificateur de versions, du téléchargement des mises à jour, de l'installateur Windows et de la publication des versions reste à réaliser.
+- Aucun secret ni fichier de clé privée n'est ajouté au dépôt.
+
 ## [0.10.39-dev] - 2026-12-13
 
 ### Correction de l'analyse Flutter après nettoyage
