@@ -1,3 +1,11 @@
+## [0.10.39-dev] - 2026-12-13
+
+### Correction de l'analyse Flutter après nettoyage
+- Retrait de `Map` de la liste des symboles masqués de `material_ui` : ce package ne l'exporte pas.
+- Fermeture correcte du widget `Expanded` dans la grille du catalogue.
+- Suppression du second exemplaire des fonctions globales d'identifiant d'installation, de favoris et de requêtes API ; les premières définitions utilisées par l'application sont conservées.
+- Analyse Flutter, tests widget et builds Android/Windows à confirmer par GitHub Actions.
+
 ## [0.10.38-dev] - 2026-12-13
 
 ### Correction des erreurs d'analyse Flutter
