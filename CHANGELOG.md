@@ -1,3 +1,10 @@
+## [0.10.43-dev] - 2026-12-13
+
+### Installation guidée du JDK pour le générateur Android
+- Si aucun `keytool` n'est trouvé, le CMD propose maintenant d'installer Eclipse Temurin JDK 17 avec Windows Package Manager (`winget`), après confirmation de l'utilisateur.
+- Si `winget` n'est pas disponible ou si l'installation échoue, le CMD affiche le lien officiel de téléchargement du JDK.
+- La création de la clé reste une action séparée, locale et non destructive ; aucune installation logicielle ne démarre sans accord.
+
 ## [0.10.42-dev] - 2026-12-13
 
 ### Détection automatique de Java dans le générateur CMD Android
