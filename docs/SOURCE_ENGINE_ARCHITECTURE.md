@@ -57,8 +57,8 @@ Chaque élément utilise une clé stable et qualifiée par connecteur, par exemp
 ## État technique constaté avant migration
 
 - Flutter appelle désormais les routes génériques du catalogue unifié, des métadonnées et de la lecture par connecteur.
-- Les favoris utilisent actuellement `rating_key` et `item_type`.
-- Le serveur Node ne conserve plus de connexion à un serveur média tiers ; il utilise les adaptateurs déclaratifs.
+- Les favoris utilisent `item_id` et `item_type`, indépendamment de tout fournisseur.
+- Le serveur Node ne conserve aucune connexion à un serveur média tiers ; il utilise exclusivement les adaptateurs déclaratifs d’Ultimate Stream.
 - L’administration et les tests ont été nettoyés des références à l'ancien fournisseur.
 
 ## Règle de migration
