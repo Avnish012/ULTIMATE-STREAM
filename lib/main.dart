@@ -329,8 +329,8 @@ class _HomePageState extends State<HomePage> {
     } catch (_) { return []; } finally { client.close(force: true); }
   }
   String? _image(Map<String, dynamic> item) {
-    if (poster.isNotEmpty) return poster;
-    return null;
+    final poster = (item['posterUrl'] ?? '').toString();
+    return poster.isEmpty ? null : poster;
   }
   void _details(Map<String, dynamic> item) {
     _openDetailsPage(context, item);
@@ -1237,178 +1237,178 @@ class SourceCatalogPage extends StatefulWidget {
 }
 
 class _SourceCatalogPageState extends State<SourceCatalogPage> {
-  late Future<List<Map<String, dynamic>>> _catalogFuture;
+  final ScrollController _scrollController = ScrollController();
+  final List<Map<String, dynamic>> _items = [];
+  int _page = 0;
+  int _totalPages = 1;
+  bool _loading = true;
+  bool _loadingMore = false;
+  Object? _error;
+  bool _hasLoaded = false;
 
   @override
   void initState() {
     super.initState();
-    _catalogFuture = _loadCatalog();
+    _scrollController.addListener(_onScroll);
+    _loadFirstPage();
   }
 
   @override
   void didUpdateWidget(covariant SourceCatalogPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.type != widget.type) {
-      // Films and Séries share the same widget position in HomeShell.
-      // Reload the future when the selected catalogue type changes.
-      _catalogFuture = _loadCatalog();
-    }
+    if (oldWidget.type != widget.type) _loadFirstPage();
   }
 
-  Future<List<Map<String, dynamic>>> _loadCatalog() async {
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients || _loadingMore || _loading) return;
+    if (_scrollController.position.extentAfter < 700) _loadNextPage();
+  }
+
+  Future<Map<String, dynamic>> _requestPage(int page) async {
     if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw const _CatalogConfigurationException();
     final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-    final types = widget.type == 'all' ? const ['movie', 'show'] : [widget.type];
+    final uri = Uri.parse('$base/api/app/unified-catalog').replace(queryParameters: {'type': widget.type, 'page': '$page'});
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
     try {
-      final items = <Map<String, dynamic>>[];
-      for (final type in types) {
-        final request = await client.getUrl(Uri.parse('$base/api/app/unified-catalog?type=$type'));
-        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
-        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-        request.headers.set('X-Installation-Id', await _getInstallationId());
-        final response = await request.close().timeout(const Duration(seconds: 35));
-        final responseBody = await response.transform(utf8.decoder).join();
-        dynamic decoded;
-        try {
-          decoded = jsonDecode(responseBody);
-        } catch (_) {
-          throw Exception('Réponse invalide du catalogue TMDB (HTTP ${response.statusCode}).');
-        }
-        if (response.statusCode != 200) {
-          final message = decoded is Map ? (decoded['error'] ?? decoded['message']) : null;
-          throw Exception(message?.toString() ?? 'Catalogue TMDB indisponible (HTTP ${response.statusCode}).');
-        }
-        final raw = decoded is Map ? decoded['items'] : null;
-        if (raw is List) {
-          items.addAll(raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
-        } else {
-          throw Exception('Réponse du catalogue TMDB sans liste de titres.');
-        }
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      request.headers.set('X-Installation-Id', await _getInstallationId());
+      final response = await request.close().timeout(const Duration(seconds: 35));
+      final body = await response.transform(utf8.decoder).join();
+      dynamic decoded;
+      try { decoded = jsonDecode(body); } catch (_) {
+        throw Exception('Réponse invalide du catalogue TMDB (HTTP ${response.statusCode}).');
       }
-      return items;
+      if (response.statusCode != 200) {
+        final message = decoded is Map ? (decoded['error'] ?? decoded['message']) : null;
+        throw Exception(message?.toString() ?? 'Catalogue TMDB indisponible (HTTP ${response.statusCode}).');
+      }
+      if (decoded is! Map || decoded['items'] is! List) throw Exception('Réponse du catalogue TMDB sans liste de titres.');
+      return Map<String, dynamic>.from(decoded);
     } finally {
       client.close(force: true);
     }
   }
 
-  void _refresh() => setState(() => _catalogFuture = _loadCatalog());
+  Future<void> _loadFirstPage() async {
+    setState(() { _loading = true; _loadingMore = false; _error = null; _items.clear(); _page = 0; _totalPages = 1; _hasLoaded = false; });
+    try {
+      final result = await _requestPage(1);
+      if (!mounted) return;
+      final raw = result['items'] as List;
+      setState(() {
+        _items.addAll(raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
+        _page = (result['page'] as num?)?.toInt() ?? 1;
+        _totalPages = (result['totalPages'] as num?)?.toInt() ?? 1;
+        _loading = false;
+        _hasLoaded = true;
+      });
+    } catch (error) {
+      if (mounted) setState(() { _error = error; _loading = false; _hasLoaded = true; });
+    }
+  }
+
+  Future<void> _loadNextPage() async {
+    if (_loadingMore || _loading || _page >= _totalPages) return;
+    setState(() => _loadingMore = true);
+    try {
+      final result = await _requestPage(_page + 1);
+      if (!mounted) return;
+      final existing = _items.map((item) => item['metadataId']?.toString()).whereType<String>().toSet();
+      final raw = result['items'] as List;
+      final incoming = raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item))
+          .where((item) => !existing.contains(item['metadataId']?.toString())).toList();
+      setState(() {
+        _items.addAll(incoming);
+        _page = (result['page'] as num?)?.toInt() ?? _page + 1;
+        _totalPages = (result['totalPages'] as num?)?.toInt() ?? _totalPages;
+        _loadingMore = false;
+      });
+    } catch (error) {
+      if (mounted) setState(() { _loadingMore = false; _error = error; });
+    }
+  }
+
+  void _refresh() => _loadFirstPage();
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: _catalogFuture,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          final missingConfig = snapshot.error is _CatalogConfigurationException;
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(missingConfig ? Icons.settings_outlined : Icons.cloud_off_outlined, size: 54, color: _red),
-                    const SizedBox(height: 18),
-                    Text(widget.title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    Text(
-                      missingConfig ? widget.emptyMessage : snapshot.error.toString().replaceFirst('Exception: ', ''),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white70, height: 1.5),
-                    ),
-                    if (!missingConfig) ...[
-                      const SizedBox(height: 18),
-                      FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+    if (_loading && _items.isEmpty) return const Center(child: CircularProgressIndicator(color: _red));
+    if (_error != null && _items.isEmpty) {
+      final missingConfig = _error is _CatalogConfigurationException;
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(missingConfig ? Icons.settings_outlined : Icons.cloud_off_outlined, size: 54, color: _red),
+            const SizedBox(height: 18),
+            Text(widget.title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            Text(missingConfig ? widget.emptyMessage : _error.toString().replaceFirst('Exception: ', ''),
+              textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, height: 1.5)),
+            if (!missingConfig) ...[const SizedBox(height: 18), FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer'))],
+          ],
+        )),
+      ));
+    }
+    if (_hasLoaded && _items.isEmpty) {
+      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.movie_filter_outlined, size: 52, color: _muted),
+        const SizedBox(height: 14),
+        Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 28), child: Text(
+          'Le catalogue TMDB n’a renvoyé aucun titre. Les add-ons servent à trouver les flux vidéo après avoir choisi un film ou une série.',
+          textAlign: TextAlign.center, style: TextStyle(color: _muted))),
+        const SizedBox(height: 16),
+        FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
+      ]));
+    }
+    return RefreshIndicator(
+      onRefresh: _loadFirstPage,
+      color: _red,
+      child: GridView.builder(
+        key: PageStorageKey<String>('catalog-${widget.type}'),
+        controller: _scrollController,
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 190, mainAxisExtent: 285, crossAxisSpacing: 14, mainAxisSpacing: 18),
+        itemCount: _items.length + (_loadingMore || _page < _totalPages ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= _items.length) {
+            if (_error != null) return Center(child: TextButton.icon(onPressed: _loadNextPage, icon: const Icon(Icons.refresh), label: const Text('Réessayer')));
+            return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator(color: _red)));
+          }
+          final item = _items[index];
+          final title = (item['title'] ?? 'Sans titre').toString();
+          final year = item['year']?.toString() ?? '';
+          final poster = (item['posterUrl'] ?? '').toString();
+          return InkWell(
+            onTap: () => _openDetailsPage(context, item),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: SizedBox(width: double.infinity, child: poster.isEmpty
+                  ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
+                  : CachedNetworkImage(imageUrl: poster, fit: BoxFit.cover, fadeInDuration: Duration.zero,
+                      placeholder: (_, __) => Container(color: _surface),
+                      errorWidget: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38))),
+              )),
+              const SizedBox(height: 8),
+              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
+            ]),
           );
-        }
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator(color: _red));
-        }
-        final items = snapshot.data ?? [];
-        if (items.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.extension_outlined, size: 52, color: _muted),
-                const SizedBox(height: 14),
-                Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 28),
-                  child: Text(
-                    'Le catalogue TMDB n’a renvoyé aucun titre. Les add-ons servent à trouver les flux vidéo après avoir choisi un film ou une série ; ils ne remplissent pas ce catalogue.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: _muted),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
-              ],
-            ),
-          );
-        }
-        return RefreshIndicator(
-          onRefresh: () async {
-            final next = _loadCatalog();
-            setState(() => _catalogFuture = next);
-            await next;
-          },
-          color: _red,
-          child: GridView.builder(
-            key: PageStorageKey<String>('catalog-${widget.type}'),
-            padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 190,
-              mainAxisExtent: 285,
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 18,
-            ),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              final title = (item['title'] ?? 'Sans titre').toString();
-              final year = item['year']?.toString() ?? '';
-              final poster = (item['posterUrl'] ?? '').toString();
-              return InkWell(
-                onTap: () => _openDetailsPage(context, item),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(9),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: poster.isEmpty
-                              ? Container(color: _surface, child: const Icon(Icons.movie_outlined, size: 42, color: _muted))
-                              : CachedNetworkImage(
-                                  imageUrl: poster,
-                                  fit: BoxFit.cover,
-                                  fadeInDuration: Duration.zero,
-                                  placeholder: (_, __) => Container(color: _surface),
-                                  errorWidget: (_, __, ___) => Container(color: _surface, child: const Icon(Icons.broken_image_outlined, color: _muted, size: 38)),
-                                ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    if (year.isNotEmpty) Text(year, style: const TextStyle(color: _muted, fontSize: 12)),
-                  ],
-                ),
-              );
-            },
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 }
