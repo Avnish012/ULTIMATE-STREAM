@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 const ID = /^[a-zA-Z0-9._-]{3,120}$/;
 
 export function normalizeStremioManifest(manifest, manifestUrl) {
@@ -12,7 +14,8 @@ export function normalizeStremioManifest(manifest, manifestUrl) {
   const types = Array.isArray(manifest.types) ? manifest.types.filter(type => ["movie", "series"].includes(type)) : [];
   if (!types.length) throw new Error("Cet add-on ne prend pas en charge les films ou séries.");
   const url = new URL(manifestUrl);
-  const sourceId = "stremio-" + manifest.id.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "").slice(0, 34) + "-" + manifest.id.length;
+  const suffix = createHash("sha256").update(manifest.id).digest("hex").slice(0, 8);
+  const sourceId = "stremio-" + manifest.id.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "").slice(0, 31) + "-" + suffix;
   return {
     sourceId: sourceId.slice(0, 48),
     name: manifest.name.trim().slice(0, 80),
