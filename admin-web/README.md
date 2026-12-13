@@ -16,7 +16,7 @@ Dans Render → Environment, configurer :
 - `ADMIN_PASSWORD_HASH` : hash généré avec `npm run create-admin-hash` depuis `admin-web`.
 - `ULTIMATE_STREAM_APP_API_KEY` : clé aléatoire d'au moins 32 caractères utilisée par l'application Flutter.
 - `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` : accès serveur au registre d'extensions et aux favoris.
-- `TMDB_READ_ACCESS_TOKEN` : jeton de lecture TMDB conservé uniquement côté serveur.
+- `TMDB_READ_ACCESS_TOKEN` : **API Read Access Token (v4) de TMDB**, conservé uniquement côté serveur. Ne pas y mettre la clé API v3 ; elle n'est pas utilisée par ce client.
 
 Générer une clé d'API :
 ```bash
