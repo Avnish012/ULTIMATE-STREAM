@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeStremioManifest, normalizeStremioStreams, normalizeStremioCatalog, buildStremioCatalogUrl } from "../source-engine/stremio-adapter.mjs";
+import { normalizeStremioManifest, normalizeStremioStreams, normalizeStremioCatalog, buildStremioCatalogUrl, stremioCatalogSupportsGenre } from "../source-engine/stremio-adapter.mjs";
 
 test("accepts a Stremio stream manifest and derives its endpoint base", () => {
   const result = normalizeStremioManifest({
@@ -92,4 +92,25 @@ test("normalizes Stremio meta cards and rejects non-HTTPS artwork", () => {
   assert.equal(items[0].posterUrl, "https://cdn.example/match.jpg");
   assert.equal(items[0].backdropUrl, "");
   assert.equal(items[0].sourceItemId, "hft123");
+});
+
+test("routes sport and league filters only to catalogs that advertise or match them", () => {
+  const hoofootHighlights = {
+    id: "highlights_filter", name: "Highlights",
+    extra: [{ name: "genre", options: ["Premier League", "LaLiga", "Bundesliga"] }]
+  };
+  const hoofootLeague = { id: "league_Premier League", name: "Premier League", extra: [] };
+  const nuvioLive = {
+    id: "nuvio_sports_live", name: "Live Sports",
+    extra: [{ name: "genre", options: ["Football", "Cricket", "Basketball"] }]
+  };
+  const nuvioFootball = { id: "nuvio_sports_football", name: "Football", extra: [] };
+  assert.equal(stremioCatalogSupportsGenre(hoofootHighlights, "Premier League"), true);
+  assert.equal(stremioCatalogSupportsGenre(hoofootHighlights, "Football"), false);
+  assert.equal(stremioCatalogSupportsGenre(hoofootLeague, "Premier League"), true);
+  assert.equal(stremioCatalogSupportsGenre(hoofootLeague, "LaLiga"), false);
+  assert.equal(stremioCatalogSupportsGenre(nuvioLive, "Cricket"), true);
+  assert.equal(stremioCatalogSupportsGenre(nuvioLive, "Premier League"), false);
+  assert.equal(stremioCatalogSupportsGenre(nuvioFootball, "Football"), true);
+  assert.equal(stremioCatalogSupportsGenre(nuvioFootball, "Tennis"), false);
 });
