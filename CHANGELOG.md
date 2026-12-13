@@ -4,6 +4,7 @@
 - Le workflow GitHub Actions décode le keystore uniquement dans l'environnement temporaire du runner, à partir des quatre secrets Android ; le fichier JKS n'est jamais ajouté au dépôt ni publié comme artefact.
 - Les builds Mobile et Android TV déclenchés sur `main` ou manuellement produisent désormais des APK de release signés avec le même alias et la même clé permanente.
 - Les builds de pull request restent en mode debug et ne nécessitent pas les secrets de signature.
+- Le contrôle préalable vérifie la présence des quatre secrets avant de décoder le keystore ; les valeurs restent limitées à l'environnement du runner GitHub Actions.
 - La configuration Gradle n'active la signature release que lorsque le chemin du keystore est fourni par le workflow.
 - Les builds et la validation de la signature doivent encore être confirmés par GitHub Actions.
 
