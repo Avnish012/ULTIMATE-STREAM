@@ -1,3 +1,12 @@
+## [0.10.52-dev] - 2026-12-13
+
+### Filtres sportifs par sport et compétition
+- Ajout des filtres de sports et de compétitions annoncés par HooFoot et Nuvio (football, cricket, basket, tennis, Premier League, LaLiga, Bundesliga, Ligue 1, coupes et autres).
+- Le serveur transmet désormais un filtre uniquement aux catalogues qui le déclarent ou dont l'identifiant correspond à la catégorie ; cela évite d'envoyer « Premier League » à un catalogue Nuvio de cricket ou « Cricket » à un catalogue HooFoot.
+- Les filtres sont accessibles dans les sections Résumés et Découvrir ; la section En direct conserve sa liste principale sans encombrer l'écran.
+- Ajout de tests unitaires sur le routage des filtres HooFoot/Nuvio.
+- Tests backend et compilation Android/Windows à confirmer par GitHub Actions.
+
 ## [0.10.51-dev] - 2026-12-13
 
 ### Connexion des add-ons sportifs à Ultimate Sports
