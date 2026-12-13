@@ -1,3 +1,15 @@
+## [0.10.51-dev] - 2026-12-13
+
+### Connexion des add-ons sportifs à Ultimate Sports
+- Extension de l’importateur Stremio aux types sportifs `sports`, `tv` et `channel`, avec prise en charge des identifiants personnalisés et des préfixes propres aux add-ons ; la règle IMDb reste appliquée aux extensions Films/Séries classiques.
+- Conservation des définitions de catalogues, filtres, préfixes d’identifiants et visuels déclarés dans le manifeste.
+- Ajout de l’agrégation serveur des catalogues sportifs : événements en direct, chaînes, prochains événements, résumés/replays et catalogues par sport ou ligue.
+- Ajout de la résolution des flux Stremio par type et identifiant de contenu ; seuls les liens vidéo HTTPS directs dont l’hôte est public sont proposés au lecteur. Les torrents et autres formats non directs ne sont pas lancés.
+- Connexion de la page Sports Flutter aux catalogues sportifs, avec affiches, nom de l’add-on, filtres, actualisation, choix du flux et lecteur intégré.
+- Mise à jour du panneau d’administration pour indiquer la prise en charge des add-ons sportifs ; l’installation, l’activation et la désactivation restent gérées depuis ce panneau.
+- Ajout de tests pour les formats de manifestes HooFoot/Nuvio, les catalogues avec identifiants personnalisés, les URL de catalogue et les visuels HTTPS.
+- Les add-ons ne sont pas préinstallés dans le registre : après déploiement, coller une fois chaque URL de manifeste dans Administration → Importer un add-on Stremio. Les catalogues et flux réels dépendront des réponses disponibles chez chaque fournisseur.
+
 ## [0.10.50-dev] - 2026-12-13
 
 ### Création de l’espace Ultimate Sports
