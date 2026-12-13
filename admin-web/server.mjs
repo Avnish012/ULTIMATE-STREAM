@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { getTmdbCatalog, getTmdbDetails, getTmdbSeasonEpisodes, searchTmdb } from "./source-engine/tmdb-client.mjs";
+import { getTmdbCatalog, getTmdbSeasonalCatalog, getTmdbDetails, getTmdbSeasonEpisodes, searchTmdb } from "./source-engine/tmdb-client.mjs";
 import { validateSourceManifest } from "./source-engine/manifest.mjs";
 import { requestSourceJson, resolvePublicHost, validateSourceUrlSyntax } from "./source-engine/secure-transport.mjs";
 import { normalizePlaybackStreams } from "./source-engine/playback-normalizer.mjs";
@@ -427,9 +427,23 @@ const server = createServer(async (req, res) => {
     const type = url.searchParams.get("type") || "movie";
     if (!["movie", "show", "all"].includes(type)) return sendJson(res, 400, { error: "Type de catalogue invalide." });
     try {
-      const items = await getTmdbCatalog(type, tmdbCredential, { language: "fr-FR" });
-      return sendJson(res, 200, { items, catalogProvider: "tmdb", playbackSources: "on-demand" });
+      const page = Math.min(500, Math.max(1, Number.parseInt(url.searchParams.get("page") || "1", 10) || 1));
+      const catalog = await getTmdbCatalog(type, tmdbCredential, { language: "fr-FR", page });
+      return sendJson(res, 200, { ...catalog, catalogProvider: "tmdb", playbackSources: "on-demand" });
     } catch (error) { return sendJson(res, 502, { error: error.message || "Catalogue TMDB indisponible." }); }
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/app/seasonal-catalog") {
+    const installationId = req.headers["x-installation-id"] || "";
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    const month = new Date().getUTCMonth() + 1;
+    const day = new Date().getUTCDate();
+    const season = month === 12 ? "christmas" : month === 10 ? "halloween" : month === 2 && day <= 14 ? "valentines" : null;
+    if (!season) return sendJson(res, 200, { season: null, items: [] });
+    try {
+      const catalog = await getTmdbSeasonalCatalog(season, tmdbCredential, { language: "fr-FR" });
+      return sendJson(res, 200, catalog);
+    } catch (error) { return sendJson(res, 502, { error: error.message || "Collections saisonnières indisponibles." }); }
   }
 
   if (req.method === "GET" && url.pathname === "/api/app/source-playback-options") {
