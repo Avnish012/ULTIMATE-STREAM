@@ -8,6 +8,7 @@ import { getTmdbCatalog, getTmdbDetails, getTmdbSeasonEpisodes, searchTmdb } fro
 import { validateSourceManifest } from "./source-engine/manifest.mjs";
 import { requestSourceJson, resolvePublicHost, validateSourceUrlSyntax } from "./source-engine/secure-transport.mjs";
 import { normalizePlaybackStreams } from "./source-engine/playback-normalizer.mjs";
+import { normalizeStremioManifest, normalizeStremioStreams } from "./source-engine/stremio-adapter.mjs";
 
 const scrypt = promisify(scryptCallback);
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -326,6 +327,28 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { sources: sources.map(sourceManifestFromRow) });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Liste des add-ons indisponible." }); }
   }
+  if (url.pathname === "/api/sources/stremio/install" && req.method === "POST") {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const input = await body(req);
+      const manifestUrl = String(input.manifestUrl || "").trim();
+      if (!validateSourceUrlSyntax(manifestUrl)) return sendJson(res, 400, { error: "L’URL du manifeste doit être une adresse HTTPS publique." });
+      const manifest = await requestSourceJson(manifestUrl, { timeoutMs: 8000, maxResponseBytes: 128 * 1024 });
+      const addon = normalizeStremioManifest(manifest, manifestUrl);
+      await resolvePublicHost(new URL(manifestUrl).hostname);
+      const storedManifest = {
+        manifestVersion: 1, sourceId: addon.sourceId, name: addon.name, version: addon.version,
+        description: addon.description, capabilities: ["playback"],
+        transport: { protocol: "stremio-http-v1", baseUrl: addon.baseUrl },
+        stremio: { manifestUrl: addon.manifestUrl, manifestId: manifest.id, idProperty: manifest.idProperty || "imdb_id", types: addon.types }
+      };
+      const saved = await sourceRegistryRequest("source_connectors", "POST", { on_conflict: "source_id", select: "source_id,name,version,manifest,status,installed_at" }, {
+        source_id: addon.sourceId, name: addon.name, version: addon.version,
+        manifest: storedManifest, status: "installed", updated_at: new Date().toISOString()
+      }, "resolution=merge-duplicates,return=representation");
+      return sendJson(res, 200, { installed: true, source: sourceManifestFromRow(saved[0]), protocol: "stremio" });
+    } catch (error) { return sendJson(res, 422, { installed: false, error: error.message || "Import Stremio impossible." }); }
+  }
   if (url.pathname === "/api/sources/install" && req.method === "POST") {
     if (!requireAdmin(req, res)) return;
     try {
@@ -411,6 +434,24 @@ const server = createServer(async (req, res) => {
         source.manifest?.capabilities?.includes("playback")
       );
       const attempts = await Promise.allSettled(active.map(async source => {
+        if (source.manifest.transport?.protocol === "stremio-http-v1") {
+          const details = await getTmdbDetails(tmdbId, mediaType === "movie" ? "movie" : "tv", tmdbCredential, { language: "en-US" });
+          const imdbId = details.imdbId;
+          if (!imdbId || !/^tt\\d{5,12}$/.test(imdbId)) return null;
+          if (mediaType === "series" && !source.manifest.stremio?.types?.includes("series")) return null;
+          if (mediaType === "movie" && !source.manifest.stremio?.types?.includes("movie")) return null;
+          const videoId = mediaType === "series" && season !== null && episode !== null
+            ? imdbId + ":" + season + ":" + episode : imdbId;
+          const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\\/$/, "") + "/stream/" + (mediaType === "movie" ? "movie" : "series") + "/" + encodeURIComponent(videoId) + ".json");
+          const data = await requestSourceJson(endpoint.toString(), { timeoutMs: 10000, maxResponseBytes: 256 * 1024 });
+          const streams = [];
+          for (const stream of normalizeStremioStreams(data)) {
+            const mediaUrl = new URL(stream.url);
+            await resolvePublicHost(mediaUrl.hostname.replace(/^\\[|\\]$/g, ""));
+            streams.push({ sourceId: source.source_id, sourceName: source.name, ...stream });
+          }
+          return streams.length ? streams : null;
+        }
         let sourceItemId = String(tmdbId);
         if (source.manifest.capabilities.includes("catalog")) {
           const catalog = await loadConnectorCatalog(source, mediaType === "movie" ? "movie" : "show");
