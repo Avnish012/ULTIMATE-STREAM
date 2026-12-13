@@ -1,0 +1,90 @@
+@echo off
+setlocal
+title Ultimate Stream - Generateur de cle Android
+chcp 65001 >nul
+
+echo.
+echo ================================================
+echo   ULTIMATE STREAM - CLE DE SIGNATURE ANDROID
+echo ================================================
+echo.
+echo Ce programme cree la cle Android permanente sur ce PC.
+echo Ne partagez jamais le fichier JKS ni vos mots de passe.
+echo.
+
+set "TARGET_DIR=%USERPROFILE%\Documents\UltimateStreamSigning"
+set "KEYSTORE=%TARGET_DIR%\ultimate-stream-release.jks"
+set "BASE64=%TARGET_DIR%\ANDROID_KEYSTORE_BASE64.txt"
+set "KEY_ALIAS=ultimate-stream-release"
+
+where keytool >nul 2>nul
+if errorlevel 1 (
+  echo ERREUR : keytool est introuvable.
+  echo Installez Android Studio ou un JDK, puis relancez ce fichier.
+  echo Android Studio installe generalement un JDK dans son dossier jbr.
+  echo.
+  pause
+  exit /b 1
+)
+
+if exist "%KEYSTORE%" (
+  echo ERREUR : une cle existe deja :
+  echo "%KEYSTORE%"
+  echo.
+  echo Par securite, ce generateur ne remplace jamais une cle existante.
+  pause
+  exit /b 1
+)
+
+if not exist "%TARGET_DIR%" mkdir "%TARGET_DIR%"
+if errorlevel 1 (
+  echo ERREUR : impossible de creer le dossier de destination.
+  pause
+  exit /b 1
+)
+
+echo Une fenetre de saisie va demander les informations de la cle.
+echo Choisissez un mot de passe fort et conservez-le en lieu sur.
+echo.
+keytool -genkeypair -v -keystore "%KEYSTORE%" -alias "%KEY_ALIAS%" -keyalg RSA -keysize 4096 -validity 10000
+if errorlevel 1 (
+  if exist "%KEYSTORE%" del "%KEYSTORE%"
+  echo.
+  echo ERREUR : la creation de la cle a echoue.
+  pause
+  exit /b 1
+)
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "[Convert]::ToBase64String([IO.File]::ReadAllBytes('%KEYSTORE%')) | Set-Content -Path '%BASE64%' -NoNewline -Encoding ASCII"
+if errorlevel 1 (
+  echo ERREUR : la cle est creee, mais son encodage Base64 a echoue.
+  echo Ne supprimez pas le fichier JKS : "%KEYSTORE%"
+  pause
+  exit /b 1
+)
+
+echo.
+echo ================================================
+echo   CLE ANDROID CREEE AVEC SUCCES
+echo ================================================
+echo.
+echo Fichier de cle :
+echo "%KEYSTORE%"
+echo.
+echo Fichier Base64 pour GitHub :
+echo "%BASE64%"
+echo.
+echo Ajoutez ces 4 secrets dans GitHub :
+echo Repository - Settings - Secrets and variables - Actions
+echo.
+echo ANDROID_KEYSTORE_BASE64 = contenu du fichier Base64
+echo ANDROID_KEYSTORE_PASSWORD = mot de passe du keystore
+echo ANDROID_KEY_ALIAS = %KEY_ALIAS%
+echo ANDROID_KEY_PASSWORD = mot de passe de la cle
+echo.
+echo Faites une deuxieme copie securisee du fichier JKS.
+echo Sans cette cle, les futures mises a jour Android seront impossibles.
+echo Ne placez aucun de ces fichiers dans le depot Git.
+echo.
+pause
+exit /b 0
