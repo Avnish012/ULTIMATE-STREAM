@@ -8,7 +8,7 @@ import { getTmdbCatalog, getTmdbSeasonalCatalog, getTmdbDetails, getTmdbSeasonEp
 import { validateSourceManifest } from "./source-engine/manifest.mjs";
 import { requestSourceJson, resolvePublicHost, validateSourceUrlSyntax } from "./source-engine/secure-transport.mjs";
 import { normalizePlaybackStreams } from "./source-engine/playback-normalizer.mjs";
-import { normalizeStremioManifest, normalizeStremioStreams, normalizeStremioCatalog, buildStremioCatalogUrl } from "./source-engine/stremio-adapter.mjs";
+import { normalizeStremioManifest, normalizeStremioStreams, normalizeStremioCatalog, buildStremioCatalogUrl, stremioCatalogSupportsGenre } from "./source-engine/stremio-adapter.mjs";
 
 const scrypt = promisify(scryptCallback);
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -440,6 +440,7 @@ const server = createServer(async (req, res) => {
         source.manifest?.stremio?.resources?.includes("catalog"));
       const results = await Promise.allSettled(active.flatMap(source => {
         const catalogs = (source.manifest.stremio.catalogs || []).filter(catalog => {
+          if (!stremioCatalogSupportsGenre(catalog, genre)) return false;
           const isHighlights = /highlight|replay|résumé|resume/i.test(catalog.id + " " + catalog.name);
           const isLive = /live|upcoming|network|channel/i.test(catalog.id + " " + catalog.name);
           if (section === "live") return isLive;
