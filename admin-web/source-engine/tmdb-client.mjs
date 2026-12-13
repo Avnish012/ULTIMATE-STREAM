@@ -138,14 +138,33 @@ export async function getTmdbSeasonEpisodes(id, seasonNumber, token, options = {
 export async function getTmdbCatalog(type, token, options = {}) {
   if (!["movie", "show", "all"].includes(type)) throw new Error("Type de catalogue TMDB invalide.");
   const language = safeLanguage(options.language);
+  const page = Math.min(500, Math.max(1, Number.parseInt(options.page, 10) || 1));
   const kinds = type === "all" ? ["movie", "tv"] : [type === "show" ? "tv" : "movie"];
   const pages = await Promise.all(kinds.map(async kind => {
-    const data = await tmdbRequest("/trending/" + kind + "/week", token, { language, page: 1 });
-    return (Array.isArray(data.results) ? data.results : [])
-      .filter(item => item && Number.isSafeInteger(Number(item.id)))
-      .map(item => ({ ...normalizeResult({ ...item, media_type: kind }), type: kind === "movie" ? "movie" : "show" }));
+    const data = await tmdbRequest("/trending/" + kind + "/week", token, { language, page });
+    return {
+      totalPages: Number(data.total_pages) || 1,
+      items: (Array.isArray(data.results) ? data.results : [])
+        .filter(item => item && Number.isSafeInteger(Number(item.id)))
+        .map(item => ({ ...normalizeResult({ ...item, media_type: kind }), type: kind === "movie" ? "movie" : "show" }))
+    };
   }));
   const unique = new Map();
-  for (const item of pages.flat()) unique.set(item.metadataId, item);
-  return [...unique.values()].slice(0, 40);
+  for (const item of pages.flatMap(result => result.items)) unique.set(item.metadataId, item);
+  return { items: [...unique.values()], page, totalPages: Math.max(...pages.map(result => result.totalPages)) };
+}
+
+export async function getTmdbSeasonalCatalog(season, token, options = {}) {
+  const queries = { christmas: "Christmas", halloween: "Halloween", valentines: "Valentine" };
+  const query = queries[season];
+  if (!query) return { items: [], season: null };
+  const data = await tmdbRequest("/search/multi", token, {
+    query, language: safeLanguage(options.language), page: 1, include_adult: "false"
+  });
+  const items = (Array.isArray(data.results) ? data.results : [])
+    .filter(item => item && ["movie", "tv"].includes(item.media_type) && Number.isSafeInteger(Number(item.id)))
+    .map(item => ({ ...normalizeResult(item), type: item.media_type === "movie" ? "movie" : "show" }));
+  const unique = new Map();
+  for (const item of items) unique.set(item.metadataId, item);
+  return { season, items: [...unique.values()].slice(0, 20) };
 }
