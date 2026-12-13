@@ -1,3 +1,8 @@
+## [0.10.57-dev] - 2026-12-13
+
+### Corrigé
+- Suppression d'une interpolation Dart inutile dans les commandes du lecteur afin que l'analyse statique Flutter puisse continuer vers les tests et les builds.
+
 ## [0.10.56-dev] - 2026-12-13
 
 ### Refonte visuelle du lecteur vidéo
