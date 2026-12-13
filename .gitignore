@@ -23,3 +23,8 @@ macos/Flutter/GeneratedPluginRegistrant.swift
 .env
 .env.*
 !.env.example
+
+# Android release signing material (never commit)
+*.jks
+*.keystore
+ANDROID_KEYSTORE_BASE64.txt
