@@ -72,3 +72,11 @@ L'ancien fournisseur a été retiré. Le parcours catalogue et lecture repose d�
 - Un add-on playback-only reçoit `GET /playback?id={tmdbId}&tmdbId={tmdbId}&type=movie|series` et répond avec `{ "url": "https://..." }`. Les connecteurs combinés catalogue+lecture existants peuvent encore être résolus en associant leur élément au `tmdbId`.
 - Si plusieurs add-ons autorisés proposent un flux, l'application affiche un choix de source. Les fiches TMDB restent uniques et indépendantes du nombre d'add-ons.
 - Les flux sont limités à HTTPS et les destinations sont vérifiées contre les plages IP privées/réservées. Cette interface ne contourne ni DRM, ni connexion, ni paywall.
+
+## Adaptateur de compatibilité Stremio
+- L'administration propose un lien vers le répertoire communautaire Stremio Addons et un importateur par URL de manifeste officielle. Le répertoire externe n'est pas copié ni répliqué dans Ultimate Stream.
+- L'importateur n'accepte que les manifestes Stremio qui déclarent la ressource `stream`, les types `movie` et/ou `series`, et l'identifiant externe `imdb_id` nécessaire au rapprochement avec TMDB.
+- Le manifeste Stremio est conservé dans le registre des connecteurs sous un transport `stremio-http-v1`. Au clic sur Lecture, l'adaptateur demande les flux `/stream/movie/{imdbId}.json` ou `/stream/series/{imdbId}:{season}:{episode}.json`.
+- Seuls les objets qui fournissent une URL directe HTTPS sont retenus. Les réponses torrent/infoHash sans URL directe, les URL HTTP et les URL contenant des identifiants sont ignorées. Les destinations sont soumises au contrôle DNS/IP du transport sécurisé.
+- La recherche de flux est à la demande : les add-ons Stremio ne créent aucune fiche ni affiche dans le catalogue TMDB.
+- L'API publique de stremio-addons.net est expérimentale et ses conditions interdisent l'usage des données pour créer un service concurrent sans autorisation. Ultimate Stream ouvre le répertoire externe mais n'en réutilise pas le catalogue API.
