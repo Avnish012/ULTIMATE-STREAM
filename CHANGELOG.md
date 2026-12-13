@@ -1,3 +1,14 @@
+## [0.10.25-dev] - 2026-12-13
+
+### Import d'add-ons Stremio dans l'administration
+- Ajout d'un lien vers le répertoire Stremio Addons et d'un formulaire administrateur pour importer une URL officielle de manifeste.
+- Ajout d'un adaptateur de manifeste Stremio qui n'accepte que les extensions déclarant la ressource `stream` et les types film/série.
+- Résolution des flux Stremio à la demande à partir de l'identifiant IMDb fourni par les métadonnées TMDB ; TMDB reste le seul catalogue de présentation.
+- Seuls les liens vidéo directs HTTPS sont acceptés ; les liens HTTP, les URL avec identifiants intégrés, les torrents sans URL directe et les flux non résolus sont ignorés.
+- Les requêtes distantes restent soumises aux contrôles DNS/IP publics du transport sécurisé. Aucun contournement de DRM, paywall, compte ou CAPTCHA n'est ajouté.
+- Le répertoire Stremio Addons n'est pas répliqué dans l'administration : son API publique interdit les usages concurrents sans autorisation. L'administrateur choisit les add-ons sur le site puis importe leur manifeste.
+- Ajout de tests unitaires pour les manifestes, la ressource stream, les URL HTTPS et la limite de flux. Déploiement Render et test réel à confirmer.
+
 ## [0.10.24-dev] - 2026-12-13
 
 ### Résolution multi-flux et configuration TMDB
