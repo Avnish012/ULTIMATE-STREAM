@@ -475,7 +475,7 @@ const server = createServer(async (req, res) => {
       const stremio = source.manifest?.stremio;
       if (source.manifest?.transport?.protocol !== "stremio-http-v1" || !stremio?.resources?.includes("stream") || !stremio.types?.includes(mediaType)) return sendJson(res, 409, { error: "Cet add-on ne prend pas en charge ce type de flux." });
       if (stremio.idPrefixes?.length && !stremio.idPrefixes.some(prefix => itemId.startsWith(prefix))) return sendJson(res, 400, { error: "Identifiant de contenu non reconnu par cet add-on." });
-      const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\\/+$/, "") + "/stream/" + encodeURIComponent(mediaType) + "/" + encodeURIComponent(itemId) + ".json");
+      const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\/+$/, "") + "/stream/" + encodeURIComponent(mediaType) + "/" + encodeURIComponent(itemId) + ".json");
       const data = await requestSourceJson(endpoint.toString(), { timeoutMs: source.manifest.limits?.requestTimeoutMs || 10000, maxResponseBytes: 256 * 1024 });
       const streams = [];
       for (const stream of normalizeStremioStreams(data, 20)) {
@@ -546,7 +546,7 @@ const server = createServer(async (req, res) => {
           if (mediaType === "movie" && !source.manifest.stremio?.types?.includes("movie")) return null;
           const videoId = mediaType === "series" && season !== null && episode !== null
             ? imdbId + ":" + season + ":" + episode : imdbId;
-          const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\/$/, "") + "/stream/" + (mediaType === "movie" ? "movie" : "series") + "/" + encodeURIComponent(videoId) + ".json");
+      const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\/+$/, "") + "/stream/" + encodeURIComponent(mediaType) + "/" + encodeURIComponent(itemId) + ".json");
           const data = await requestSourceJson(endpoint.toString(), { timeoutMs: 10000, maxResponseBytes: 256 * 1024 });
           const streams = [];
           for (const stream of normalizeStremioStreams(data)) {
