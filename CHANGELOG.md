@@ -1,3 +1,11 @@
+## [0.10.26-dev] - 2026-12-13
+
+### Correction de l'import des add-ons Stremio
+- L'importateur applique désormais le comportement par défaut du protocole Stremio : lorsque `idProperty` est absent, les flux sont demandés avec l'identifiant IMDb (`imdb_id`) fourni par TMDB.
+- Les manifestes qui déclarent explicitement un autre identifiant restent refusés, afin d'éviter les correspondances incorrectes entre catalogue TMDB et flux vidéo.
+- Ajout de tests pour le cas `idProperty` absent et pour le rejet d'un identifiant explicitement incompatible.
+- Exécution des tests et déploiement Render à confirmer après GitHub Actions.
+
 ## [0.10.25-dev] - 2026-12-13
 
 ### Import d'add-ons Stremio dans l'administration
