@@ -22,9 +22,15 @@ const cookieName = "us_admin_session";
 const ttl = 8 * 60 * 60;
 const attempts = new Map();
 const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+// Prefer the current Supabase secret key; retain the legacy service_role variable for older deployments.
+const supabaseServiceRoleKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 function supabaseStorageHeaders(extra = {}) {
-  return { apikey: supabaseServiceRoleKey, Authorization: "Bearer " + supabaseServiceRoleKey, ...extra };
+  const headers = { apikey: supabaseServiceRoleKey, ...extra };
+  // New sb_secret keys are opaque API keys, not JWTs: they must not be sent as Bearer tokens.
+  if (!supabaseServiceRoleKey.startsWith("sb_secret_")) {
+    headers.Authorization = "Bearer " + supabaseServiceRoleKey;
+  }
+  return headers;
 }
 function sourceRegistryUrl(table, params = {}) {
   const url = new URL(supabaseUrl + "/rest/v1/" + table);
