@@ -11,6 +11,21 @@ test("accepts a Stremio stream manifest and derives its endpoint base", () => {
   assert.deepEqual(result.types, ["movie", "series"]);
 });
 
+test("accepts manifests that omit idProperty using the Stremio IMDb default", () => {
+  const result = normalizeStremioManifest({
+    id: "org.example.defaultids", name: "Default IDs", version: "1.0.0",
+    resources: ["stream"], types: ["movie"]
+  }, "https://addons.example.com/manifest.json");
+  assert.equal(result.sourceId.startsWith("stremio-"), true);
+});
+
+test("rejects add-ons that explicitly use an incompatible identifier", () => {
+  assert.throws(() => normalizeStremioManifest({
+    id: "org.example.kitsu", name: "Kitsu IDs", version: "1.0.0",
+    resources: ["stream"], types: ["movie"], idProperty: "kitsu_id"
+  }, "https://addons.example.com/manifest.json"), /identifiant incompatible/);
+});
+
 test("rejects add-ons without the stream resource", () => {
   assert.throws(() => normalizeStremioManifest({
     id: "org.example.catalog", name: "Catalog", version: "1.0.0",
