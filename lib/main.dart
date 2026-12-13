@@ -329,7 +329,6 @@ class _HomePageState extends State<HomePage> {
     } catch (_) { return []; } finally { client.close(force: true); }
   }
   String? _image(Map<String, dynamic> item) {
-    final poster = (item['posterUrl'] ?? '').toString();
     if (poster.isNotEmpty) return poster;
     return null;
   }
@@ -743,8 +742,6 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                                     children: [
                                       if ((details['year'] ?? item['year'] ?? '').toString().isNotEmpty)
                                         _detailMeta(Icons.calendar_today_outlined, (details['year'] ?? item['year']).toString()),
-                                      _detailMeta(Icons.hd_outlined, 'HD'),
-                                      _detailMeta(Icons.closed_caption_outlined, 'Sous-titres selon la source'),
                                     ],
                                   ),
                                   const SizedBox(height: 16),
@@ -762,12 +759,6 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                                         onPressed: _starting ? null : _play,
                                         icon: _starting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.play_arrow_rounded, size: 25),
                                         label: Text(_starting ? 'Recherche d’une source…' : 'Lecture'),
-                                      ),
-                                      OutlinedButton.icon(
-                                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15)),
-                                        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La liste personnelle sera disponible ici prochainement.'))),
-                                        icon: const Icon(Icons.add_rounded),
-                                        label: const Text('Ma liste'),
                                       ),
                                     ],
                                   ),
@@ -870,8 +861,6 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                           ],
                           if (cast.isEmpty && seasons.isEmpty)
                             const Text('Les informations complémentaires ne sont pas disponibles.', style: TextStyle(color: _muted)),
-                          if (poster.isNotEmpty && !wide)
-                            const SizedBox(height: 4),
                         ],
                       ),
                     ),
