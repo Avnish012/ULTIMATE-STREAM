@@ -3,11 +3,23 @@ import { requestSourceJson } from "./secure-transport.mjs";
 const TMDB_API = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
-function requiredToken(token) {
-  if (typeof token !== "string" || token.trim().length < 20) {
-    throw new Error("Le jeton API TMDB n’est pas configuré sur le serveur.");
+function requiredCredential(credential) {
+  const value = typeof credential === "string" ? credential.trim() : "";
+  if (/^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(value)) {
+    return { type: "bearer", value };
   }
-  return token.trim();
+  if (/^[a-f0-9]{32}$/i.test(value)) {
+    return { type: "api-key", value };
+  }
+  throw new Error("Identifiant TMDB absent ou invalide : configurez la clé API v3 ou le jeton Read Access v4 sur le serveur.");
+}
+
+export function createTmdbAuth(credential, params = {}) {
+  const auth = requiredCredential(credential);
+  if (auth.type === "bearer") {
+    return { params, headers: { Authorization: "Bearer " + auth.value } };
+  }
+  return { params: { ...params, api_key: auth.value }, headers: {} };
 }
 
 function safeLanguage(value) {
@@ -37,14 +49,15 @@ function normalizeResult(item) {
 }
 
 async function tmdbRequest(path, token, params = {}) {
+  const auth = createTmdbAuth(token, params);
   const url = new URL(TMDB_API + path);
-  for (const [key, value] of Object.entries(params)) {
+  for (const [key, value] of Object.entries(auth.params)) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
   }
   return requestSourceJson(url.toString(), {
     timeoutMs: 10000,
     maxResponseBytes: 3 * 1024 * 1024,
-    headers: { Authorization: "Bearer " + requiredToken(token) }
+    headers: auth.headers
   });
 }
 
