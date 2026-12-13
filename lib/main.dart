@@ -1366,7 +1366,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                                     children: [
                                       _playerAction(Icons.audiotrack_rounded, 'Audio', _chooseAudioTrack),
                                       _playerAction(Icons.closed_caption_rounded, 'Sous-titres', _chooseSubtitleTrack),
-                                      _playerAction(Icons.speed_rounded, _speed == 1 ? 'Vitesse' : '${_speed}×', _chooseSpeed),
+                                      _playerAction(Icons.speed_rounded, _speed == 1 ? 'Vitesse' : '$_speed×', _chooseSpeed),
                                       _playerAction(Icons.refresh_rounded, 'Recharger', _openSource),
                                     ],
                                   ),
