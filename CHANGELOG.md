@@ -1,3 +1,13 @@
+## [0.10.54-dev] - 2026-12-13
+
+### Améliorations d’Explorer et des rediffusions sportives
+- Agrandissement des cartes de la rangée Explorer pour un format horizontal plus large, avec une présentation de type bannière.
+- Priorité aux images de fond paysage dans les cartes de contenu sportif.
+- Activation des filtres sport/compétition dans Résumés et Découvrir afin de sélectionner notamment football, moto/motorsport et e-sport.
+- Correction des identifiants transmis aux routes de flux : la route sportive conserve son identifiant de contenu (`itemId`) et la route Films/Séries Stremio utilise l’identifiant IMDb calculé (`videoId`).
+- Les filtres demandent toujours des catalogues déclarés par les add-ons ; la disponibilité des rediffusions dépend des catalogues et flux fournis par les extensions activées.
+- Vérification CI et déploiement Render en attente.
+
 ## [0.10.53-dev] - 2026-12-13
 
 ### Correction de la lecture des add-ons Films/Séries
