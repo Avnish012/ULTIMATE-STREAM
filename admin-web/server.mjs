@@ -90,10 +90,10 @@ async function supabaseFavoritesRequest(method, installationId, payload = null) 
   const url = new URL(endpoint);
   if (method === "GET" || method === "DELETE") {
     url.searchParams.set("installation_id", "eq." + installationId);
-    url.searchParams.set("select", "item_key,item_type,rating_key,title,summary,year,poster_url,created_at");
+    url.searchParams.set("select", "item_key,item_type,item_id,title,summary,year,poster_url,created_at");
     if (method === "GET") url.searchParams.set("order", "created_at.desc");
   }
-  if (method === "POST") { url.searchParams.set("on_conflict", "installation_id,item_key"); url.searchParams.set("select", "item_key,item_type,rating_key,title,summary,year,poster_url,created_at"); headers.Prefer = "resolution=merge-duplicates,return=representation"; }
+  if (method === "POST") { url.searchParams.set("on_conflict", "installation_id,item_key"); url.searchParams.set("select", "item_key,item_type,item_id,title,summary,year,poster_url,created_at"); headers.Prefer = "resolution=merge-duplicates,return=representation"; }
   const response = await fetch(url, { method, headers, body: payload ? JSON.stringify(payload) : undefined, signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("Stockage des favoris indisponible (HTTP " + response.status + ").");
   return response.status === 204 ? [] : await response.json();
@@ -192,21 +192,21 @@ const server = createServer(async (req, res) => {
       }
       if (req.method === "POST" && url.pathname === "/api/app/favorites") {
         const input = await body(req);
-        const ratingKey = String(input.ratingKey || "");
+        const itemId = String(input.itemId || "");
         const type = input.type === "show" ? "show" : input.type === "movie" ? "movie" : "";
         const title = String(input.title || "").trim().slice(0, 300);
-        if (!/^\d{1,20}$/.test(ratingKey) || !type || !title) return sendJson(res, 400, { error: "Informations du favori invalides." });
-        const item = { installation_id: installationId, item_key: type + ":" + ratingKey, item_type: type, rating_key: ratingKey, title, summary: String(input.summary || "").slice(0, 4000), year: String(input.year || "").slice(0, 8), poster_url: String(input.posterUrl || "").slice(0, 2000) };
+        if (!/^\d{1,20}$/.test(itemId) || !type || !title) return sendJson(res, 400, { error: "Informations du favori invalides." });
+        const item = { installation_id: installationId, item_key: type + ":" + itemId, item_type: type, item_id: itemId, title, summary: String(input.summary || "").slice(0, 4000), year: String(input.year || "").slice(0, 8), poster_url: String(input.posterUrl || "").slice(0, 2000) };
         const saved = await supabaseFavoritesRequest("POST", installationId, item);
         return sendJson(res, 200, { item: saved[0] || item });
       }
       if (req.method === "DELETE" && url.pathname === "/api/app/favorites") {
-        const ratingKey = url.searchParams.get("ratingKey") || "";
+        const itemId = url.searchParams.get("itemId") || "";
         const type = url.searchParams.get("type") || "";
-        if (!/^\d{1,20}$/.test(ratingKey) || !["movie", "show"].includes(type)) return sendJson(res, 400, { error: "Favori invalide." });
+        if (!/^\d{1,20}$/.test(itemId) || !["movie", "show"].includes(type)) return sendJson(res, 400, { error: "Favori invalide." });
         const endpoint = new URL(supabaseUrl + "/rest/v1/app_favorites");
         endpoint.searchParams.set("installation_id", "eq." + installationId);
-        endpoint.searchParams.set("item_key", "eq." + type + ":" + ratingKey);
+        endpoint.searchParams.set("item_key", "eq." + type + ":" + itemId);
         const response = await fetch(endpoint, { method: "DELETE", headers: supabaseStorageHeaders({ Prefer: "return=minimal" }), signal: AbortSignal.timeout(10000) });
         if (!response.ok) throw new Error("Suppression du favori impossible (HTTP " + response.status + ").");
         return sendJson(res, 200, { removed: true });
