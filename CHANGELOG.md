@@ -1,3 +1,11 @@
+## [0.10.29-dev] - 2026-12-13
+
+### Diagnostic du catalogue vide
+- Le catalogue TMDB n'ignore plus silencieusement les réponses HTTP non réussies : l'application affiche maintenant l'erreur renvoyée par le serveur au lieu de présenter à tort une liste vide.
+- Le message d'état vide explique que TMDB fournit les fiches et que les add-ons ne sont interrogés qu'au moment de la lecture ; il ne demande donc plus d'activer un add-on pour remplir les pages Films/Séries.
+- Aucun réglage ni add-on installé n'est supprimé ou modifié par cette correction.
+- Analyse Flutter et déploiement à confirmer via GitHub Actions et Render.
+
 ## [0.10.28-dev] - 2026-12-13
 
 ### Activation et désactivation globale des add-ons
