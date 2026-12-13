@@ -87,6 +87,7 @@ export async function getTmdbDetails(id, mediaType, token, options = {}) {
   const credits = data.credits || data.aggregate_credits || {};
   return {
     ...base,
+    imdbId: data.external_ids?.imdb_id || null,
     runtime: data.runtime || null,
     status: data.status || "",
     genres: Array.isArray(data.genres) ? data.genres.map(item => item.name) : [],
