@@ -1,3 +1,12 @@
+## [0.10.32-dev] - 2026-12-13
+
+### Correction de la navigation entre Films et Séries
+- Le même écran de catalogue Flutter est réutilisé lors du passage de Films à Séries ; son état conservait donc l'ancienne requête.
+- Ajout de la mise à jour du chargement lorsque le type de catalogue change, afin d'afficher les titres correspondant à l'onglet sélectionné.
+- Séparation des clés de conservation du défilement entre Films et Séries pour éviter de réutiliser la position de l'autre page.
+- Aucun changement aux add-ons, aux favoris, au lecteur ou aux données enregistrées.
+- Analyse Flutter, tests et builds à confirmer via GitHub Actions.
+
 ## [0.10.31-dev] - 2026-12-13
 
 ### Correction de la clé API du serveur
