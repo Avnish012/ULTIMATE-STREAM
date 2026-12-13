@@ -1,3 +1,11 @@
+## [0.10.37-dev] - 2026-12-13
+
+### Réparation du chargement du catalogue Flutter
+- Reconstruction des méthodes de chargement du catalogue unifié et des collections saisonnières, dont le code était tronqué et provoquait des centaines d'erreurs d'analyse en cascade.
+- Suppression d'une variable locale `poster` inutilisée dans la fiche de détails.
+- Conservation des appels API, de l'authentification et de l'identifiant d'installation.
+- Analyse Flutter et compilation à confirmer par GitHub Actions.
+
 ## [0.10.36-dev] - 2026-12-13
 
 ### Catalogue à défilement continu et collections saisonnières
