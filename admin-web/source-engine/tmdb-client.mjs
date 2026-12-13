@@ -34,6 +34,7 @@ function normalizeResult(item) {
   const type = item.media_type === "tv" || item.first_air_date !== undefined ? "series" : "movie";
   return {
     metadataId: "tmdb:" + type + ":" + String(item.id),
+    imdbId: item.imdb_id || null,
     tmdbId: Number(item.id),
     mediaType: type,
     title: String(item.title || item.name || ""),
