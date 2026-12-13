@@ -1,3 +1,10 @@
+## [0.10.42-dev] - 2026-12-13
+
+### Détection automatique de Java dans le générateur CMD Android
+- Le générateur CMD recherche maintenant `keytool.exe` dans le PATH, `JAVA_HOME` et les emplacements habituels d'Android Studio sous Windows.
+- Le message d'erreur indique le lien officiel Android Studio et explique qu'un JDK 17 est nécessaire si aucun outil Java n'est installé.
+- Aucun fichier de clé existant n'est écrasé ; la clé reste créée localement hors du dépôt.
+
 ## [0.10.41-dev] - 2026-12-13
 
 ### Générateur de clé Android en CMD pour Windows
