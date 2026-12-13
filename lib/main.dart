@@ -1086,7 +1086,10 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   }
 
   Future<void> _chooseSubtitleTrack() async {
-    final tracks = _player.state.tracks.subtitle;
+    final tracks = _player.state.tracks.subtitle.toList();
+    if (!tracks.any((track) => track.id == 'no')) {
+      tracks.insert(0, SubtitleTrack.no());
+    }
     if (!mounted) return;
     final selected = await showModalBottomSheet<SubtitleTrack>(
       context: context,
@@ -1101,8 +1104,14 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
             ),
             for (final track in tracks)
               ListTile(
-                leading: Icon(track.id == 'no' ? Icons.closed_caption_disabled : Icons.closed_caption, color: _red),
-                title: Text(_trackLabel(track, 'Automatique')),
+                leading: Icon(
+                  track.id == 'no' ? Icons.closed_caption_disabled : Icons.closed_caption,
+                  color: track.id == 'no' ? Colors.white70 : _red,
+                ),
+                title: Text(track.id == 'no' ? 'Désactivés' : _trackLabel(track, 'Automatique')),
+                trailing: _player.state.track.subtitle.id == track.id
+                    ? const Icon(Icons.check_circle, color: _red)
+                    : null,
                 onTap: () => Navigator.pop(context, track),
               ),
           ],
