@@ -1,3 +1,12 @@
+## [0.10.36-dev] - 2026-12-13
+
+### Catalogue à défilement continu et collections saisonnières
+- Remplacement du catalogue limité à la première page par une pagination TMDB : les pages suivantes sont chargées automatiquement à mesure que l'utilisateur approche du bas de la grille, pour Films comme pour Séries.
+- Ajout d'une déduplication par identifiant TMDB lors de l'ajout des pages et conservation du rafraîchissement par glissement.
+- Ajout d'une route de collections saisonnières qui active automatiquement Noël en décembre, Halloween en octobre et la Saint-Valentin jusqu'au 14 février ; aucune collection saisonnière n'est affichée hors période.
+- Les collections utilisent les métadonnées TMDB et ne modifient pas le système de lecture ni les add-ons.
+- Analyse Flutter, tests et compilation Android/Windows à confirmer par GitHub Actions.
+
 ## [0.10.35-dev] - 2026-12-13
 
 ### Ajustement de la fiche après revue
