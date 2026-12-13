@@ -229,7 +229,7 @@ class _HomeShellState extends State<HomeShell> {
           width: width,
           onExploreFilms: () => _select(1),
           onExploreSeries: () => _select(2),
-          onOpenList: () => _select(4),
+          onOpenList: () => _select(5),
         );
     }
   }
