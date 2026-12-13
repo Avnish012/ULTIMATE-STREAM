@@ -95,11 +95,63 @@ def configure_gradle(path: Path, kotlin: bool) -> None:
     print(f"Configured Mobile/TV flavors and resValues in {path.name}.")
 
 
+
+def configure_signing(path: Path, kotlin: bool) -> None:
+    content = path.read_text(encoding="utf-8")
+    if "ANDROID_KEYSTORE_PATH" in content:
+        return
+    if kotlin:
+        block = """
+// Release signing is enabled only in CI when the private keystore is present.
+if (System.getenv("ANDROID_KEYSTORE_PATH") != null) {
+    android {
+        signingConfigs {
+            create("release") {
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH")!!)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+        buildTypes {
+            getByName("release") {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+}
+"""
+    else:
+        block = """
+// Release signing is enabled only in CI when the private keystore is present.
+if (System.getenv('ANDROID_KEYSTORE_PATH') != null) {
+    android {
+        signingConfigs {
+            release {
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+                storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+"""
+    path.write_text(content.rstrip() + "\n\n" + block, encoding="utf-8")
+    print(f"Configured conditional release signing in {path.name}.")
+
+
 def main() -> None:
     gradle = APP_GRADLE_KTS if APP_GRADLE_KTS.is_file() else APP_GRADLE_GROOVY
     if not gradle.is_file() or not MAIN_MANIFEST.is_file():
         raise SystemExit("Generated Flutter Android Gradle or manifest files are missing.")
     configure_gradle(gradle, gradle == APP_GRADLE_KTS)
+    configure_signing(gradle, gradle == APP_GRADLE_KTS)
 
     tree = ET.parse(MAIN_MANIFEST)
     root = tree.getroot()
