@@ -963,6 +963,7 @@ class _DirectSourcePlayerPage extends StatefulWidget {
   const _DirectSourcePlayerPage({required this.url, required this.title});
   final String url;
   final String title;
+
   @override
   State<_DirectSourcePlayerPage> createState() => _DirectSourcePlayerPageState();
 }
@@ -971,26 +972,155 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   late final Player _player = Player();
   late final VideoController _controller = VideoController(_player);
   String? _error;
+  bool _opening = true;
+  double _speed = 1.0;
+  int _attempt = 0;
+
   @override
   void initState() {
     super.initState();
-    if (widget.url.startsWith('https://')) {
-      _player.open(Media(widget.url)).catchError((error) {
-        if (mounted) setState(() => _error = error.toString());
+    _openSource();
+  }
+
+  Future<void> _openSource() async {
+    if (!widget.url.startsWith('https://')) {
+      if (mounted) {
+        setState(() {
+          _opening = false;
+          _error = 'La source n’a pas fourni de flux HTTPS valide.';
+        });
+      }
+      return;
+    }
+    final attempt = ++_attempt;
+    if (mounted) {
+      setState(() {
+        _opening = true;
+        _error = null;
       });
-    } else {
-      _error = 'La source n’a pas fourni de flux HTTPS valide.';
+    }
+    try {
+      await _player.open(Media(widget.url));
+      if (mounted && attempt == _attempt) {
+        setState(() => _opening = false);
+      }
+    } catch (error) {
+      if (mounted && attempt == _attempt) {
+        setState(() {
+          _opening = false;
+          _error = error.toString();
+        });
+      }
     }
   }
+
+  Future<void> _chooseSpeed() async {
+    const speeds = <double>[0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+    final selected = await showModalBottomSheet<double>(
+      context: context,
+      backgroundColor: _surface,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(18),
+              child: Text('Vitesse de lecture', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ),
+            for (final speed in speeds)
+              ListTile(
+                leading: Icon(speed == _speed ? Icons.check_circle : Icons.speed, color: speed == _speed ? _red : Colors.white70),
+                title: Text(speed == 1.0 ? 'Normale' : '${speed}×'),
+                onTap: () => Navigator.pop(context, speed),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    await _player.setRate(selected);
+    if (mounted) setState(() => _speed = selected);
+  }
+
   @override
-  void dispose() { _player.dispose(); super.dispose(); }
+  void dispose() {
+    _attempt++;
+    _player.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
-    appBar: AppBar(title: Text(widget.title)),
-    body: Center(child: _error != null
-      ? Padding(padding: const EdgeInsets.all(24), child: Text('Lecture impossible : $_error', textAlign: TextAlign.center))
-      : Video(controller: _controller)),
+    appBar: AppBar(
+      backgroundColor: const Color(0xFF101010),
+      titleSpacing: 4,
+      title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      actions: [
+        IconButton(
+          tooltip: 'Vitesse de lecture',
+          onPressed: _chooseSpeed,
+          icon: const Icon(Icons.speed),
+        ),
+      ],
+    ),
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_error == null) Center(child: Video(controller: _controller)),
+        if (_error != null)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.wifi_off_rounded, color: _red, size: 52),
+                  const SizedBox(height: 16),
+                  const Text('La lecture a été interrompue', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800), textAlign: TextAlign.center),
+                  const SizedBox(height: 8),
+                  Text(_error!, style: const TextStyle(color: Colors.white70), textAlign: TextAlign.center),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: _openSource,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Réessayer la connexion'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (_opening && _error == null)
+          const Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: Color(0xCC111111), borderRadius: BorderRadius.all(Radius.circular(14))),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(width: 30, height: 30, child: CircularProgressIndicator(color: _red, strokeWidth: 3)),
+                    SizedBox(height: 12),
+                    Text('Connexion au flux…', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (!_opening && _error == null)
+          StreamBuilder<bool>(
+            stream: _player.stream.buffering,
+            initialData: false,
+            builder: (context, snapshot) {
+              if (snapshot.data != true) return const SizedBox.shrink();
+              return const Align(
+                alignment: Alignment.topCenter,
+                child: LinearProgressIndicator(minHeight: 3, color: _red, backgroundColor: Colors.white12),
+              );
+            },
+          ),
+      ],
+    ),
   );
 }
 
