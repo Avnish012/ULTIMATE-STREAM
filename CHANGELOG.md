@@ -8,7 +8,7 @@
 - Les flux HLS/DASH restent servis sous forme d'URL HTTPS au lecteur ; les formats déclarés par un add-on ne garantissent pas à eux seuls la compatibilité du flux.
 ### Indépendance du système de lecture
 - Confirmation du retrait de toute connexion, route API, jeton ou configuration Plex dans le code actif : le catalogue TMDB, le Source Engine et le lecteur Ultimate Stream fonctionnent indépendamment.
-- Suppression de la dernière mention de compatibilité Plex dans l'historique récent ; aucune route Plex n'est conservée comme solution de repli.
+- Les anciennes notes de version restent conservées comme historique ; elles ne décrivent plus le code actif, qui ne conserve aucune route Plex comme solution de repli.
 - Renommage des identifiants de favoris de `ratingKey/rating_key` vers `itemId/item_id`, afin de supprimer le dernier vocabulaire hérité d'un fournisseur média.
 - Ajout d'une migration Supabase qui renomme la colonne sans perdre les favoris déjà enregistrés.
 - Le lecteur intégré reste basé sur MediaKit/MPV comme moteur multimédia sous-jacent ; l'interface, le résolveur, les sources et le parcours de lecture sont ceux d'Ultimate Stream. Les codecs ne sont pas réécrits depuis zéro.
