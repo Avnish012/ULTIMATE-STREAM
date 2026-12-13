@@ -1,3 +1,12 @@
+## [0.10.34-dev] - 2026-12-13
+
+### Refonte visuelle de la page de détails
+- Nouvelle fiche immersive inspirée des plateformes de streaming : image d'arrière-plan avec dégradé, titre hiérarchisé, métadonnées et résumé lisibles.
+- Boutons Lecture et Ma liste, en-tête avec retour, mise en page responsive mobile/écrans larges.
+- Refonte des blocs Distribution et Épisodes/Saisons avec cartes et espacements cohérents.
+- Conservation de la récupération TMDB et de la lecture via les add-ons activés ; aucun flux ni add-on modifié.
+- Analyse et compilation à vérifier dans GitHub Actions.
+
 ## [0.10.33-dev] - 2026-12-13
 
 ### Refonte de l'ouverture des fiches films et séries
