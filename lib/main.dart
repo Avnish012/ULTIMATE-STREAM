@@ -399,7 +399,7 @@ class _HomePageState extends State<HomePage> {
         const SizedBox(height: 28),
         Padding(padding: EdgeInsets.symmetric(horizontal: horizontal), child: const Text('Explorer', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
         const SizedBox(height: 14),
-        SizedBox(height: 154, child: ListView(padding: EdgeInsets.symmetric(horizontal: horizontal), scrollDirection: Axis.horizontal, children: [
+        SizedBox(height: 166, child: ListView(padding: EdgeInsets.symmetric(horizontal: horizontal), scrollDirection: Axis.horizontal, children: [
           _ExploreCard(title: 'Films', subtitle: 'Votre cinéma personnel', icon: Icons.movie_creation_outlined, colors: const [Color(0xFF4A1014), Color(0xFF1B1011)], onTap: widget.onExploreFilms),
           _ExploreCard(title: 'Séries', subtitle: 'Saisons et épisodes', icon: Icons.live_tv_outlined, colors: const [Color(0xFF202B3D), Color(0xFF11151D)], onTap: widget.onExploreSeries),
           _ExploreCard(title: 'Ma liste', subtitle: 'Vos favoris', icon: Icons.bookmark_border_rounded, colors: const [Color(0xFF393020), Color(0xFF17130F)], onTap: widget.onOpenList),
@@ -1362,7 +1362,7 @@ class _ExploreCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 248,
+      width: 292,
       child: Padding(
         padding: const EdgeInsets.only(right: 12),
         child: Material(
@@ -1543,7 +1543,7 @@ class _SportsPageState extends State<SportsPage> {
 
   static const _sections = ['En direct', 'Résumés', 'Découvrir'];
   static const _sports = [
-    'Football', 'Cricket', 'Basketball', 'Motorsport', 'Tennis', 'Baseball',
+    'Football', 'Cricket', 'Basketball', 'Motorsport', 'Moto', 'Esports', 'Tennis', 'Baseball',
     'Hockey', 'Rugby', 'American Football', 'MMA', 'Golf', 'Darts',
     'Premier League', 'Championship', 'Serie A', 'LaLiga', 'Bundesliga',
     'Ligue 1', 'FA Cup', 'Champions League', 'Europa League',
@@ -1661,7 +1661,7 @@ class _SportsPageState extends State<SportsPage> {
                 labelStyle: TextStyle(color: Colors.white, fontWeight: _section == i ? FontWeight.w800 : FontWeight.w500),
               ),
           ]),
-          if (_section == 2) ...[
+          if (_section != 0) ...[
             const SizedBox(height: 18),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final sport in _sports)
@@ -1695,10 +1695,10 @@ class _SportsPageState extends State<SportsPage> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: items.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 16, childAspectRatio: .66),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 16, childAspectRatio: _section == 1 ? 1.18 : .82),
                 itemBuilder: (context, index) {
                   final item = items[index];
-                  final poster = (item['posterUrl'] ?? item['backdropUrl'] ?? '').toString();
+                  final poster = (item['backdropUrl'] ?? item['posterUrl'] ?? '').toString();
                   return InkWell(
                     borderRadius: BorderRadius.circular(10),
                     onTap: () => _openSportsItem(item),
