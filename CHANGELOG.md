@@ -1,3 +1,10 @@
+## [0.10.35-dev] - 2026-12-13
+
+### Ajustement de la fiche après revue
+- Suppression des indicateurs de qualité/sous-titres non garantis par les données de la source.
+- Retrait du bouton Ma liste provisoire afin de ne pas afficher une action qui n'est pas encore reliée à la vraie liste personnelle.
+- Aucun changement aux fonctions de lecture ou aux add-ons.
+
 ## [0.10.34-dev] - 2026-12-13
 
 ### Refonte visuelle de la page de détails
