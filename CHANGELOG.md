@@ -1,3 +1,13 @@
+## [0.10.24-dev] - 2026-12-13
+
+### Indépendance du système de lecture
+- Confirmation du retrait de toute connexion, route API, jeton ou configuration Plex dans le code actif : le catalogue TMDB, le Source Engine et le lecteur Ultimate Stream fonctionnent indépendamment.
+- Suppression de la dernière mention de compatibilité Plex dans l'historique récent ; aucune route Plex n'est conservée comme solution de repli.
+- Renommage des identifiants de favoris de `ratingKey/rating_key` vers `itemId/item_id`, afin de supprimer le dernier vocabulaire hérité d'un fournisseur média.
+- Ajout d'une migration Supabase qui renomme la colonne sans perdre les favoris déjà enregistrés.
+- Le lecteur intégré reste basé sur MediaKit/MPV comme moteur multimédia sous-jacent ; l'interface, le résolveur, les sources et le parcours de lecture sont ceux d'Ultimate Stream. Les codecs ne sont pas réécrits depuis zéro.
+- Les tests et builds doivent être confirmés par GitHub Actions après cette modification ; la migration Supabase doit être appliquée avant le déploiement serveur.
+
 ## [0.10.23-dev] - 2026-12-12
 
 ### Catalogue TMDB central et résolution multi-sources vidéo
