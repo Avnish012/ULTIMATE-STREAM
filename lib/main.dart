@@ -314,7 +314,23 @@ class _HomePageState extends State<HomePage> {
     if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) return {};
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
-      final base = _apiBaseUrl.replaceFirst(RegExp(r'/+
+      final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+      final request = await client.getUrl(Uri.parse('$base/api/app/seasonal-catalog'));
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      request.headers.set('X-Installation-Id', await _getInstallationId());
+      final response = await request.close().timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) return {};
+      final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : {};
+    } catch (_) {
+      return {};
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _load(String type) async {
     if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) return [];
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
     try {
@@ -328,10 +344,16 @@ class _HomePageState extends State<HomePage> {
       if (unifiedResponse.statusCode == 200) {
         final decoded = jsonDecode(await unifiedResponse.transform(utf8.decoder).join());
         final raw = decoded is Map ? decoded['items'] : null;
-        if (raw is List) items.addAll(raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
+        if (raw is List) {
+          items.addAll(raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
+        }
       }
       return items;
-    } catch (_) { return []; } finally { client.close(force: true); }
+    } catch (_) {
+      return [];
+    } finally {
+      client.close(force: true);
+    }
   }
   String? _image(Map<String, dynamic> item) {
     final poster = (item['posterUrl'] ?? '').toString();
