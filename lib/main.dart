@@ -98,6 +98,11 @@ class _HomeShellState extends State<HomeShell> {
       label: 'Séries',
     ),
     NavigationDestination(
+      icon: Icon(Icons.sports_soccer_outlined),
+      selectedIcon: Icon(Icons.sports_soccer_rounded),
+      label: 'Sports',
+    ),
+    NavigationDestination(
       icon: Icon(Icons.new_releases_outlined),
       selectedIcon: Icon(Icons.new_releases_rounded),
       label: 'Nouveautés',
@@ -203,13 +208,15 @@ class _HomeShellState extends State<HomeShell> {
               'Les séries et leurs épisodes apparaîtront ici après activation d’un add-on.',
         );
       case 3:
+        return const SportsPage();
+      case 4:
         return const SourceCatalogPage(
           title: 'Nouveautés',
           type: 'all',
           emptyMessage:
               'Les nouveautés des add-ons activés apparaîtront ici.',
         );
-      case 4:
+      case 5:
         return const LibraryPage(
           title: 'Ma liste',
           subtitle: 'Gardez vos favoris à portée de main.',
@@ -243,7 +250,7 @@ class _TopBar extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onProfile;
 
-  static const labels = ['Accueil', 'Films', 'Séries', 'Nouveautés', 'Ma liste'];
+  static const labels = ['Accueil', 'Films', 'Séries', 'Sports', 'Nouveautés', 'Ma liste'];
 
   @override
   Widget build(BuildContext context) {
@@ -1522,6 +1529,139 @@ class BrandMark extends StatelessWidget {
   }
 }
 
+
+class SportsPage extends StatefulWidget {
+  const SportsPage({super.key});
+
+  @override
+  State<SportsPage> createState() => _SportsPageState();
+}
+
+class _SportsPageState extends State<SportsPage> {
+  int _section = 0;
+
+  static const _sections = ['En direct', 'Résumés', 'Découvrir'];
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    return SingleChildScrollView(
+      key: const PageStorageKey<String>('sports-page'),
+      padding: EdgeInsets.fromLTRB(compact ? 16 : 34, 24, compact ? 16 : 34, 36),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(compact ? 20 : 30),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF351014), Color(0xFF171717), Color(0xFF101820)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(children: [
+                  Icon(Icons.sports_soccer_rounded, color: Color(0xFFE50914), size: 25),
+                  SizedBox(width: 9),
+                  Text('ULTIMATE SPORTS', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+                ]),
+                const SizedBox(height: 14),
+                Text('Le sport, en direct et en vidéo', style: TextStyle(fontSize: compact ? 25 : 34, fontWeight: FontWeight.w900, color: Colors.white)),
+                const SizedBox(height: 8),
+                const Text('Matchs en direct, temps forts et événements sportifs réunis dans un seul espace.', style: TextStyle(color: Colors.white70, height: 1.5)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < _sections.length; i++)
+                ChoiceChip(
+                  label: Text(_sections[i]),
+                  selected: _section == i,
+                  onSelected: (_) => setState(() => _section = i),
+                  selectedColor: _red.withValues(alpha: 0.24),
+                  side: BorderSide(color: _section == i ? _red : Colors.white12),
+                  labelStyle: TextStyle(color: Colors.white, fontWeight: _section == i ? FontWeight.w800 : FontWeight.w500),
+                ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          Row(children: [
+            Icon(_section == 0 ? Icons.sensors_rounded : _section == 1 ? Icons.video_library_outlined : Icons.extension_outlined, color: _red),
+            const SizedBox(width: 10),
+            Text(_sections[_section], style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white10),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(_section == 0 ? Icons.live_tv_rounded : _section == 1 ? Icons.slow_motion_video_rounded : Icons.add_link_rounded, size: 30, color: Colors.white70),
+                const SizedBox(height: 14),
+                Text(
+                  _section == 0 ? 'Les événements en direct apparaîtront ici' : _section == 1 ? 'Les résumés et temps forts apparaîtront ici' : 'Vos add-ons sportifs seront regroupés ici',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Aucun add-on sportif n’est encore connecté à cette page. Les affiches, logos, informations des événements et flux vidéo seront chargés depuis les add-ons compatibles lorsqu’ils seront ajoutés.',
+                  style: TextStyle(color: _muted, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text('Sports pris en charge', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 9,
+            runSpacing: 9,
+            children: const [
+              _SportTag(icon: Icons.sports_soccer, label: 'Football'),
+              _SportTag(icon: Icons.sports_mma, label: 'WWE / Combat'),
+              _SportTag(icon: Icons.sports_football, label: 'NFL'),
+              _SportTag(icon: Icons.sports_cricket, label: 'Cricket'),
+              _SportTag(icon: Icons.sports_motorsports, label: 'Sports mécaniques'),
+              _SportTag(icon: Icons.sports, label: 'Autres sports'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SportTag extends StatelessWidget {
+  const _SportTag({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+    decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white12)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 17, color: Colors.white70),
+      const SizedBox(width: 7),
+      Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+    ]),
+  );
+}
 
 class SourceCatalogPage extends StatefulWidget {
   const SourceCatalogPage({super.key, required this.title, required this.type, required this.emptyMessage});
