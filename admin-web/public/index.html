@@ -64,7 +64,14 @@ async function loadAddons(){
       const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent=source.status==="installed"?"Désactiver":"Réactiver";
       toggle.disabled=source.status==="blocked";
       toggle.addEventListener("click",async()=>{toggle.disabled=true;try{await request("/api/sources/"+encodeURIComponent(source.sourceId)+"/status",{method:"PATCH",body:JSON.stringify({enabled:source.status!=="installed"})});await loadAddons()}catch(error){addonMessage.textContent=error.message;toggle.disabled=false}});
-      actions.append(toggle);li.append(details,actions);addonList.append(li);
+      const uninstall=document.createElement("button");uninstall.type="button";uninstall.className="secondary";uninstall.textContent="Désinstaller";
+      uninstall.addEventListener("click",async()=>{
+        if(!window.confirm("Désinstaller « "+source.name+" » d’Ultimate Stream ? Cet add-on sera retiré du registre et ne pourra plus fournir de flux. Cette action ne supprime rien sur le site externe."))return;
+        toggle.disabled=true;uninstall.disabled=true;
+        try{await request("/api/sources/"+encodeURIComponent(source.sourceId),{method:"DELETE"});addonMessage.textContent=source.name+" désinstallé.";await loadAddons()}
+        catch(error){addonMessage.textContent=error.message;toggle.disabled=false;uninstall.disabled=false}
+      });
+      actions.append(toggle,uninstall);li.append(details,actions);addonList.append(li);
     });
   }catch(error){addonMessage.textContent=error.message}
 }
