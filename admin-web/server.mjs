@@ -370,6 +370,20 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { source: sourceManifestFromRow(saved[0]) });
     } catch (error) { return sendJson(res, 502, { error: error.message || "Installation de l’add-on impossible." }); }
   }
+  if (url.pathname.startsWith("/api/sources/") && req.method === "PATCH" && url.pathname.endsWith("/status")) {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const sourceId = decodeURIComponent(url.pathname.slice("/api/sources/".length, -"/status".length));
+      if (!/^[a-z][a-z0-9-]{2,47}$/.test(sourceId)) return sendJson(res, 400, { error: "Identifiant d’add-on invalide." });
+      const input = await body(req);
+      if (typeof input.enabled !== "boolean") return sendJson(res, 400, { error: "État d’activation invalide." });
+      const updated = await sourceRegistryRequest("source_connectors", "PATCH", {
+        source_id: "eq." + sourceId, select: "source_id,name,status"
+      }, { status: input.enabled ? "installed" : "disabled", updated_at: new Date().toISOString() });
+      if (!updated.length) return sendJson(res, 404, { error: "Add-on introuvable." });
+      return sendJson(res, 200, { sourceId, status: updated[0].status, enabled: updated[0].status === "installed" });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Modification de l’état impossible." }); }
+  }
   if (url.pathname.startsWith("/api/sources/") && req.method === "DELETE") {
     if (!requireAdmin(req, res)) return;
     try {
@@ -386,7 +400,7 @@ const server = createServer(async (req, res) => {
       const sources = await sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,version,manifest,status,installed_at", status: "neq.blocked", order: "name.asc" });
       const preferences = await sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled,sort_order", installation_id: "eq." + installationId, profile_key: "eq.default" });
       const prefMap = new Map(preferences.map(item => [item.source_id, item]));
-      return sendJson(res, 200, { sources: sources.map(row => ({ ...sourceManifestFromRow(row), enabled: prefMap.has(row.source_id) ? prefMap.get(row.source_id).enabled : row.status === "installed" })) });
+      return sendJson(res, 200, { sources: sources.map(row => ({ ...sourceManifestFromRow(row), enabled: row.status === "installed" && (prefMap.has(row.source_id) ? prefMap.get(row.source_id).enabled === true : true) })) });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Chargement des add-ons impossible." }); }
   }
   if (req.method === "POST" && url.pathname === "/api/app/sources/preferences") {
