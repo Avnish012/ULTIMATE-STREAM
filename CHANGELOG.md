@@ -8,6 +8,7 @@
 - Connexion de la page Sports Flutter aux catalogues sportifs, avec affiches, nom de l’add-on, filtres, actualisation, choix du flux et lecteur intégré.
 - Mise à jour du panneau d’administration pour indiquer la prise en charge des add-ons sportifs ; l’installation, l’activation et la désactivation restent gérées depuis ce panneau.
 - Ajout de tests pour les formats de manifestes HooFoot/Nuvio, les catalogues avec identifiants personnalisés, les URL de catalogue et les visuels HTTPS.
+- Correction de la normalisation des URL de catalogue et de flux sportifs après le contrôle de syntaxe CI.
 - Les add-ons ne sont pas préinstallés dans le registre : après déploiement, coller une fois chaque URL de manifeste dans Administration → Importer un add-on Stremio. Les catalogues et flux réels dépendront des réponses disponibles chez chaque fournisseur.
 
 ## [0.10.50-dev] - 2026-12-13
