@@ -1735,23 +1735,6 @@ class _SportsPageState extends State<SportsPage> {
   );
 }
 
-class _SportTag extends StatelessWidget {
-  const _SportTag({required this.icon, required this.label});
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-    decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white12)),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 17, color: Colors.white70),
-      const SizedBox(width: 7),
-      Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-    ]),
-  );
-}
-
 class SourceCatalogPage extends StatefulWidget {
   const SourceCatalogPage({super.key, required this.title, required this.type, required this.emptyMessage});
   final String title;
