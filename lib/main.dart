@@ -1111,11 +1111,22 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
         request.headers.set(HttpHeaders.acceptHeader, 'application/json');
         request.headers.set('X-Installation-Id', await _getInstallationId());
         final response = await request.close().timeout(const Duration(seconds: 35));
-        if (response.statusCode != 200) continue;
-        final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+        final responseBody = await response.transform(utf8.decoder).join();
+        dynamic decoded;
+        try {
+          decoded = jsonDecode(responseBody);
+        } catch (_) {
+          throw Exception('Réponse invalide du catalogue TMDB (HTTP ${response.statusCode}).');
+        }
+        if (response.statusCode != 200) {
+          final message = decoded is Map ? (decoded['error'] ?? decoded['message']) : null;
+          throw Exception(message?.toString() ?? 'Catalogue TMDB indisponible (HTTP ${response.statusCode}).');
+        }
         final raw = decoded is Map ? decoded['items'] : null;
         if (raw is List) {
           items.addAll(raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)));
+        } else {
+          throw Exception('Réponse du catalogue TMDB sans liste de titres.');
         }
       }
       return items;
@@ -1173,7 +1184,14 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
                 const SizedBox(height: 14),
                 Text('Aucun contenu trouvé', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
-                const Text('Activez un add-on compatible dans les paramètres.', style: TextStyle(color: _muted)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 28),
+                  child: Text(
+                    'Le catalogue TMDB n’a renvoyé aucun titre. Les add-ons servent à trouver les flux vidéo après avoir choisi un film ou une série ; ils ne remplissent pas ce catalogue.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _muted),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Actualiser')),
               ],
