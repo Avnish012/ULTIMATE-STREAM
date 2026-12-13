@@ -1,3 +1,10 @@
+## [0.10.49-dev] - 2026-12-13
+
+### Commandes audio et sous-titres du lecteur
+- Le menu des sous-titres propose désormais explicitement « Désactivés », même si la source ne fournit pas de piste de désactivation dans sa liste.
+- Ajout d'une coche sur la piste de sous-titres actuellement sélectionnée pour rendre l'état visible.
+- La sélection des pistes audio et des sous-titres reste directement accessible depuis les commandes du lecteur ; les choix disponibles dépendent toujours des pistes fournies par le flux.
+
 ## [0.10.48-dev] - 2026-12-13
 
 ### Correction de l'analyse Flutter
