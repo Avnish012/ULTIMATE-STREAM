@@ -1,7 +1,11 @@
-## [0.10.40-dev] - 2026-12-13
+## [0.10.41-dev] - 2026-12-13
 
-### Préparation des mises à jour automatiques Android et Windows
-- Ajout d'un script PowerShell qui génère localement la clé permanente de signature Android, hors du dépôt, et prépare sa valeur encodée pour les secrets GitHub.
+### Générateur de clé Android en CMD pour Windows
+- Ajout de `tools/windows/Generate-Android-Signing-Key.cmd` pour lancer la création de la clé Android par double-clic, sans ouvrir directement un script PowerShell.
+- Le lanceur vérifie la présence de `keytool`, refuse d'écraser une clé existante, crée le keystore hors du dépôt et génère le fichier Base64 pour GitHub Actions.
+- Les mots de passe restent saisis localement et ne sont ni affichés ni envoyés au dépôt.
+- Conservation du script PowerShell comme alternative ; les deux scripts utilisent le même chemin et le même alias.
+- Les mises à jour automatiques Android/Windows ne sont pas encore implémentées.
 - Ajout des motifs d'exclusion des keystores et fichiers d'encodage dans .gitignore afin d'éviter leur publication accidentelle.
 - La même clé Android sera utilisée pour signer les APK Mobile et Android TV ; les identifiants d'application restent distincts.
 - Préparation uniquement : l'intégration du vérificateur de versions, du téléchargement des mises à jour, de l'installateur Windows et de la publication des versions reste à réaliser.
