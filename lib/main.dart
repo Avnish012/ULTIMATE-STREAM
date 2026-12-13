@@ -1042,6 +1042,76 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     if (mounted) setState(() => _speed = selected);
   }
 
+  String _trackLabel(dynamic track, String fallback) {
+    final title = (track.title ?? '').toString().trim();
+    final language = (track.language ?? '').toString().trim();
+    if (title.isNotEmpty) return title;
+    if (language.isNotEmpty) return language.toUpperCase();
+    if (track.id == 'auto') return fallback;
+    if (track.id == 'no') return 'Désactivé';
+    return 'Piste ${track.id}';
+  }
+
+  Future<void> _chooseAudioTrack() async {
+    final tracks = _player.state.tracks.audio;
+    if (!mounted) return;
+    if (tracks.length <= 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aucune autre langue audio proposée par cette source.')),
+      );
+      return;
+    }
+    final selected = await showModalBottomSheet<AudioTrack>(
+      context: context,
+      backgroundColor: _surface,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(18),
+              child: Text('Langue audio', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ),
+            for (final track in tracks)
+              ListTile(
+                leading: const Icon(Icons.volume_up_rounded),
+                title: Text(_trackLabel(track, 'Automatique')),
+                onTap: () => Navigator.pop(context, track),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null) await _player.setAudioTrack(selected);
+  }
+
+  Future<void> _chooseSubtitleTrack() async {
+    final tracks = _player.state.tracks.subtitle;
+    if (!mounted) return;
+    final selected = await showModalBottomSheet<SubtitleTrack>(
+      context: context,
+      backgroundColor: _surface,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(18),
+              child: Text('Sous-titres', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ),
+            for (final track in tracks)
+              ListTile(
+                leading: Icon(track.id == 'no' ? Icons.closed_caption_disabled : Icons.closed_caption, color: _red),
+                title: Text(_trackLabel(track, 'Automatique')),
+                onTap: () => Navigator.pop(context, track),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null) await _player.setSubtitleTrack(selected);
+  }
+
   @override
   void dispose() {
     _attempt++;
@@ -1057,6 +1127,16 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
       titleSpacing: 4,
       title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       actions: [
+        IconButton(
+          tooltip: 'Langue audio',
+          onPressed: _chooseAudioTrack,
+          icon: const Icon(Icons.audiotrack_rounded),
+        ),
+        IconButton(
+          tooltip: 'Sous-titres',
+          onPressed: _chooseSubtitleTrack,
+          icon: const Icon(Icons.closed_caption_rounded),
+        ),
         IconButton(
           tooltip: 'Vitesse de lecture',
           onPressed: _chooseSpeed,
