@@ -1030,7 +1030,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
             for (final speed in speeds)
               ListTile(
                 leading: Icon(speed == _speed ? Icons.check_circle : Icons.speed, color: speed == _speed ? _red : Colors.white70),
-                title: Text(speed == 1.0 ? 'Normale' : '${speed}×'),
+                title: Text(speed == 1.0 ? 'Normale' : '$speed×'),
                 onTap: () => Navigator.pop(context, speed),
               ),
           ],
