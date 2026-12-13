@@ -1,3 +1,14 @@
+## [0.10.55-dev] - 2026-12-13
+
+### Extension du lecteur pour les flux en direct
+- Configuration du moteur media_kit pour autoriser les protocoles réseau courants : HTTP(S), RTMP(S), RTSP, UDP/RTP, SRT et RIST, sous réserve de leur disponibilité dans la compilation native.
+- Prise en charge par détection automatique des formats/conteneurs usuels via le moteur FFmpeg : HLS/M3U8, MPEG-TS (.ts), MPEG-DASH (.mpd), MP4, MKV, MOV, WebM, FLV, AVI et formats audio courants.
+- Augmentation du tampon de lecture pour améliorer la stabilité des flux soumis aux variations de réseau ; la latence et la compatibilité dépendent du flux et du fournisseur.
+- Affichage du type de flux détecté dans l’en-tête du lecteur.
+- Validation des URL réseau avant ouverture ; les chemins locaux et schémas non autorisés restent refusés.
+- Les fichiers/listes M3U sont des playlists et non un flux vidéo direct ; leur import et leur navigation constituent une fonction distincte.
+- Vérification par analyse Flutter, tests et builds Android/Windows à effectuer par CI.
+
 ## [0.10.54-dev] - 2026-12-13
 
 ### Améliorations d’Explorer et des rediffusions sportives
