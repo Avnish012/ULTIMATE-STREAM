@@ -15,7 +15,7 @@ const port = Number(process.env.PORT || 3000);
 const secret = process.env.SESSION_SECRET || "";
 const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
 const adminUsername = process.env.ADMIN_USERNAME || "";
-const tmdbReadAccessToken = process.env.TMDB_READ_ACCESS_TOKEN || "";
+const tmdbCredential = process.env.TMDB_READ_ACCESS_TOKEN || process.env.TMDB_API_KEY || "";
 const production = process.env.NODE_ENV === "production";
 const cookieName = "us_admin_session";
 const ttl = 8 * 60 * 60;
@@ -381,7 +381,7 @@ const server = createServer(async (req, res) => {
     const type = url.searchParams.get("type") || "movie";
     if (!["movie", "show", "all"].includes(type)) return sendJson(res, 400, { error: "Type de catalogue invalide." });
     try {
-      const items = await getTmdbCatalog(type, tmdbReadAccessToken, { language: "fr-FR" });
+      const items = await getTmdbCatalog(type, tmdbCredential, { language: "fr-FR" });
       return sendJson(res, 200, { items, catalogProvider: "tmdb", playbackSources: "on-demand" });
     } catch (error) { return sendJson(res, 502, { error: error.message || "Catalogue TMDB indisponible." }); }
   }
@@ -487,7 +487,7 @@ const server = createServer(async (req, res) => {
     try {
       const query = url.searchParams.get("query") || "";
       const page = url.searchParams.get("page") || "1";
-      return sendJson(res, 200, await searchTmdb(query, tmdbReadAccessToken, { page, language: "fr-FR" }));
+      return sendJson(res, 200, await searchTmdb(query, tmdbCredential, { page, language: "fr-FR" }));
     } catch (error) {
       return sendJson(res, 502, { error: error.message || "Recherche TMDB impossible." });
     }
@@ -496,7 +496,7 @@ const server = createServer(async (req, res) => {
     try {
       const id = url.searchParams.get("id") || "";
       const season = url.searchParams.get("season") || "";
-      return sendJson(res, 200, await getTmdbSeasonEpisodes(id, season, tmdbReadAccessToken, { language: "fr-FR" }));
+      return sendJson(res, 200, await getTmdbSeasonEpisodes(id, season, tmdbCredential, { language: "fr-FR" }));
     } catch (error) {
       return sendJson(res, 502, { error: error.message || "Épisodes TMDB indisponibles." });
     }
@@ -505,7 +505,7 @@ const server = createServer(async (req, res) => {
     try {
       const id = url.searchParams.get("id") || "";
       const type = url.searchParams.get("type") || "";
-      return sendJson(res, 200, await getTmdbDetails(id, type, tmdbReadAccessToken, { language: "fr-FR" }));
+      return sendJson(res, 200, await getTmdbDetails(id, type, tmdbCredential, { language: "fr-FR" }));
     } catch (error) {
       return sendJson(res, 502, { error: error.message || "Détails TMDB indisponibles." });
     }
