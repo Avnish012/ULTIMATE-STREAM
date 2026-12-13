@@ -1,3 +1,13 @@
+## [0.10.30-dev] - 2026-12-13
+
+### Désinstallation des add-ons depuis l'administration
+- Ajout d'un bouton « Désinstaller » à côté de l'action Activer/Désactiver pour chaque add-on dans le panneau Admin.
+- Une confirmation est demandée avant le retrait ; l'add-on est supprimé du registre Ultimate Stream et n'est plus disponible pour les lectures.
+- La route DELETE vérifie qu'une ligne a réellement été supprimée et renvoie une erreur 404 si l'add-on est absent ou déjà désinstallé.
+- La désinstallation ne supprime rien sur le site externe qui héberge l'add-on.
+- L'action Désactiver reste distincte : elle conserve l'add-on installé pour pouvoir le réactiver plus tard.
+- Tests et déploiement à confirmer via GitHub Actions et Render.
+
 ## [0.10.29-dev] - 2026-12-13
 
 ### Diagnostic du catalogue vide
