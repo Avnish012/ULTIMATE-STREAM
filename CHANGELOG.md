@@ -1,3 +1,13 @@
+## [0.10.28-dev] - 2026-12-13
+
+### Activation et désactivation globale des add-ons
+- Ajout dans le panneau Admin d'une commande Activer/Désactiver par add-on ; la désactivation conserve le connecteur et son manifeste dans le registre Supabase.
+- Ajout d'une route PATCH réservée à l'administrateur pour basculer l'état global entre `installed` et `disabled`, sans supprimer de données.
+- Les add-ons globalement désactivés sont exclus des recherches de flux et ne peuvent pas être lancés directement ; leur réactivation restaure leur disponibilité.
+- Correction de l'état effectif renvoyé à l'application : une préférence locale activée ne peut plus contourner une désactivation globale.
+- L'agrégation de lecture continue d'isoler les erreurs par fournisseur grâce à des résultats indépendants ; un add-on en échec ne bloque pas les autres.
+- Les statuts affichés distinguent Activé, Désactivé et Bloqué. Les erreurs ponctuelles sont comptabilisées par recherche et ne sont pas enregistrées comme état permanent du registre.
+
 ## [0.10.27-dev] - 2026-12-13
 
 ### Correction de l'authentification du registre Supabase
