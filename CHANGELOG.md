@@ -1,3 +1,13 @@
+## [0.10.56-dev] - 2026-12-13
+
+### Refonte visuelle du lecteur vidéo
+- Refonte du lecteur avec une interface sombre et cinématographique inspirée des grandes plateformes de streaming, adaptée aux téléphones et aux écrans larges.
+- Ajout d'un en-tête Ultimate Stream avec retour, badge « En direct » pour les titres identifiés comme live et indication du format pour les autres flux.
+- Mise en valeur de la vidéo dans un cadre 16:9, avec états de connexion, de mise en mémoire tampon et d'erreur intégrés à la zone de lecture.
+- Déplacement des actions audio, sous-titres, vitesse et rechargement sous la vidéo dans des commandes cohérentes.
+- Conservation de media_kit, des protocoles et formats précédemment configurés ; aucune source ni aucun add-on n'est supprimé.
+- Analyse Flutter, tests et builds Android/Windows à confirmer par GitHub Actions.
+
 ## [0.10.55-dev] - 2026-12-13
 
 ### Extension du lecteur pour les flux en direct
