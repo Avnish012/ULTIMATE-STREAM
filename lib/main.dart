@@ -584,7 +584,35 @@ class _UnifiedDetailsSheet extends StatefulWidget {
 class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
   late Future<Map<String, dynamic>> _future;
   bool _starting = false;
+  bool _savingFavorite = false;
   final Map<int, Future<List<Map<String, dynamic>>>> _episodeFutures = {};
+
+  Future<void> _saveToList(Map<String, dynamic> details) async {
+    if (_savingFavorite) return;
+    final rawId = details['tmdbId'] ?? widget.item['tmdbId'] ?? details['id'] ?? widget.item['id'];
+    final itemId = rawId is num ? rawId.toInt().toString() : int.tryParse(rawId?.toString() ?? '')?.toString();
+    final type = (widget.item['mediaType'] ?? details['mediaType']) == 'movie' || widget.item['type'] == 'movie' ? 'movie' : 'show';
+    if (itemId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Identifiant du titre indisponible : impossible de l’ajouter à Ma liste.')));
+      return;
+    }
+    setState(() => _savingFavorite = true);
+    try {
+      await _favoriteRequest('POST', data: {
+        'itemId': itemId,
+        'type': type,
+        'title': (details['title'] ?? widget.item['title'] ?? 'Sans titre').toString(),
+        'summary': (details['overview'] ?? details['summary'] ?? widget.item['summary'] ?? '').toString(),
+        'year': (details['year'] ?? widget.item['year'] ?? '').toString(),
+        'posterUrl': (details['posterUrl'] ?? widget.item['posterUrl'] ?? '').toString(),
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ajouté à Ma liste.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ajout impossible : $error')));
+    } finally {
+      if (mounted) setState(() => _savingFavorite = false);
+    }
+  }
   @override
   void initState() {
     super.initState();
@@ -794,6 +822,18 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                                         onPressed: _starting ? null : _play,
                                         icon: _starting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.play_arrow_rounded, size: 25),
                                         label: Text(_starting ? 'Recherche d’une source…' : 'Lecture'),
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: _savingFavorite ? null : () => _saveToList(details),
+                                        icon: _savingFavorite
+                                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                            : const Icon(Icons.bookmark_add_outlined),
+                                        label: Text(_savingFavorite ? 'Ajout…' : 'Ma liste'),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          side: const BorderSide(color: Colors.white54),
+                                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1211,14 +1251,16 @@ class _LibraryPageState extends State<LibraryPage> {
                 }
               },
             ),
-            onTap: () => showModalBottomSheet<void>(
-              context: context, isScrollControlled: true, backgroundColor: const Color(0xFF141414),
-              builder: (_) => _UnifiedDetailsSheet(item: {
-                'sourceId': item['source_id'], 'sourceItemId': item['source_item_id'],
-                'title': item['title'], 'type': item['item_type'], 'year': item['year'],
-                'summary': item['summary'], 'posterUrl': item['poster_url'],
-              }),
-            ),
+            onTap: () => _openDetailsPage(context, {
+              'id': item['item_id'],
+              'tmdbId': int.tryParse((item['item_id'] ?? '').toString()),
+              'mediaType': item['item_type'] == 'movie' ? 'movie' : 'tv',
+              'type': item['item_type'],
+              'title': item['title'],
+              'year': item['year'],
+              'summary': item['summary'],
+              'posterUrl': item['poster_url'],
+            }),
           );
         },
       ));
