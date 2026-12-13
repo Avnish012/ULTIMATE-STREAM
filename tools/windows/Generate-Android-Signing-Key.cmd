@@ -17,15 +17,32 @@ set "KEYSTORE=%TARGET_DIR%\ultimate-stream-release.jks"
 set "BASE64=%TARGET_DIR%\ANDROID_KEYSTORE_BASE64.txt"
 set "KEY_ALIAS=ultimate-stream-release"
 
-where keytool >nul 2>nul
-if errorlevel 1 (
-  echo ERREUR : keytool est introuvable.
-  echo Installez Android Studio ou un JDK, puis relancez ce fichier.
-  echo Android Studio installe generalement un JDK dans son dossier jbr.
+rem Recherche keytool dans le PATH, JAVA_HOME et les emplacements Android Studio habituels.
+set "KEYTOOL_EXE="
+for /f "delims=" %%K in ('where keytool.exe 2^>nul') do if not defined KEYTOOL_EXE set "KEYTOOL_EXE=%%K"
+
+if not defined KEYTOOL_EXE if defined JAVA_HOME if exist "%JAVA_HOME%\bin\keytool.exe" set "KEYTOOL_EXE=%JAVA_HOME%\bin\keytool.exe"
+if not defined KEYTOOL_EXE if exist "%ProgramFiles%\Android\Android Studio\jbr\bin\keytool.exe" set "KEYTOOL_EXE=%ProgramFiles%\Android\Android Studio\jbr\bin\keytool.exe"
+if not defined KEYTOOL_EXE if exist "%ProgramFiles(x86)%\Android\Android Studio\jbr\bin\keytool.exe" set "KEYTOOL_EXE=%ProgramFiles(x86)%\Android\Android Studio\jbr\bin\keytool.exe"
+if not defined KEYTOOL_EXE if exist "%LOCALAPPDATA%\Programs\Android Studio\jbr\bin\keytool.exe" set "KEYTOOL_EXE=%LOCALAPPDATA%\Programs\Android Studio\jbr\bin\keytool.exe"
+if not defined KEYTOOL_EXE if exist "C:\Android\Android Studio\jbr\bin\keytool.exe" set "KEYTOOL_EXE=C:\Android\Android Studio\jbr\bin\keytool.exe"
+
+if not defined KEYTOOL_EXE (
+  echo ERREUR : aucun keytool n'a ete trouve sur ce PC.
+  echo.
+  echo Il faut installer Android Studio ou un JDK 17.
+  echo Telechargement officiel Android Studio :
+  echo https://developer.android.com/studio
+  echo.
+  echo Apres installation, relancez ce fichier CMD.
+  echo Il recherchera automatiquement keytool dans le dossier jbr.
   echo.
   pause
   exit /b 1
 )
+
+echo Outil Java trouve :
+echo "%KEYTOOL_EXE%"
 
 if exist "%KEYSTORE%" (
   echo ERREUR : une cle existe deja :
@@ -46,7 +63,7 @@ if errorlevel 1 (
 echo Une fenetre de saisie va demander les informations de la cle.
 echo Choisissez un mot de passe fort et conservez-le en lieu sur.
 echo.
-keytool -genkeypair -v -keystore "%KEYSTORE%" -alias "%KEY_ALIAS%" -keyalg RSA -keysize 4096 -validity 10000
+"%KEYTOOL_EXE%" -genkeypair -v -keystore "%KEYSTORE%" -alias "%KEY_ALIAS%" -keyalg RSA -keysize 4096 -validity 10000
 if errorlevel 1 (
   if exist "%KEYSTORE%" del "%KEYSTORE%"
   echo.
