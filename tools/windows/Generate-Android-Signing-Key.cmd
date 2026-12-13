@@ -55,7 +55,9 @@ if errorlevel 1 (
   exit /b 1
 )
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "[Convert]::ToBase64String([IO.File]::ReadAllBytes('%KEYSTORE%')) | Set-Content -Path '%BASE64%' -NoNewline -Encoding ASCII"
+set "KEYSTORE_PATH=%KEYSTORE%"
+set "BASE64_PATH=%BASE64%"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "[Convert]::ToBase64String([IO.File]::ReadAllBytes($env:KEYSTORE_PATH)) | Set-Content -Path $env:BASE64_PATH -NoNewline -Encoding ASCII"
 if errorlevel 1 (
   echo ERREUR : la cle est creee, mais son encodage Base64 a echoue.
   echo Ne supprimez pas le fichier JKS : "%KEYSTORE%"
