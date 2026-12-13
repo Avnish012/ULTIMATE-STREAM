@@ -5,7 +5,7 @@ import { normalizeStremioManifest, normalizeStremioStreams } from "../source-eng
 test("accepts a Stremio stream manifest and derives its endpoint base", () => {
   const result = normalizeStremioManifest({
     id: "org.example.streams", name: "Example Streams", version: "1.2.0",
-    resources: ["stream"], types: ["movie", "series"]
+    resources: ["stream"], types: ["movie", "series"], idProperty: "imdb_id"
   }, "https://addons.example.com/stremio/manifest.json");
   assert.equal(result.baseUrl, "https://addons.example.com/stremio");
   assert.deepEqual(result.types, ["movie", "series"]);
