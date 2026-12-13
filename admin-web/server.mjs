@@ -389,8 +389,11 @@ const server = createServer(async (req, res) => {
     try {
       const sourceId = decodeURIComponent(url.pathname.slice("/api/sources/".length));
       if (!/^[a-z][a-z0-9-]{2,47}$/.test(sourceId)) return sendJson(res, 400, { error: "Identifiant d’add-on invalide." });
-      await sourceRegistryRequest("source_connectors", "DELETE", { source_id: "eq." + sourceId }, null, "return=minimal");
-      return sendJson(res, 200, { removed: true });
+      const removed = await sourceRegistryRequest("source_connectors", "DELETE", {
+        source_id: "eq." + sourceId, select: "source_id"
+      }, null, "return=representation");
+      if (!removed.length) return sendJson(res, 404, { error: "Add-on introuvable ou déjà désinstallé." });
+      return sendJson(res, 200, { removed: true, sourceId });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Suppression impossible." }); }
   }
   if (req.method === "GET" && url.pathname === "/api/app/sources") {
