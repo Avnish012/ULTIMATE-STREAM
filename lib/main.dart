@@ -976,7 +976,17 @@ class _DirectSourcePlayerPage extends StatefulWidget {
 }
 
 class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
-  late final Player _player = Player();
+  // Protocoles réseau courants pour la télévision en direct et les flux à la demande.
+  // media_kit/FFmpeg gère ensuite le conteneur et le codec réellement fournis.
+  late final Player _player = Player(
+    configuration: const PlayerConfiguration(
+      bufferSize: 64 * 1024 * 1024,
+      protocolWhitelist: [
+        'http', 'https', 'tcp', 'tls', 'crypto',
+        'rtmp', 'rtmps', 'rtsp', 'udp', 'rtp', 'srt', 'rist',
+      ],
+    ),
+  );
   late final VideoController _controller = VideoController(_player);
   String? _error;
   bool _opening = true;
@@ -989,12 +999,61 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     _openSource();
   }
 
+  String _streamTypeLabel() {
+    final uri = Uri.tryParse(widget.url);
+    final path = (uri?.path ?? '').toLowerCase();
+    final extension = path.contains('.') ? path.split('.').last : '';
+    const labels = <String, String>{
+      'm3u8': 'HLS / M3U8',
+      'm3u': 'Playlist M3U',
+      'ts': 'MPEG-TS',
+      'mpd': 'MPEG-DASH',
+      'mp4': 'MP4',
+      'm4v': 'M4V',
+      'mkv': 'Matroska',
+      'mov': 'QuickTime',
+      'webm': 'WebM',
+      'flv': 'FLV',
+      'avi': 'AVI',
+      'mp3': 'Audio MP3',
+      'aac': 'Audio AAC',
+      'm4a': 'Audio M4A',
+      'ogg': 'Audio OGG',
+      'opus': 'Audio Opus',
+    };
+    if (labels.containsKey(extension)) return labels[extension]!;
+    switch (uri?.scheme.toLowerCase()) {
+      case 'rtmp':
+      case 'rtmps':
+        return 'RTMP';
+      case 'rtsp':
+        return 'RTSP';
+      case 'udp':
+      case 'rtp':
+        return 'Transport UDP/RTP';
+      case 'srt':
+        return 'SRT';
+      case 'rist':
+        return 'RIST';
+      default:
+        return 'Flux réseau automatique';
+    }
+  }
+
+  bool _isSupportedNetworkUrl(String value) {
+    final uri = Uri.tryParse(value.trim());
+    if (uri == null || !uri.hasAuthority || uri.host.isEmpty) return false;
+    return const {
+      'http', 'https', 'rtmp', 'rtmps', 'rtsp', 'udp', 'rtp', 'srt', 'rist',
+    }.contains(uri.scheme.toLowerCase());
+  }
+
   Future<void> _openSource() async {
-    if (!widget.url.startsWith('https://')) {
+    if (!_isSupportedNetworkUrl(widget.url)) {
       if (mounted) {
         setState(() {
           _opening = false;
-          _error = 'La source n’a pas fourni de flux HTTPS valide.';
+          _error = 'Adresse de flux invalide ou protocole réseau non pris en charge.';
         });
       }
       return;
@@ -1007,7 +1066,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
       });
     }
     try {
-      await _player.open(Media(widget.url));
+      await _player.open(Media(widget.url.trim()));
       if (mounted && attempt == _attempt) {
         setState(() => _opening = false);
       }
@@ -1141,7 +1200,14 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     appBar: AppBar(
       backgroundColor: const Color(0xFF101010),
       titleSpacing: 4,
-      title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(_streamTypeLabel(), style: const TextStyle(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.w500)),
+        ],
+      ),
       actions: [
         IconButton(
           tooltip: 'Langue audio',
