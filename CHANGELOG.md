@@ -1,3 +1,11 @@
+## [0.10.27-dev] - 2026-12-13
+
+### Correction de l'authentification du registre Supabase
+- Le serveur accepte désormais la variable serveur `SUPABASE_SECRET_KEY` pour les nouvelles clés secrètes Supabase, tout en conservant `SUPABASE_SERVICE_ROLE_KEY` pour les déploiements utilisant l'ancienne clé `service_role`.
+- Les clés `sb_secret_...` sont envoyées uniquement dans l'en-tête `apikey` ; l'en-tête Bearer reste réservé aux anciennes clés JWT `service_role`.
+- Aucun secret n'est ajouté au dépôt. La configuration Render et le bon couple URL/clé du même projet restent nécessaires.
+- Vérifications CI et déploiement Render à confirmer.
+
 ## [0.10.26-dev] - 2026-12-13
 
 ### Correction de l'import des add-ons Stremio
