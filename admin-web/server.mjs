@@ -346,7 +346,7 @@ const server = createServer(async (req, res) => {
         manifestVersion: 1, sourceId: addon.sourceId, name: addon.name, version: addon.version,
         description: addon.description, capabilities: [...new Set([...(addon.resources.includes("catalog") ? ["catalog"] : []), "playback"])],
         transport: { protocol: "stremio-http-v1", baseUrl: addon.baseUrl },
-        stremio: { manifestUrl: addon.manifestUrl, manifestId: manifest.id, idProperty: manifest.idProperty || "imdb_id", types: addon.types, catalogs: addon.catalogs, idPrefixes: addon.idPrefixes, resources: addon.resources }
+        stremio: { manifestUrl: addon.manifestUrl, manifestId: manifest.id, idProperty: manifest.idProperty || "imdb_id", types: addon.types, catalogs: addon.catalogs, idPrefixes: addon.idPrefixes, resources: addon.resources, logo: addon.logo, background: addon.background }
       };
       const saved = await sourceRegistryRequest("source_connectors", "POST", { on_conflict: "source_id", select: "source_id,name,version,manifest,status,installed_at" }, {
         source_id: addon.sourceId, name: addon.name, version: addon.version,
