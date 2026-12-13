@@ -640,105 +640,242 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final poster = (item['backdropUrl'] ?? item['posterUrl'] ?? '').toString();
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height,
+    final backdrop = (item['backdropUrl'] ?? item['posterUrl'] ?? '').toString();
+    final poster = (item['posterUrl'] ?? '').toString();
+    final isSeries = item['mediaType'] != 'movie' && item['type'] == 'show';
+    return Scaffold(
+      backgroundColor: _background,
+      body: SafeArea(
+        bottom: false,
         child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snapshot) {
             final details = snapshot.data ?? item;
+            final title = (details['title'] ?? item['title'] ?? '').toString();
+            final overview = (details['overview'] ?? details['summary'] ?? item['summary'] ?? 'Aucun résumé disponible.').toString();
             final cast = details['cast'] is List ? details['cast'] as List : const [];
             final seasons = details['seasons'] is List ? details['seasons'] as List : const [];
+            final width = MediaQuery.of(context).size.width;
+            final wide = width >= 850;
+            final heroHeight = wide ? 570.0 : 510.0;
             return ListView(
-              padding: const EdgeInsets.only(bottom: 28),
+              padding: EdgeInsets.zero,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-                  child: Row(children: [
-                    IconButton(tooltip: 'Retour', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded)),
-                    const SizedBox(width: 8),
-                    const Text('ULTIMATE STREAM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4, color: Colors.white70)),
-                  ]),
-                ),
-                if (poster.isNotEmpty)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: CachedNetworkImage(
-                      imageUrl: poster,
-                      height: MediaQuery.of(context).size.width >= 850 ? 390 : 300,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => Container(height: 220, color: _surface),
-                    ),
+                SizedBox(
+                  height: heroHeight,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (backdrop.isNotEmpty)
+                        CachedNetworkImage(
+                          imageUrl: backdrop,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          errorWidget: (_, __, ___) => const ColoredBox(color: _surface),
+                        )
+                      else
+                        const ColoredBox(color: _surface),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: .58),
+                              Colors.black.withValues(alpha: .12),
+                              _background.withValues(alpha: .92),
+                              _background,
+                            ],
+                            stops: const [0, .30, .78, 1],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 8,
+                        left: 12,
+                        right: 12,
+                        child: Row(
+                          children: [
+                            Material(
+                              color: Colors.black.withValues(alpha: .48),
+                              shape: const CircleBorder(),
+                              child: IconButton(
+                                tooltip: 'Retour',
+                                onPressed: () => Navigator.of(context).maybePop(),
+                                icon: const Icon(Icons.arrow_back_rounded),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Text('ULTIMATE STREAM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.8, fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1180),
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(wide ? 42 : 22, 20, wide ? 42 : 22, 28),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(4)),
+                                    child: Text(isSeries ? 'SÉRIE' : 'FILM', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    title,
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: wide ? 48 : 34, height: 1.04, fontWeight: FontWeight.w900, letterSpacing: -.6, shadows: const [Shadow(color: Colors.black87, blurRadius: 18)]),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Wrap(
+                                    spacing: 9,
+                                    runSpacing: 8,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      if ((details['year'] ?? item['year'] ?? '').toString().isNotEmpty)
+                                        _detailMeta(Icons.calendar_today_outlined, (details['year'] ?? item['year']).toString()),
+                                      _detailMeta(Icons.hd_outlined, 'HD'),
+                                      _detailMeta(Icons.closed_caption_outlined, 'Sous-titres selon la source'),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(maxWidth: wide ? 680 : 560),
+                                    child: Text(overview, maxLines: wide ? 4 : 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: .92), fontSize: wide ? 15 : 14, height: 1.55)),
+                                  ),
+                                  const SizedBox(height: 22),
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 10,
+                                    children: [
+                                      FilledButton.icon(
+                                        style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 15), textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                                        onPressed: _starting ? null : _play,
+                                        icon: _starting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.play_arrow_rounded, size: 25),
+                                        label: Text(_starting ? 'Recherche d’une source…' : 'Lecture'),
+                                      ),
+                                      OutlinedButton.icon(
+                                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15)),
+                                        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La liste personnelle sera disponible ici prochainement.'))),
+                                        icon: const Icon(Icons.add_rounded),
+                                        label: const Text('Ma liste'),
+                                      ),
+                                    ],
+                                  ),
+                                  if (snapshot.connectionState == ConnectionState.waiting) ...[
+                                    const SizedBox(height: 16),
+                                    const LinearProgressIndicator(color: _red),
+                                  ],
+                                  if (snapshot.hasError)
+                                    Padding(padding: const EdgeInsets.only(top: 10), child: Text('Certaines informations ne sont pas disponibles pour le moment.', style: TextStyle(color: Colors.white.withValues(alpha: .7), fontSize: 12))),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text((details['title'] ?? item['title'] ?? '').toString(), style: TextStyle(fontSize: MediaQuery.of(context).size.width >= 850 ? 36 : 28, height: 1.08, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 8),
-                    Text('${details['year'] ?? item['year'] ?? ''}  ·  ${item['type'] == 'show' ? 'Série' : 'Film'}  ·  ${item['sourceName'] ?? 'Add-on'}', style: const TextStyle(color: _muted)),
-                    const SizedBox(height: 12),
-                    if (snapshot.connectionState == ConnectionState.waiting) const LinearProgressIndicator(color: _red),
-                    Text((details['overview'] ?? details['summary'] ?? item['summary'] ?? 'Aucun résumé disponible.').toString(), style: const TextStyle(color: Colors.white70, height: 1.5)),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _starting ? null : _play,
-                        icon: _starting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.play_arrow_rounded),
-                        label: Text(_starting ? 'Recherche d’une source…' : 'Lecture'),
+                ),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1180),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(wide ? 42 : 20, 8, wide ? 42 : 20, 42),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (cast.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            const Text('Distribution', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 14),
+                            Wrap(
+                              spacing: 9,
+                              runSpacing: 9,
+                              children: [
+                                for (final person in cast.take(12))
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                                    decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white.withValues(alpha: .06))),
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                                      Text((person['name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                                      if ((person['character'] ?? '').toString().isNotEmpty)
+                                        Text((person['character'] ?? '').toString(), style: const TextStyle(color: _muted, fontSize: 12)),
+                                    ]),
+                                  ),
+                              ],
+                            ),
+                          ],
+                          if (seasons.isNotEmpty) ...[
+                            const SizedBox(height: 30),
+                            const Text('Épisodes et saisons', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 10),
+                            for (final season in seasons)
+                              Builder(builder: (context) {
+                                final seasonNumber = (season['seasonNumber'] as num?)?.toInt() ?? 0;
+                                final future = _episodeFutures[seasonNumber];
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(10)),
+                                  child: ExpansionTile(
+                                    shape: const RoundedRectangleBorder(),
+                                    collapsedShape: const RoundedRectangleBorder(),
+                                    title: Text((season['name'] ?? 'Saison').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                                    subtitle: Text('${season['episodeCount'] ?? 0} épisodes', style: const TextStyle(color: _muted)),
+                                    onExpansionChanged: (expanded) {
+                                      if (expanded && !_episodeFutures.containsKey(seasonNumber)) {
+                                        setState(() => _episodeFutures[seasonNumber] = _loadSeasonEpisodes(seasonNumber));
+                                      }
+                                    },
+                                    children: [
+                                      if (future == null)
+                                        const ListTile(title: Text('Ouvrez cette saison pour charger les épisodes.'))
+                                      else
+                                        FutureBuilder<List<Map<String, dynamic>>>(
+                                          future: future,
+                                          builder: (context, episodeSnapshot) {
+                                            if (episodeSnapshot.connectionState != ConnectionState.done) return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: _red)));
+                                            final episodes = episodeSnapshot.data ?? [];
+                                            if (episodes.isEmpty) return const ListTile(title: Text('Aucun épisode disponible.'));
+                                            return Column(children: [
+                                              for (final episode in episodes)
+                                                ListTile(
+                                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                                                  leading: ClipRRect(
+                                                    borderRadius: BorderRadius.circular(6),
+                                                    child: episode['stillUrl'] == null
+                                                        ? Container(width: 104, height: 60, color: _background, child: const Icon(Icons.play_circle_outline))
+                                                        : CachedNetworkImage(imageUrl: episode['stillUrl'].toString(), width: 104, height: 60, fit: BoxFit.cover),
+                                                  ),
+                                                  title: Text('${episode['episodeNumber'] ?? ''}. ${episode['title'] ?? 'Épisode'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                                                  subtitle: Text((episode['overview'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted)),
+                                                  trailing: IconButton(icon: const Icon(Icons.play_circle_fill_rounded, color: _red, size: 30), onPressed: () => _play(seasonNumber: seasonNumber, episodeNumber: (episode['episodeNumber'] as num?)?.toInt(), episodeTitle: (episode['title'] ?? 'Épisode').toString())),
+                                                ),
+                                            ]);
+                                          },
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                          ],
+                          if (cast.isEmpty && seasons.isEmpty)
+                            const Text('Les informations complémentaires ne sont pas disponibles.', style: TextStyle(color: _muted)),
+                          if (poster.isNotEmpty && !wide)
+                            const SizedBox(height: 4),
+                        ],
                       ),
                     ),
-                    if (cast.isNotEmpty) ...[
-                      const SizedBox(height: 22),
-                      const Text('Distribution', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-                      for (final person in cast.take(12))
-                        ListTile(dense: true, title: Text((person['name'] ?? '').toString()), subtitle: Text((person['character'] ?? '').toString())),
-                    ],
-                    if (seasons.isNotEmpty) ...[
-                      const SizedBox(height: 18),
-                      const Text('Saisons', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-                      for (final season in seasons)
-                        Builder(builder: (context) {
-                          final seasonNumber = (season['seasonNumber'] as num?)?.toInt() ?? 0;
-                          final future = _episodeFutures[seasonNumber];
-                          return ExpansionTile(
-                            title: Text((season['name'] ?? 'Saison').toString()),
-                            subtitle: Text('${season['episodeCount'] ?? 0} épisodes'),
-                            onExpansionChanged: (expanded) {
-                              if (expanded && !_episodeFutures.containsKey(seasonNumber)) {
-                                setState(() => _episodeFutures[seasonNumber] = _loadSeasonEpisodes(seasonNumber));
-                              }
-                            },
-                            children: [
-                              if (future == null)
-                                const ListTile(title: Text('Ouvrez cette saison pour charger les épisodes.'))
-                              else
-                                FutureBuilder<List<Map<String, dynamic>>>(
-                                  future: future,
-                                  builder: (context, episodeSnapshot) {
-                                    if (episodeSnapshot.connectionState != ConnectionState.done) {
-                                      return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(color: _red)));
-                                    }
-                                    final episodes = episodeSnapshot.data ?? [];
-                                    if (episodes.isEmpty) return const ListTile(title: Text('Aucun épisode disponible.'));
-                                    return Column(children: [
-                                      for (final episode in episodes)
-                                        ListTile(
-                                          leading: episode['stillUrl'] == null ? const Icon(Icons.play_circle_outline) : CachedNetworkImage(imageUrl: episode['stillUrl'].toString(), width: 92, height: 54, fit: BoxFit.cover),
-                                          title: Text('${episode['episodeNumber'] ?? ''}. ${episode['title'] ?? 'Épisode'}'),
-                                          subtitle: Text((episode['overview'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis),
-                                          trailing: IconButton(icon: const Icon(Icons.play_circle_fill_rounded, color: _red, size: 30), onPressed: () => _play(seasonNumber: seasonNumber, episodeNumber: (episode['episodeNumber'] as num?)?.toInt(), episodeTitle: (episode['title'] ?? 'Épisode').toString())),
-                                        ),
-                                    ]);
-                                  },
-                                ),
-                            ],
-                          );
-                        }),
-                    ],
-                  ]),
+                  ),
                 ),
               ],
             );
@@ -747,6 +884,15 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
       ),
     );
   }
+
+  Widget _detailMeta(IconData icon, String label) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 15, color: Colors.white70),
+      const SizedBox(width: 5),
+      Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+    ]);
+  }
+
 }
 
 class _DirectSourcePlayerPage extends StatefulWidget {
