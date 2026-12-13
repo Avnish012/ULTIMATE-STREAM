@@ -1,3 +1,11 @@
+## [0.10.38-dev] - 2026-12-13
+
+### Correction des erreurs d'analyse Flutter
+- Suppression des trois blocs de widgets et de pages qui avaient été ajoutés en double à la fin de `lib/main.dart`, ce qui provoquait des définitions de classes en double et des erreurs de syntaxe en cascade.
+- Masquage du symbole `Map` exporté par `material_ui` afin de laisser utiliser le type générique `Map` de Dart dans les modèles et réponses JSON.
+- Conservation du premier ensemble complet de pages, de la recherche, des paramètres d'add-ons, du catalogue et du lecteur.
+- Analyse Flutter, tests widget et builds Android/Windows à confirmer par GitHub Actions.
+
 ## [0.10.37-dev] - 2026-12-13
 
 ### Réparation du chargement du catalogue Flutter
