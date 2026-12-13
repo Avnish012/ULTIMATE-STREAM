@@ -44,7 +44,9 @@ export function normalizeStremioManifest(manifest, manifestUrl) {
     types,
     catalogs,
     idPrefixes: Array.isArray(manifest.idPrefixes) ? manifest.idPrefixes.filter(value => typeof value === "string").slice(0, 30) : [],
-    resources
+    resources,
+    logo: typeof manifest.logo === "string" ? manifest.logo.slice(0, 2000) : "",
+    background: typeof manifest.background === "string" ? manifest.background.slice(0, 2000) : ""
   };
 }
 
