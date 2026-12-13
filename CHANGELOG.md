@@ -1,3 +1,11 @@
+## [0.10.31-dev] - 2026-12-13
+
+### Correction de la clé API du serveur
+- Le serveur accepte désormais `ULTIMATE_STREAM_API_KEY` comme clé d'accès de l'application, en complément de `ULTIMATE_STREAM_APP_API_KEY`.
+- Cette compatibilité réutilise la variable déjà prévue pour les builds Flutter et évite de devoir copier la même clé dans une deuxième variable Render.
+- Les contrôles de longueur minimale et la comparaison sécurisée de la clé restent inchangés.
+- Aucun secret n'est ajouté au dépôt GitHub ni affiché dans les journaux.
+
 ## [0.10.30-dev] - 2026-12-13
 
 ### Désinstallation des add-ons depuis l'administration
