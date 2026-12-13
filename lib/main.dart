@@ -1098,6 +1098,16 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
     _catalogFuture = _loadCatalog();
   }
 
+  @override
+  void didUpdateWidget(covariant SourceCatalogPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.type != widget.type) {
+      // Films and Séries share the same widget position in HomeShell.
+      // Reload the future when the selected catalogue type changes.
+      _catalogFuture = _loadCatalog();
+    }
+  }
+
   Future<List<Map<String, dynamic>>> _loadCatalog() async {
     if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw const _CatalogConfigurationException();
     final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
@@ -1206,6 +1216,7 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
           },
           color: _red,
           child: GridView.builder(
+            key: PageStorageKey<String>('catalog-${widget.type}'),
             padding: const EdgeInsets.fromLTRB(18, 20, 18, 28),
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 190,
