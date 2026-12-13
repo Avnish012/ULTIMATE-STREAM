@@ -8,7 +8,7 @@ import { getTmdbCatalog, getTmdbSeasonalCatalog, getTmdbDetails, getTmdbSeasonEp
 import { validateSourceManifest } from "./source-engine/manifest.mjs";
 import { requestSourceJson, resolvePublicHost, validateSourceUrlSyntax } from "./source-engine/secure-transport.mjs";
 import { normalizePlaybackStreams } from "./source-engine/playback-normalizer.mjs";
-import { normalizeStremioManifest, normalizeStremioStreams } from "./source-engine/stremio-adapter.mjs";
+import { normalizeStremioManifest, normalizeStremioStreams, normalizeStremioCatalog, buildStremioCatalogUrl } from "./source-engine/stremio-adapter.mjs";
 
 const scrypt = promisify(scryptCallback);
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -344,9 +344,9 @@ const server = createServer(async (req, res) => {
       await resolvePublicHost(new URL(manifestUrl).hostname);
       const storedManifest = {
         manifestVersion: 1, sourceId: addon.sourceId, name: addon.name, version: addon.version,
-        description: addon.description, capabilities: ["playback"],
+        description: addon.description, capabilities: [...new Set([...(addon.resources.includes("catalog") ? ["catalog"] : []), "playback"])],
         transport: { protocol: "stremio-http-v1", baseUrl: addon.baseUrl },
-        stremio: { manifestUrl: addon.manifestUrl, manifestId: manifest.id, idProperty: manifest.idProperty || "imdb_id", types: addon.types }
+        stremio: { manifestUrl: addon.manifestUrl, manifestId: manifest.id, idProperty: manifest.idProperty || "imdb_id", types: addon.types, catalogs: addon.catalogs, idPrefixes: addon.idPrefixes, resources: addon.resources }
       };
       const saved = await sourceRegistryRequest("source_connectors", "POST", { on_conflict: "source_id", select: "source_id,name,version,manifest,status,installed_at" }, {
         source_id: addon.sourceId, name: addon.name, version: addon.version,
@@ -421,6 +421,72 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { sourceId, enabled: input.enabled });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Enregistrement de la préférence impossible." }); }
   }
+  if (req.method === "GET" && url.pathname === "/api/app/sports/catalog") {
+    const installationId = req.headers["x-installation-id"] || "";
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    const section = url.searchParams.get("section") || "live";
+    if (!["live", "highlights", "discover"].includes(section)) return sendJson(res, 400, { error: "Section sportive invalide." });
+    const genre = String(url.searchParams.get("genre") || "").slice(0, 80);
+    const search = String(url.searchParams.get("search") || "").slice(0, 120);
+    const skip = Math.min(500, Math.max(0, Number.parseInt(url.searchParams.get("skip") || "0", 10) || 0));
+    try {
+      const [sources, preferences] = await Promise.all([
+        sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", status: "eq.installed" }),
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled", installation_id: "eq." + installationId, profile_key: "eq.default" })
+      ]);
+      const prefMap = new Map(preferences.map(item => [item.source_id, item.enabled]));
+      const active = sources.filter(source => (prefMap.has(source.source_id) ? prefMap.get(source.source_id) === true : true) &&
+        source.manifest?.transport?.protocol === "stremio-http-v1" &&
+        source.manifest?.stremio?.resources?.includes("catalog"));
+      const results = await Promise.allSettled(active.flatMap(source => {
+        const catalogs = (source.manifest.stremio.catalogs || []).filter(catalog => {
+          const isHighlights = /highlight|replay|résumé|resume/i.test(catalog.id + " " + catalog.name);
+          const isLive = /live|upcoming|network|channel/i.test(catalog.id + " " + catalog.name);
+          if (section === "live") return isLive;
+          if (section === "highlights") return isHighlights;
+          return !isLive && !isHighlights || /sport|league|football|basket|cricket|motorsport|tennis/i.test(catalog.id + " " + catalog.name);
+        });
+        return catalogs.map(async catalog => {
+          const endpoint = buildStremioCatalogUrl(source.manifest.transport.baseUrl, catalog, { genre, search, skip });
+          const data = await requestSourceJson(endpoint.toString(), { timeoutMs: source.manifest.limits?.requestTimeoutMs || 10000, maxResponseBytes: source.manifest.limits?.maxResponseBytes || 1048576 });
+          const items = normalizeStremioCatalog(data, source, catalog);
+          return items.map(item => ({ ...item, section, sourceLogoUrl: source.manifest.stremio.logo || "" }));
+        });
+      }));
+      const items = results.flatMap(result => result.status === "fulfilled" && Array.isArray(result.value) ? result.value : []).slice(0, 250);
+      return sendJson(res, 200, { section, items, checkedSources: active.length, failedCatalogs: results.filter(result => result.status === "rejected").length });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Catalogue sportif indisponible." }); }
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/app/sports/streams") {
+    const installationId = req.headers["x-installation-id"] || "";
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    const sourceId = url.searchParams.get("sourceId") || "";
+    const itemId = url.searchParams.get("itemId") || "";
+    const mediaType = url.searchParams.get("type") || "";
+    if (!/^[a-z][a-z0-9-]{2,47}$/.test(sourceId) || !/^[a-zA-Z0-9._:-]{1,180}$/.test(itemId) || !/^[a-zA-Z0-9_-]{1,40}$/.test(mediaType)) return sendJson(res, 400, { error: "Référence sportive invalide." });
+    try {
+      const [sources, preferences] = await Promise.all([
+        sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", source_id: "eq." + sourceId, status: "eq.installed", limit: "1" }),
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "enabled", installation_id: "eq." + installationId, profile_key: "eq.default", source_id: "eq." + sourceId, limit: "1" })
+      ]);
+      if (!sources.length || (preferences.length && preferences[0].enabled !== true)) return sendJson(res, 404, { error: "Cette source sportive n’est pas activée." });
+      const source = sources[0];
+      const stremio = source.manifest?.stremio;
+      if (source.manifest?.transport?.protocol !== "stremio-http-v1" || !stremio?.resources?.includes("stream") || !stremio.types?.includes(mediaType)) return sendJson(res, 409, { error: "Cet add-on ne prend pas en charge ce type de flux." });
+      if (stremio.idPrefixes?.length && !stremio.idPrefixes.some(prefix => itemId.startsWith(prefix))) return sendJson(res, 400, { error: "Identifiant de contenu non reconnu par cet add-on." });
+      const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\\/+$/, "") + "/stream/" + encodeURIComponent(mediaType) + "/" + encodeURIComponent(itemId) + ".json");
+      const data = await requestSourceJson(endpoint.toString(), { timeoutMs: source.manifest.limits?.requestTimeoutMs || 10000, maxResponseBytes: 256 * 1024 });
+      const streams = [];
+      for (const stream of normalizeStremioStreams(data, 20)) {
+        const mediaUrl = new URL(stream.url);
+        await resolvePublicHost(mediaUrl.hostname.replace(/^\\[|\\]$/g, ""));
+        streams.push({ sourceId, sourceName: source.name, ...stream });
+      }
+      return sendJson(res, 200, { sourceId, itemId, streams });
+    } catch (error) { return sendJson(res, 502, { error: error.message || "Flux sportif indisponible." }); }
+  }
+
   if (req.method === "GET" && url.pathname === "/api/app/unified-catalog") {
     const installationId = req.headers["x-installation-id"] || "";
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
