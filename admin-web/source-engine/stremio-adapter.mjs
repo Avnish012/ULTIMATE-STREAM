@@ -104,8 +104,8 @@ export function stremioCatalogSupportsGenre(catalog, genre) {
   const normalized = genre.toLowerCase();
   if (id.includes("league_") || /football|basketball|cricket|motorsport|tennis|baseball|hockey|rugby|mma|golf|darts|american.?football/.test(id + " " + name)) {
     return id.includes(normalized) || name.includes(normalized) ||
-      id.includes(normalized.replace(/\\s+/g, "_")) ||
-      name.includes(normalized.replace(/\\s+/g, "_"));
+      id.includes(normalized.replace(/\s+/g, "_")) ||
+      name.includes(normalized.replace(/\s+/g, "_"));
   }
   return true;
 }
