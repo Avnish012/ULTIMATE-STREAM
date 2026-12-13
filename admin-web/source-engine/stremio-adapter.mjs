@@ -8,7 +8,7 @@ export function normalizeStremioManifest(manifest, manifestUrl) {
   for (const key of required) if (manifest[key] === undefined) throw new Error("Manifeste Stremio incomplet : " + key + ".");
   if (typeof manifest.id !== "string" || !ID.test(manifest.id)) throw new Error("Identifiant Stremio invalide.");
   if (typeof manifest.name !== "string" || !manifest.name.trim() || manifest.name.length > 100) throw new Error("Nom Stremio invalide.");
-  if (typeof manifest.version !== "string" || !/^\\d+\\.\\d+\\.\\d+/.test(manifest.version)) throw new Error("Version Stremio invalide.");
+  if (typeof manifest.version !== "string" || !/^\d+\.\d+\.\d+/.test(manifest.version)) throw new Error("Version Stremio invalide.");
   const resources = (Array.isArray(manifest.resources) ? manifest.resources : []).map(item => typeof item === "string" ? item : item?.name);
   if (!resources.includes("stream")) throw new Error("Cet add-on ne fournit pas de flux vidéo (ressource stream).");
   const rawTypes = Array.isArray(manifest.types) ? manifest.types : [];
@@ -18,7 +18,7 @@ export function normalizeStremioManifest(manifest, manifestUrl) {
   const idProperties = manifest.idProperty === undefined ? ["imdb_id"] : (Array.isArray(manifest.idProperty) ? manifest.idProperty : [manifest.idProperty]);
   if (!hasSportsTypes && !idProperties.includes("imdb_id")) throw new Error("Cet add-on utilise un identifiant incompatible pour les films et séries : imdb_id est requis.");
   const catalogs = (Array.isArray(manifest.catalogs) ? manifest.catalogs : []).slice(0, 100).flatMap(item => {
-    if (!item || typeof item !== "object" || typeof item.id !== "string" || !/^[a-zA-Z0-9._-]{1,100}$/.test(item.id)) return [];
+    if (!item || typeof item !== "object" || typeof item.id !== "string" || !/^[a-zA-Z0-9._ -]{1,100}$/.test(item.id)) return [];
     const type = String(item.type || "").toLowerCase();
     if (!types.includes(type)) return [];
     const extraSupported = Array.isArray(item.extraSupported) ? item.extraSupported.filter(key => typeof key === "string" && /^[a-zA-Z][a-zA-Z0-9_-]{0,40}$/.test(key)).slice(0, 20) : [];
@@ -40,7 +40,7 @@ export function normalizeStremioManifest(manifest, manifestUrl) {
     version: manifest.version,
     description: String(manifest.description || "Add-on Stremio importé par l’administrateur.").slice(0, 500),
     manifestUrl: url.toString(),
-    baseUrl: url.origin + url.pathname.replace(/\\/manifest\\.json$/i, "").replace(/\\/$/, ""),
+    baseUrl: url.origin + url.pathname.replace(/\/manifest\.json$/i, "").replace(/\/$/, ""),
     types,
     catalogs,
     idPrefixes: Array.isArray(manifest.idPrefixes) ? manifest.idPrefixes.filter(value => typeof value === "string").slice(0, 30) : [],
@@ -80,7 +80,7 @@ export function normalizeStremioCatalog(data, source, catalog) {
 }
 
 export function buildStremioCatalogUrl(baseUrl, catalog, { genre = "", search = "", skip = 0 } = {}) {
-  const base = baseUrl.replace(/\\/+$/, "");
+  const base = baseUrl.replace(/\/+$/, "");
   const url = new URL(base + "/catalog/" + encodeURIComponent(catalog.type) + "/" + encodeURIComponent(catalog.id) + ".json");
   const supported = new Set(catalog.extraSupported || []);
   const extras = [];
@@ -89,7 +89,7 @@ export function buildStremioCatalogUrl(baseUrl, catalog, { genre = "", search = 
   if (skip > 0 && supported.has("skip")) extras.push(["skip", String(skip)]);
   if (extras.length) {
     const path = extras.map(([key, value]) => encodeURIComponent(key) + "=" + encodeURIComponent(value)).join("/");
-    url.pathname = url.pathname.replace(/\\.json$/, "/" + path + ".json");
+    url.pathname = url.pathname.replace(/\.json$/, "/" + path + ".json");
   }
   return url;
 }
