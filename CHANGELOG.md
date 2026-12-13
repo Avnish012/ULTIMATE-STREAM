@@ -10,6 +10,7 @@
 - Ajout de tests pour les formats de manifestes HooFoot/Nuvio, les catalogues avec identifiants personnalisés, les URL de catalogue et les visuels HTTPS.
 - Correction de la normalisation des URL de catalogue et de flux sportifs après le contrôle de syntaxe CI.
 - Les add-ons ne sont pas préinstallés dans le registre : après déploiement, coller une fois chaque URL de manifeste dans Administration → Importer un add-on Stremio. Les catalogues et flux réels dépendront des réponses disponibles chez chaque fournisseur.
+- Suppression du widget `_SportTag` devenu inutilisé après la refonte des filtres sportifs, afin de corriger l’avertissement bloquant de `flutter analyze`.
 
 ## [0.10.50-dev] - 2026-12-13
 
