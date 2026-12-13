@@ -41,45 +41,61 @@ jobs:
         run: flutter analyze
       - name: Run widget tests
         run: flutter test
-      - name: Build Mobile APK
+      - name: Prepare Android release signing
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          for secret_name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!secret_name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret: $secret_name"
+              exit 1
+            fi
+          done
+          mkdir -p android/app
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/ultimate-stream-release.jks
+          test -s android/app/ultimate-stream-release.jks
+      - name: Build signed Mobile and TV release APKs
+        if: github.event_name != 'pull_request'
+        env:
+          ULTIMATE_STREAM_API_URL: ${{ secrets.ULTIMATE_STREAM_API_URL }}
+          ULTIMATE_STREAM_API_KEY: ${{ secrets.ULTIMATE_STREAM_API_KEY }}
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/app/ultimate-stream-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for flavor in mobile tv; do
+            for attempt in 1 2 3; do
+              if flutter build apk --release --flavor "$flavor" --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                exit 1
+              fi
+              delay=$((attempt * 30))
+              echo "$flavor release build failed; retrying in ${delay}s..."
+              sleep "$delay"
+            done
+          done
+      - name: Build debug APKs for pull requests
+        if: github.event_name == 'pull_request'
         env:
           ULTIMATE_STREAM_API_URL: ${{ secrets.ULTIMATE_STREAM_API_URL }}
           ULTIMATE_STREAM_API_KEY: ${{ secrets.ULTIMATE_STREAM_API_KEY }}
         run: |
-          for attempt in 1 2 3; do
-            if flutter build apk --debug --flavor mobile --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 30))
-              echo "Mobile APK build failed; retrying in ${delay}s (attempt $((attempt + 1))/3)..."
-              sleep "$delay"
-            fi
-          done
-          exit 1
-      - name: Build Android TV APK
-        env:
-          ULTIMATE_STREAM_API_URL: ${{ secrets.ULTIMATE_STREAM_API_URL }}
-          ULTIMATE_STREAM_API_KEY: ${{ secrets.ULTIMATE_STREAM_API_KEY }}
-        run: |
-          for attempt in 1 2 3; do
-            if flutter build apk --debug --flavor tv --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 30))
-              echo "Android TV APK build failed; retrying in ${delay}s (attempt $((attempt + 1))/3)..."
-              sleep "$delay"
-            fi
-          done
-          exit 1
+          set -euo pipefail
+          flutter build apk --debug --flavor mobile --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"
+          flutter build apk --debug --flavor tv --dart-define=ULTIMATE_STREAM_API_URL="$ULTIMATE_STREAM_API_URL" --dart-define=ULTIMATE_STREAM_API_KEY="$ULTIMATE_STREAM_API_KEY"
       - name: Upload Mobile and TV APKs
         uses: actions/upload-artifact@v7
         with:
           name: ultimate-stream-android-apks
           path: |
-            build/app/outputs/flutter-apk/app-mobile-debug.apk
-            build/app/outputs/flutter-apk/app-tv-debug.apk
+            build/app/outputs/flutter-apk/app-mobile-*.apk
+            build/app/outputs/flutter-apk/app-tv-*.apk
           if-no-files-found: error
 
   windows:
