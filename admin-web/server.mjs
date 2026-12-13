@@ -107,7 +107,7 @@ async function supabaseFavoritesRequest(method, installationId, payload = null) 
   return response.status === 204 ? [] : await response.json();
 }
 function requireAppKey(req, res) {
-  const configured = process.env.ULTIMATE_STREAM_APP_API_KEY || "";
+  const configured = process.env.ULTIMATE_STREAM_APP_API_KEY || process.env.ULTIMATE_STREAM_API_KEY || "";
   const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (configured.length < 32) { sendJson(res, 503, { error: "L'API de l'application n'est pas encore configurée sur le serveur." }); return false; }
   const a = Buffer.from(configured), b = Buffer.from(supplied);
