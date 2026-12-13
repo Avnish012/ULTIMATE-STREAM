@@ -1,3 +1,9 @@
+## [0.10.48-dev] - 2026-12-13
+
+### Correction de l'analyse Flutter
+- Simplification de l'interpolation de la vitesse de lecture dans le menu du lecteur afin de supprimer l'avertissement `unnecessary_brace_in_string_interps` qui faisait échouer l'étape `flutter analyze`.
+- Aucun changement fonctionnel du lecteur.
+
 ## [0.10.47-dev] - 2026-12-13
 
 ### Sélection des langues audio et des sous-titres
