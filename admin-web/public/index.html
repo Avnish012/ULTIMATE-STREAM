@@ -23,7 +23,7 @@ button{font:inherit;cursor:pointer}.primary,.secondary{border-radius:12px;paddin
 <section id="dashboardView" class="hidden"><div class="dashboard-head"><div class="hero"><div class="eyebrow">Vue d'ensemble</div><h1>Tableau de bord</h1><p>Gérez les extensions et les services de métadonnées d'Ultimate Stream.</p></div><button class="secondary" id="logoutButton">Déconnexion</button></div>
 <div class="grid"><article class="card"><div class="section-kicker"><span class="section-icon">⌕</span><div class="eyebrow">Découverte de sources</div></div><h2>Créer un add-on depuis un site</h2><p class="muted card-intro">Collez simplement l’adresse du site. Ultimate Stream analyse son catalogue JSON public, génère un connecteur et l’installe automatiquement.</p>
 <form id="siteAnalyzeForm"><div class="field"><label for="websiteUrl">Adresse du site (HTTPS)</label><input id="websiteUrl" type="url" placeholder="https://exemple.com" required></div><button class="primary" id="analyzeSiteButton" type="submit">Générer et installer</button><div class="message" id="siteAnalyzeMessage" role="status"></div><div id="siteAnalyzeResult"></div></form>
-</article><article class="card"><div class="section-kicker"><span class="section-icon">◈</span><div class="eyebrow">Catalogue</div></div><h2>Gestion des Add-ons</h2><p class="muted">Installez, consultez et supprimez les connecteurs compatibles et autorisés.</p>
+</article><article class="card"><div class="section-kicker"><span class="section-icon">✦</span><div class="eyebrow">Extensions Stremio</div></div><h2>Importer un add-on Stremio</h2><p class="muted card-intro">Parcourez le <a href="https://stremio-addons.net/" target="_blank" rel="noopener noreferrer">répertoire Stremio Addons</a>, puis collez ici l’URL du manifeste officiel. Seuls les add-ons qui exposent des flux HTTPS directs pour films ou séries sont importables.</p><form id="stremioInstallForm"><div class="field"><label for="stremioManifestUrl">URL du manifeste (manifest.json)</label><input id="stremioManifestUrl" type="url" placeholder="https://serveur-addon.example/manifest.json" required></div><button class="primary" id="stremioInstallButton" type="submit">Vérifier et installer</button><div class="message" id="stremioInstallMessage" role="status"></div></form></article><article class="card"><div class="section-kicker"><span class="section-icon">◈</span><div class="eyebrow">Catalogue</div></div><h2>Gestion des Add-ons</h2><p class="muted">Installez, consultez et supprimez les connecteurs compatibles et autorisés.</p>
 <div class="message" id="addonMessage" role="status"></div>
 <ul class="addon-list" id="addonList"></ul><button class="secondary" id="refreshAddonsButton" type="button">Actualiser les add-ons</button>
 </article><article class="card"><div class="eyebrow">Métadonnées</div><h2>TMDB</h2><p class="muted">Les fiches, affiches, distributions et informations sur les saisons utilisent le service de métadonnées configuré côté serveur.</p></article></div></section>
@@ -63,6 +63,17 @@ async function loadAddons(){
     });
   }catch(error){addonMessage.textContent=error.message}
 }
+document.querySelector("#stremioInstallForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=document.querySelector("#stremioInstallButton"),message=document.querySelector("#stremioInstallMessage");
+  button.disabled=true;message.textContent="Vérification du manifeste Stremio…";message.className="message";
+  try{
+    const result=await request("/api/sources/stremio/install",{method:"POST",body:JSON.stringify({manifestUrl:document.querySelector("#stremioManifestUrl").value.trim()})});
+    message.textContent=result.source.name+" installé. Les flux directs HTTPS seront recherchés à la demande.";message.className="message status-good";
+    document.querySelector("#stremioManifestUrl").value="";await loadAddons();
+  }catch(error){message.textContent=error.message;message.className="message status-bad"}
+  finally{button.disabled=false}
+});
 document.querySelector("#refreshAddonsButton").addEventListener("click",loadAddons);
 document.querySelector("#logoutButton").addEventListener("click",async()=>{try{await request("/api/logout",{method:"POST",body:"{}"})}finally{showDashboard(false)}});
 request("/api/session").then(data=>showDashboard(data.authenticated)).catch(()=>showDashboard(false));
