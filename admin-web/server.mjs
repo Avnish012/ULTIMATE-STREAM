@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { getTmdbCatalog, getTmdbDetails, getTmdbSeasonEpisodes, searchTmdb } from "./source-engine/tmdb-client.mjs";
 import { validateSourceManifest } from "./source-engine/manifest.mjs";
 import { requestSourceJson, resolvePublicHost, validateSourceUrlSyntax } from "./source-engine/secure-transport.mjs";
+import { normalizePlaybackStreams } from "./source-engine/playback-normalizer.mjs";
 
 const scrypt = promisify(scryptCallback);
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -430,21 +431,14 @@ const server = createServer(async (req, res) => {
           timeoutMs: source.manifest.limits?.requestTimeoutMs || 8000,
           maxResponseBytes: 256 * 1024
         });
-        const rawStreams = Array.isArray(data.streams) ? data.streams : (typeof data.url === "string" ? [data] : []);
-        if (rawStreams.length === 0) throw new Error("Le connecteur n’a fourni aucun flux.");
         const streams = [];
-        for (const stream of rawStreams.slice(0, 8)) {
-          if (!stream || typeof stream !== "object" || typeof stream.url !== "string" || !validateSourceUrlSyntax(stream.url)) continue;
+        for (const stream of normalizePlaybackStreams(data)) {
           const mediaUrl = new URL(stream.url);
           await resolvePublicHost(mediaUrl.hostname.replace(/^\\[|\\]$/g, ""));
           streams.push({
             sourceId: source.source_id,
             sourceName: source.name,
-            url: mediaUrl.toString(),
-            title: String(stream.title || data.title || "").slice(0, 300),
-            quality: String(stream.quality || "").slice(0, 40),
-            language: String(stream.language || "").slice(0, 40),
-            format: String(stream.format || "").slice(0, 20)
+            ...stream
           });
         }
         if (streams.length === 0) throw new Error("Aucun flux HTTPS public valide n’a été fourni.");
