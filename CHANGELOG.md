@@ -1,3 +1,12 @@
+## [0.10.47-dev] - 2026-12-13
+
+### Sélection des langues audio et des sous-titres
+- Ajout dans le lecteur de commandes séparées pour choisir une piste audio et une piste de sous-titres parmi celles annoncées par le flux.
+- Affichage du titre ou du code de langue de chaque piste ; l'option de désactivation des sous-titres est proposée lorsque le moteur la signale.
+- Les choix sont appliqués directement au moteur Media Kit sans modifier les URL ni le fonctionnement des add-ons.
+- Les pistes réellement proposées dépendent du fichier vidéo et du serveur source ; aucune langue ou aucun sous-titre absent du flux n'est créé automatiquement.
+- Analyse Flutter, tests et compilation à confirmer par GitHub Actions.
+
 ## [0.10.46-dev] - 2026-12-13
 
 ### Amélioration du lecteur vidéo
