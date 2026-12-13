@@ -610,7 +610,17 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                     ListTile(
                       leading: const Icon(Icons.play_circle_outline, color: _red),
                       title: Text((option['sourceName'] ?? 'Add-on').toString()),
-                      subtitle: const Text('Flux vidéo disponible'),
+                      subtitle: Text([
+                        (option['quality'] ?? '').toString(),
+                        (option['language'] ?? '').toString(),
+                        (option['format'] ?? '').toString().toUpperCase(),
+                      ].where((value) => value.isNotEmpty).join(' · ').isEmpty
+                          ? 'Flux vidéo disponible'
+                          : [
+                              (option['quality'] ?? '').toString(),
+                              (option['language'] ?? '').toString(),
+                              (option['format'] ?? '').toString().toUpperCase(),
+                            ].where((value) => value.isNotEmpty).join(' · ')),
                       onTap: () => Navigator.pop(dialogContext, option),
                     ),
                 ],
