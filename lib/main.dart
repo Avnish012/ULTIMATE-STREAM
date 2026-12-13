@@ -1542,7 +1542,13 @@ class _SportsPageState extends State<SportsPage> {
   late Future<Map<String, dynamic>> _catalog;
 
   static const _sections = ['En direct', 'Résumés', 'Découvrir'];
-  static const _sports = ['Football', 'Basketball', 'Cricket', 'Motorsport', 'Tennis', 'MMA', 'American Football', 'Rugby'];
+  static const _sports = [
+    'Football', 'Cricket', 'Basketball', 'Motorsport', 'Tennis', 'Baseball',
+    'Hockey', 'Rugby', 'American Football', 'MMA', 'Golf', 'Darts',
+    'Premier League', 'Championship', 'Serie A', 'LaLiga', 'Bundesliga',
+    'Ligue 1', 'FA Cup', 'Champions League', 'Europa League',
+    'UEFA Nations League', 'DFB Cup',
+  ];
 
   @override
   void initState() {
