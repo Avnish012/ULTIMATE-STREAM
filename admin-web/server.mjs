@@ -436,8 +436,9 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/api/app/seasonal-catalog") {
     const installationId = req.headers["x-installation-id"] || "";
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
-    const month = new Date().getUTCMonth() + 1;
-    const day = new Date().getUTCDate();
+    const mauritiusNow = new Date(Date.now() + 4 * 60 * 60 * 1000);
+    const month = mauritiusNow.getUTCMonth() + 1;
+    const day = mauritiusNow.getUTCDate();
     const season = month === 12 ? "christmas" : month === 10 ? "halloween" : month === 2 && day <= 14 ? "valentines" : null;
     if (!season) return sendJson(res, 200, { season: null, items: [] });
     try {
