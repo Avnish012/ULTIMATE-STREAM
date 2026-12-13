@@ -1195,95 +1195,213 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.black,
-    appBar: AppBar(
-      backgroundColor: const Color(0xFF101010),
-      titleSpacing: 4,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) {
+    final isLive = RegExp(r'\\b(live|direct)\\b', caseSensitive: false)
+        .hasMatch(widget.title);
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= 850;
+    return Scaffold(
+      backgroundColor: const Color(0xFF050505),
+      body: Stack(
         children: [
-          Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text(_streamTypeLabel(), style: const TextStyle(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.w500)),
-        ],
-      ),
-      actions: [
-        IconButton(
-          tooltip: 'Langue audio',
-          onPressed: _chooseAudioTrack,
-          icon: const Icon(Icons.audiotrack_rounded),
-        ),
-        IconButton(
-          tooltip: 'Sous-titres',
-          onPressed: _chooseSubtitleTrack,
-          icon: const Icon(Icons.closed_caption_rounded),
-        ),
-        IconButton(
-          tooltip: 'Vitesse de lecture',
-          onPressed: _chooseSpeed,
-          icon: const Icon(Icons.speed),
-        ),
-      ],
-    ),
-    body: Stack(
-      fit: StackFit.expand,
-      children: [
-        if (_error == null) Center(child: Video(controller: _controller)),
-        if (_error != null)
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.wifi_off_rounded, color: _red, size: 52),
-                  const SizedBox(height: 16),
-                  const Text('La lecture a été interrompue', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800), textAlign: TextAlign.center),
-                  const SizedBox(height: 8),
-                  Text(_error!, style: const TextStyle(color: Colors.white70), textAlign: TextAlign.center),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: _openSource,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Réessayer la connexion'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        if (_opening && _error == null)
-          const Center(
+          const Positioned.fill(
             child: DecoratedBox(
-              decoration: BoxDecoration(color: Color(0xCC111111), borderRadius: BorderRadius.all(Radius.circular(14))),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(width: 30, height: 30, child: CircularProgressIndicator(color: _red, strokeWidth: 3)),
-                    SizedBox(height: 12),
-                    Text('Connexion au flux…', style: TextStyle(fontWeight: FontWeight.w700)),
-                  ],
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF171717), Color(0xFF080808), Color(0xFF030303)],
                 ),
               ),
             ),
           ),
-        if (!_opening && _error == null)
-          StreamBuilder<bool>(
-            stream: _player.stream.buffering,
-            initialData: false,
-            builder: (context, snapshot) {
-              if (snapshot.data != true) return const SizedBox.shrink();
-              return const Align(
-                alignment: Alignment.topCenter,
-                child: LinearProgressIndicator(minHeight: 3, color: _red, backgroundColor: Colors.white12),
-              );
-            },
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: wide ? 30 : 16, vertical: 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Retour',
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 25),
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'ULTIMATE',
+                        style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.5),
+                      ),
+                      const Text(
+                        ' STREAM',
+                        style: TextStyle(color: _red, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 1.2),
+                      ),
+                      const Spacer(),
+                      if (isLive)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(5)),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.circle, size: 7, color: Colors.white),
+                              SizedBox(width: 6),
+                              Text('EN DIRECT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                            ],
+                          ),
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(color: Colors.white12),
+                          ),
+                          child: Text(_streamTypeLabel(), style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700)),
+                        ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: wide ? 1180 : double.infinity),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: wide ? 28 : 0, vertical: 8),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(wide ? 12 : 0),
+                              child: AspectRatio(
+                                aspectRatio: 16 / 9,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (_error == null)
+                                      Video(controller: _controller)
+                                    else
+                                      Container(
+                                        color: const Color(0xFF111111),
+                                        padding: const EdgeInsets.all(24),
+                                        child: Column(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(Icons.wifi_off_rounded, color: _red, size: 46),
+                                            const SizedBox(height: 14),
+                                            const Text('Lecture indisponible', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                                            const SizedBox(height: 8),
+                                            Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                                            const SizedBox(height: 18),
+                                            FilledButton.icon(
+                                              onPressed: _openSource,
+                                              icon: const Icon(Icons.refresh_rounded),
+                                              label: const Text('Réessayer'),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    if (_opening && _error == null)
+                                      const ColoredBox(
+                                        color: Color(0x99000000),
+                                        child: Center(
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              SizedBox(width: 38, height: 38, child: CircularProgressIndicator(color: _red, strokeWidth: 3)),
+                                              SizedBox(height: 14),
+                                              Text('Connexion au flux…', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    if (!_opening && _error == null)
+                                      StreamBuilder<bool>(
+                                        stream: _player.stream.buffering,
+                                        initialData: false,
+                                        builder: (context, snapshot) => snapshot.data == true
+                                            ? const Align(
+                                                alignment: Alignment.topCenter,
+                                                child: LinearProgressIndicator(minHeight: 3, color: _red, backgroundColor: Colors.white12),
+                                              )
+                                            : const SizedBox.shrink(),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(wide ? 8 : 18, 22, wide ? 8 : 18, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      if (isLive) ...[
+                                        const Text('LIVE', style: TextStyle(color: _red, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+                                        const SizedBox(width: 10),
+                                        Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.white30, shape: BoxShape.circle)),
+                                        const SizedBox(width: 10),
+                                      ],
+                                      Expanded(
+                                        child: Text(
+                                          widget.title,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: wide ? 25 : 21, fontWeight: FontWeight.w900, height: 1.15),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    isLive ? 'Regardez cet événement en temps réel.' : 'Lecture • ${_streamTypeLabel()}',
+                                    style: const TextStyle(color: Colors.white60, fontSize: 12),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 10,
+                                    children: [
+                                      _playerAction(Icons.audiotrack_rounded, 'Audio', _chooseAudioTrack),
+                                      _playerAction(Icons.closed_caption_rounded, 'Sous-titres', _chooseSubtitleTrack),
+                                      _playerAction(Icons.speed_rounded, _speed == 1 ? 'Vitesse' : '${_speed}×', _chooseSpeed),
+                                      _playerAction(Icons.refresh_rounded, 'Recharger', _openSource),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
+
+  Widget _playerAction(IconData icon, String label, VoidCallback onPressed) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 17),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Colors.white,
+        side: const BorderSide(color: Colors.white24),
+        backgroundColor: Colors.white.withValues(alpha: 0.045),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
 }
 
 class _WelcomeHero extends StatelessWidget {
