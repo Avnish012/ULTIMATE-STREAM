@@ -1,3 +1,11 @@
+## [0.10.53-dev] - 2026-12-13
+
+### Correction de la lecture des add-ons Films/Séries
+- Correction de l’identifiant transmis aux add-ons Stremio : le serveur utilisait une variable `itemId` inexistante au lieu de l’identifiant IMDb préparé (`videoId`). Cette erreur faisait échouer la recherche de flux pour les add-ons Stremio Films/Séries.
+- Les films utilisent désormais l’identifiant IMDb et les épisodes de séries leur identifiant IMDb accompagné de la saison et de l’épisode.
+- Les flux restent soumis aux contrôles HTTPS et d’hôte public existants.
+- Vérification par tests CI et déploiement Render à effectuer après ce commit.
+
 ## [0.10.52-dev] - 2026-12-13
 
 ### Filtres sportifs par sport et compétition
