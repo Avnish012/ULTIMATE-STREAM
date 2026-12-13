@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeStremioManifest, normalizeStremioStreams } from "../source-engine/stremio-adapter.mjs";
+import { normalizeStremioManifest, normalizeStremioStreams, normalizeStremioCatalog, buildStremioCatalogUrl } from "../source-engine/stremio-adapter.mjs";
 
 test("accepts a Stremio stream manifest and derives its endpoint base", () => {
   const result = normalizeStremioManifest({
@@ -47,4 +47,49 @@ test("normalizes only direct HTTPS streams", () => {
 test("limits returned Stremio streams", () => {
   const streams = Array.from({ length: 12 }, (_, index) => ({ url: `https://cdn.example.com/${index}.mp4` }));
   assert.equal(normalizeStremioStreams({ streams }).length, 8);
+});
+
+test("accepts HooFoot-style sports catalogs and custom id prefixes", () => {
+  const result = normalizeStremioManifest({
+    id: "org.fayallc.hoofoot", name: "Hoofoot", version: "0.2.11",
+    resources: ["catalog", "meta", "stream"], types: ["sports"], idPrefixes: ["hft"],
+    catalogs: [
+      { type: "sports", id: "live-and-upcoming", name: "Live and Upcoming", extraSupported: ["skip", "search"] },
+      { type: "sports", id: "league_Premier League", name: "Premier League", extraSupported: ["skip", "genre"] }
+    ]
+  }, "https://hoofoot.stravo.site/d/manifest.json");
+  assert.equal(result.baseUrl, "https://hoofoot.stravo.site/d");
+  assert.deepEqual(result.types, ["sports"]);
+  assert.equal(result.catalogs.length, 2);
+  assert.deepEqual(result.idPrefixes, ["hft"]);
+});
+
+test("accepts Nuvio-style tv, series and channel catalogs without IMDb identifiers", () => {
+  const result = normalizeStremioManifest({
+    id: "community.nuvio.live-sports", name: "Nuvio Live Sports", version: "3.1.3",
+    resources: ["catalog", "meta", "stream"], types: ["tv", "series", "channel"],
+    idPrefixes: ["nuvio_sport_"],
+    catalogs: [{ type: "tv", id: "nuvio_sports_live", name: "Live Sports", extraSupported: ["genre", "search"] }]
+  }, "https://nuviosports.xyz/manifest.json");
+  assert.equal(result.baseUrl, "https://nuviosports.xyz");
+  assert.deepEqual(result.types, ["tv", "series", "channel"]);
+  assert.equal(result.catalogs[0].id, "nuvio_sports_live");
+});
+
+test("builds Stremio catalog URLs with supported extra parameters", () => {
+  const url = buildStremioCatalogUrl("https://addon.example/path/", {
+    type: "sports", id: "league_Premier League", extraSupported: ["genre", "skip"]
+  }, { genre: "Premier League", skip: 40, search: "ignored" });
+  assert.equal(url.toString(), "https://addon.example/path/catalog/sports/league_Premier%20League/genre=Premier%20League/skip=40.json");
+});
+
+test("normalizes Stremio meta cards and rejects non-HTTPS artwork", () => {
+  const items = normalizeStremioCatalog({ metas: [
+    { id: "hft123", type: "sports", name: "Match", poster: "https://cdn.example/match.jpg", background: "http://cdn.example/bg.jpg", description: "Résumé" },
+    { id: "missing-title", type: "sports" }
+  ] }, { source_id: "stremio-hoofoot", name: "Hoofoot" }, { id: "live", type: "sports", name: "Live" });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].posterUrl, "https://cdn.example/match.jpg");
+  assert.equal(items[0].backdropUrl, "");
+  assert.equal(items[0].sourceItemId, "hft123");
 });
