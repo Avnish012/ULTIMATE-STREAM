@@ -1,3 +1,12 @@
+## [0.10.33-dev] - 2026-12-13
+
+### Refonte de l'ouverture des fiches films et séries
+- Remplacement de la petite fenêtre modale par une page de détails plein écran, ouverte depuis l'accueil, les catalogues Films/Séries et la recherche.
+- Ajout d'un en-tête de retour et d'une présentation d'image plus immersive ; la taille de l'image et du titre s'adapte aux écrans larges et mobiles.
+- Conservation des informations TMDB, de la distribution, des saisons/épisodes, des favoris et du parcours de sélection des flux via les add-ons.
+- Aucun changement au lecteur vidéo, aux API ou au fonctionnement des add-ons.
+- Analyse Flutter et builds Android/Windows à confirmer dans GitHub Actions.
+
 ## [0.10.32-dev] - 2026-12-13
 
 ### Correction de la navigation entre Films et Séries
