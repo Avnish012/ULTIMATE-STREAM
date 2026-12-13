@@ -1,3 +1,13 @@
+## [0.10.46-dev] - 2026-12-13
+
+### Amélioration du lecteur vidéo
+- Refonte de l'écran de lecture avec une présentation sombre plus nette, un indicateur de connexion et un état visuel lorsque le flux est en cours de mise en mémoire tampon.
+- Ajout d'une action « Réessayer la connexion » en cas d'échec d'ouverture du flux.
+- Ajout du réglage de vitesse de lecture (0,5× à 2×) via le moteur Media Kit.
+- Conservation du moteur de lecture et des URL HTTPS fournis par les add-ons ; aucun fournisseur ni flux n'a été supprimé.
+- Les performances réelles dépendent toujours de la stabilité, du débit et de la capacité du serveur qui héberge chaque flux.
+- Analyse Flutter, tests et compilation Android/Windows à confirmer par GitHub Actions.
+
 ## [0.10.45-dev] - 2026-12-13
 
 ### Connexion de « Ma liste » aux fiches films et séries
