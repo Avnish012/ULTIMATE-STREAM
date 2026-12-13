@@ -5,7 +5,7 @@ const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 function requiredCredential(credential) {
   const value = typeof credential === "string" ? credential.trim() : "";
-  if (/^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(value)) {
+  if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)) {
     return { type: "bearer", value };
   }
   if (/^[a-f0-9]{32}$/i.test(value)) {
