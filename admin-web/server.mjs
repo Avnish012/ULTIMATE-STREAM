@@ -430,12 +430,27 @@ const server = createServer(async (req, res) => {
           timeoutMs: source.manifest.limits?.requestTimeoutMs || 8000,
           maxResponseBytes: 256 * 1024
         });
-        if (typeof data.url !== "string" || !validateSourceUrlSyntax(data.url)) throw new Error("URL de flux HTTPS invalide.");
-        const mediaUrl = new URL(data.url);
-        await resolvePublicHost(mediaUrl.hostname.replace(/^\[|\]$/g, ""));
-        return { sourceId: source.source_id, sourceName: source.name, url: mediaUrl.toString(), title: String(data.title || "").slice(0, 300) };
+        const rawStreams = Array.isArray(data.streams) ? data.streams : (typeof data.url === "string" ? [data] : []);
+        if (rawStreams.length === 0) throw new Error("Le connecteur n’a fourni aucun flux.");
+        const streams = [];
+        for (const stream of rawStreams.slice(0, 8)) {
+          if (!stream || typeof stream !== "object" || typeof stream.url !== "string" || !validateSourceUrlSyntax(stream.url)) continue;
+          const mediaUrl = new URL(stream.url);
+          await resolvePublicHost(mediaUrl.hostname.replace(/^\\[|\\]$/g, ""));
+          streams.push({
+            sourceId: source.source_id,
+            sourceName: source.name,
+            url: mediaUrl.toString(),
+            title: String(stream.title || data.title || "").slice(0, 300),
+            quality: String(stream.quality || "").slice(0, 40),
+            language: String(stream.language || "").slice(0, 40),
+            format: String(stream.format || "").slice(0, 20)
+          });
+        }
+        if (streams.length === 0) throw new Error("Aucun flux HTTPS public valide n’a été fourni.");
+        return streams;
       }));
-      const options = attempts.flatMap(result => result.status === "fulfilled" && result.value ? [result.value] : []);
+      const options = attempts.flatMap(result => result.status === "fulfilled" && Array.isArray(result.value) ? result.value : []).slice(0, 50);
       return sendJson(res, 200, {
         tmdbId, type: mediaType, options,
         checkedSources: active.length,
