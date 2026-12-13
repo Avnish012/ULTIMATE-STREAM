@@ -94,6 +94,22 @@ export function buildStremioCatalogUrl(baseUrl, catalog, { genre = "", search = 
   return url;
 }
 
+export function stremioCatalogSupportsGenre(catalog, genre) {
+  if (!genre) return true;
+  const genreExtra = Array.isArray(catalog.extra) ? catalog.extra.find(item => item?.name === "genre") : null;
+  const options = Array.isArray(genreExtra?.options) ? genreExtra.options : [];
+  if (options.length) return options.includes(genre);
+  const id = String(catalog.id || "").toLowerCase();
+  const name = String(catalog.name || "").toLowerCase();
+  const normalized = genre.toLowerCase();
+  if (id.includes("league_") || /football|basketball|cricket|motorsport|tennis|baseball|hockey|rugby|mma|golf|darts|american.?football/.test(id + " " + name)) {
+    return id.includes(normalized) || name.includes(normalized) ||
+      id.includes(normalized.replace(/\\s+/g, "_")) ||
+      name.includes(normalized.replace(/\\s+/g, "_"));
+  }
+  return true;
+}
+
 export function normalizeStremioStreams(data, limit = 8) {
   const rows = Array.isArray(data?.streams) ? data.streams : [];
   return rows.slice(0, limit).flatMap((item, index) => {
