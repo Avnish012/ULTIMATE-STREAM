@@ -1,6 +1,7 @@
 ## [0.10.24-dev] - 2026-12-13
 
 ### Résolution multi-flux et configuration TMDB
+- Ajout de tests unitaires couvrant la réponse simple, les flux multiples, le rejet des URL non HTTPS et la limite par fournisseur.
 - Le résolveur accepte désormais une réponse simple `url` ou une liste `streams` par add-on ; chaque flux est validé individuellement en HTTPS et DNS public, avec une limite de huit flux par fournisseur et cinquante résultats au total.
 - Les choix de lecture affichent la qualité, la langue et le format lorsqu'ils sont fournis par le connecteur.
 - Documentation clarifiée : `TMDB_READ_ACCESS_TOKEN` attend le jeton API Read Access v4, et non la clé API v3 ; le secret reste côté serveur.
