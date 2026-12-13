@@ -1,3 +1,12 @@
+## [0.10.50-dev] - 2026-12-13
+
+### Création de l’espace Ultimate Sports
+- Ajout d’une entrée Sports dans la navigation mobile et desktop, séparée des catalogues Films et Séries.
+- Création d’une page dédiée avec les sections En direct, Résumés et Découvrir.
+- Ajout de catégories sportives (football, WWE/combats, NFL, cricket, sports mécaniques et autres).
+- La page indique clairement qu’aucun add-on sportif n’est encore connecté ; les affiches, informations d’événements et flux devront provenir des add-ons compatibles.
+- Cette première étape prépare l’interface uniquement : l’adaptation du connecteur Stremio aux événements sportifs et aux vidéos de highlights reste à réaliser après vérification des sept add-ons.
+
 ## [0.10.49-dev] - 2026-12-13
 
 ### Commandes audio et sous-titres du lecteur
