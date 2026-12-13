@@ -1,6 +1,7 @@
 ## [0.10.50-dev] - 2026-12-13
 
 ### Création de l’espace Ultimate Sports
+- Correction de l’index de navigation du raccourci « Ma liste » sur l’accueil après l’ajout de l’onglet Sports.
 - Ajout d’une entrée Sports dans la navigation mobile et desktop, séparée des catalogues Films et Séries.
 - Création d’une page dédiée avec les sections En direct, Résumés et Découvrir.
 - Ajout de catégories sportives (football, WWE/combats, NFL, cricket, sports mécaniques et autres).
