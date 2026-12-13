@@ -437,17 +437,17 @@ const server = createServer(async (req, res) => {
         if (source.manifest.transport?.protocol === "stremio-http-v1") {
           const details = await getTmdbDetails(tmdbId, mediaType === "movie" ? "movie" : "tv", tmdbCredential, { language: "en-US" });
           const imdbId = details.imdbId;
-          if (!imdbId || !/^tt\\d{5,12}$/.test(imdbId)) return null;
+          if (!imdbId || !/^tt\d{5,12}$/.test(imdbId)) return null;
           if (mediaType === "series" && !source.manifest.stremio?.types?.includes("series")) return null;
           if (mediaType === "movie" && !source.manifest.stremio?.types?.includes("movie")) return null;
           const videoId = mediaType === "series" && season !== null && episode !== null
             ? imdbId + ":" + season + ":" + episode : imdbId;
-          const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\\/$/, "") + "/stream/" + (mediaType === "movie" ? "movie" : "series") + "/" + encodeURIComponent(videoId) + ".json");
+          const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\/$/, "") + "/stream/" + (mediaType === "movie" ? "movie" : "series") + "/" + encodeURIComponent(videoId) + ".json");
           const data = await requestSourceJson(endpoint.toString(), { timeoutMs: 10000, maxResponseBytes: 256 * 1024 });
           const streams = [];
           for (const stream of normalizeStremioStreams(data)) {
             const mediaUrl = new URL(stream.url);
-            await resolvePublicHost(mediaUrl.hostname.replace(/^\\[|\\]$/g, ""));
+            await resolvePublicHost(mediaUrl.hostname.replace(/^\[|\]$/g, ""));
             streams.push({ sourceId: source.source_id, sourceName: source.name, ...stream });
           }
           return streams.length ? streams : null;
