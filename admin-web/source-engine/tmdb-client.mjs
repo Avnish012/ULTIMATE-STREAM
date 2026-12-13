@@ -141,7 +141,7 @@ export async function getTmdbCatalog(type, token, options = {}) {
   const page = Math.min(500, Math.max(1, Number.parseInt(options.page, 10) || 1));
   const kinds = type === "all" ? ["movie", "tv"] : [type === "show" ? "tv" : "movie"];
   const pages = await Promise.all(kinds.map(async kind => {
-    const data = await tmdbRequest("/trending/" + kind + "/week", token, { language, page });
+    const data = await tmdbRequest("/discover/" + kind, token, { language, page, sort_by: "popularity.desc", include_adult: "false", "vote_count.gte": 5 });
     return {
       totalPages: Number(data.total_pages) || 1,
       items: (Array.isArray(data.results) ? data.results : [])
