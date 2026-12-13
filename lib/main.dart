@@ -392,10 +392,10 @@ Future<String> _getInstallationId() async {
   return id;
 }
 
-Future<Map<String, dynamic>> _favoriteRequest(String method, {Map<String, dynamic>? data, String? ratingKey, String? type}) async {
+Future<Map<String, dynamic>> _favoriteRequest(String method, {Map<String, dynamic>? data, String? itemId, String? type}) async {
   if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw Exception('Configuration de l’API Ultimate Stream absente.');
   final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
-  final uri = Uri.parse('$base/api/app/favorites').replace(queryParameters: method == 'DELETE' ? {'ratingKey': ratingKey ?? '', 'type': type ?? ''} : null);
+  final uri = Uri.parse('$base/api/app/favorites').replace(queryParameters: method == 'DELETE' ? {'itemId': itemId ?? '', 'type': type ?? ''} : null);
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
   try {
     final request = await client.openUrl(method, uri);
@@ -1012,7 +1012,7 @@ class _LibraryPageState extends State<LibraryPage> {
               icon: const Icon(Icons.bookmark_remove_outlined),
               onPressed: () async {
                 try {
-                  await _favoriteRequest('DELETE', ratingKey: (item['rating_key'] ?? '').toString(), type: (item['item_type'] ?? '').toString());
+                  await _favoriteRequest('DELETE', itemId: (item['item_id'] ?? '').toString(), type: (item['item_type'] ?? '').toString());
                   await _refresh();
                 } catch (error) {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
