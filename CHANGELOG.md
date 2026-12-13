@@ -1,3 +1,12 @@
+## [0.10.45-dev] - 2026-12-13
+
+### Connexion de « Ma liste » aux fiches films et séries
+- Ajout d'un bouton « Ma liste » dans les fiches de films et de séries ; l'enregistrement utilise l'API de favoris existante et le stockage Supabase par installation.
+- Affichage d'un état de chargement et d'un message de confirmation ou d'erreur lors de l'ajout.
+- Les éléments enregistrés dans « Ma liste » rouvrent maintenant leur fiche à partir de leur identifiant TMDB, avec le bon type film/série et l'affiche.
+- La suppression d'un favori et le rafraîchissement de la liste restent inchangés.
+- Analyse Flutter, tests et compilation Android/Windows à confirmer par GitHub Actions.
+
 ## [0.10.44-dev] - 2026-12-13
 
 ### Signature des APK Android avec la clé permanente
