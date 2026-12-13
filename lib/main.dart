@@ -118,12 +118,7 @@ class _HomeShellState extends State<HomeShell> {
       builder: (_) => _SearchDialog(
         onOpenDetails: (item) {
           Navigator.of(context).pop();
-          showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: const Color(0xFF141414),
-            builder: (_) => _UnifiedDetailsSheet(item: item),
-          );
+          _openDetailsPage(context, item);
         },
       ),
     );
@@ -339,12 +334,7 @@ class _HomePageState extends State<HomePage> {
     return null;
   }
   void _details(Map<String, dynamic> item) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF141414),
-      builder: (_) => _UnifiedDetailsSheet(item: item),
-    );
+    _openDetailsPage(context, item);
   }
   @override Widget build(BuildContext context) {
     final horizontal = widget.width < 600 ? 16.0 : 34.0;
@@ -545,6 +535,10 @@ Future<Map<String, dynamic>> _postAppJson(String path, Map<String, dynamic> data
   } finally { client.close(force: true); }
 }
 
+void _openDetailsPage(BuildContext context, Map<String, dynamic> item) {
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _UnifiedDetailsSheet(item: item)));
+}
+
 class _UnifiedDetailsSheet extends StatefulWidget {
   const _UnifiedDetailsSheet({required this.item});
   final Map<String, dynamic> item;
@@ -649,7 +643,7 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
     final poster = (item['backdropUrl'] ?? item['posterUrl'] ?? '').toString();
     return SafeArea(
       child: SizedBox(
-        height: MediaQuery.of(context).size.height * .88,
+        height: MediaQuery.of(context).size.height,
         child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snapshot) {
@@ -659,11 +653,29 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
             return ListView(
               padding: const EdgeInsets.only(bottom: 28),
               children: [
-                if (poster.isNotEmpty) CachedNetworkImage(imageUrl: poster, height: 220, fit: BoxFit.cover),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                  child: Row(children: [
+                    IconButton(tooltip: 'Retour', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded)),
+                    const SizedBox(width: 8),
+                    const Text('ULTIMATE STREAM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4, color: Colors.white70)),
+                  ]),
+                ),
+                if (poster.isNotEmpty)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: CachedNetworkImage(
+                      imageUrl: poster,
+                      height: MediaQuery.of(context).size.width >= 850 ? 390 : 300,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorWidget: (_, __, ___) => Container(height: 220, color: _surface),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text((details['title'] ?? item['title'] ?? '').toString(), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+                    Text((details['title'] ?? item['title'] ?? '').toString(), style: TextStyle(fontSize: MediaQuery.of(context).size.width >= 850 ? 36 : 28, height: 1.08, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
                     Text('${details['year'] ?? item['year'] ?? ''}  ·  ${item['type'] == 'show' ? 'Série' : 'Film'}  ·  ${item['sourceName'] ?? 'Add-on'}', style: const TextStyle(color: _muted)),
                     const SizedBox(height: 12),
@@ -675,7 +687,7 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                       child: FilledButton.icon(
                         onPressed: _starting ? null : _play,
                         icon: _starting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.play_arrow_rounded),
-                        label: Text(_starting ? 'Recherche d’une source…' : 'Play'),
+                        label: Text(_starting ? 'Recherche d’une source…' : 'Lecture'),
                       ),
                     ),
                     if (cast.isNotEmpty) ...[
@@ -1231,12 +1243,7 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
               final year = item['year']?.toString() ?? '';
               final poster = (item['posterUrl'] ?? '').toString();
               return InkWell(
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: const Color(0xFF141414),
-                  builder: (_) => _UnifiedDetailsSheet(item: item),
-                ),
+                onTap: () => _openDetailsPage(context, item),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
