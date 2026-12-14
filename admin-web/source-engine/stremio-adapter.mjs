@@ -110,6 +110,20 @@ export function stremioCatalogSupportsGenre(catalog, genre) {
   return true;
 }
 
+function normalizePlaybackHeaders(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const allowed = new Set(["user-agent", "referer", "origin", "cookie", "authorization", "accept", "accept-language", "range"]);
+  const headers = {};
+  for (const [rawName, rawValue] of Object.entries(value).slice(0, 16)) {
+    const name = String(rawName).trim();
+    const lower = name.toLowerCase();
+    if (!/^[a-z0-9-]{1,64}$/i.test(name) || (!allowed.has(lower) && !lower.startsWith("x-")) ||
+        typeof rawValue !== "string" || rawValue.length > 4096 || /[\r\n]/.test(rawValue)) continue;
+    headers[name] = rawValue;
+  }
+  return headers;
+}
+
 export function normalizeStremioStreams(data, limit = 8) {
   const rows = Array.isArray(data?.streams) ? data.streams : [];
   return rows.slice(0, limit).flatMap((item, index) => {
@@ -122,7 +136,8 @@ export function normalizeStremioStreams(data, limit = 8) {
       title: String(item.title || item.name || item.behaviorHints?.filename || "Flux " + (index + 1)).slice(0, 180),
       quality: String(item.quality || "").slice(0, 40),
       language: String(item.language || "").slice(0, 24),
-      format: url.pathname.split(".").pop()?.slice(0, 12) || ""
+      format: url.pathname.split(".").pop()?.slice(0, 12) || "",
+      headers: normalizePlaybackHeaders(item.behaviorHints?.proxyHeaders?.request || item.headers)
     }];
   });
 }
