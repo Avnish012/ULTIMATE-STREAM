@@ -1072,14 +1072,30 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     final attempt = ++_attempt;
     if (mounted) setState(() { _opening = true; _error = null; _controlsVisible = true; });
     try {
-      await _player.open(Media(widget.url.trim()));
+      // Stop the previous session before retrying or switching the source.
+      await _player.stop();
+      if (!mounted || attempt != _attempt) return;
+      await _player.open(Media(widget.url.trim())).timeout(
+        const Duration(seconds: 35),
+        onTimeout: () => throw TimeoutException('Le flux ne répond pas après 35 secondes.'),
+      );
       if (mounted && attempt == _attempt) {
         setState(() => _opening = false);
         _scheduleControlsHide();
       }
     } catch (error) {
+      if (attempt == _attempt) {
+        try {
+          await _player.stop();
+        } catch (_) {
+          // Keep the original playback error for the user.
+        }
+      }
       if (mounted && attempt == _attempt) {
-        setState(() { _opening = false; _error = error.toString(); _controlsVisible = true; });
+        final message = error is TimeoutException
+            ? 'Le flux ne répond pas après 35 secondes. Vérifie la source ou réessaie.'
+            : error.toString();
+        setState(() { _opening = false; _error = message; _controlsVisible = true; });
       }
     }
   }
@@ -1300,7 +1316,50 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                 stream: _player.stream.buffering,
                 initialData: false,
                 builder: (context, snapshot) => snapshot.data == true
-                    ? const Align(alignment: Alignment.topCenter, child: LinearProgressIndicator(minHeight: 3, color: _red, backgroundColor: Colors.white12))
+                    ? const Stack(
+                        children: [
+                          Align(
+                            alignment: Alignment.topCenter,
+                            child: LinearProgressIndicator(
+                              minHeight: 3,
+                              color: _red,
+                              backgroundColor: Colors.white12,
+                            ),
+                          ),
+                          Center(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Color(0xB8000000),
+                                borderRadius: BorderRadius.all(Radius.circular(12)),
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(
+                                      width: 19,
+                                      height: 19,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: _red,
+                                      ),
+                                    ),
+                                    SizedBox(width: 12),
+                                    Text(
+                                      'Reconnexion au flux…',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
                     : const SizedBox.shrink(),
               ),
           ],
