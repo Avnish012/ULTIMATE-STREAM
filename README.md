@@ -23,12 +23,18 @@ Les variantes Android sont construites séparément avec les flavors `mobile` et
 
 ### Extensions (add-ons)
 - Installation et gestion des extensions depuis le panneau d’administration.
-- Activation et désactivation des extensions dans les paramètres de l’application.
+- Activation et désactivation des extensions dans « Paramètres et Add-ons ».
+- Réglage indépendant du délai de masquage des commandes du lecteur dans « Paramètres ».
 - Agrégation des catalogues déclarés par les extensions compatibles.
 - Connecteurs Stremio HTTP pour les catalogues et les flux Films/Séries ou sportifs, selon les capacités annoncées par chaque manifeste.
 - Les extensions ne sont pas préinstallées : l’administrateur doit ajouter les manifestes des fournisseurs qu’il est autorisé à utiliser.
 
 Les extensions suivent le protocole décrit dans [docs/SOURCE_ENGINE_ARCHITECTURE.md](docs/SOURCE_ENGINE_ARCHITECTURE.md). Aucun code exécutable tiers n’est chargé dans l’application.
+
+### Playlists IPTV
+- Import local de fichiers `.m3u` et `.m3u8` depuis Android ou Windows.
+- Recherche de chaînes, filtre par groupe et lancement dans le lecteur intégré.
+- Les playlists importées sont conservées localement sur l’appareil ; les URL réseau non autorisées sont ignorées.
 
 ### Ultimate Sports
 - Espace Sports distinct des catalogues Films et Séries.
@@ -107,6 +113,7 @@ Le workflow [Flutter builds](.github/workflows/flutter-build.yml) s’exécute s
 
 - Le catalogue, les extensions, l’espace Sports, les favoris et le lecteur intégré sont présents dans le code.
 - Les profils complets avec identité sécurisée et séparation fiable des données par profil ne sont pas encore considérés comme terminés.
+- L’historique de lecture synchronisé par profil n’est pas encore disponible ; les profils nécessitent une migration Supabase et un système d’identité avant de pouvoir garantir une séparation fiable.
 - Aucun fournisseur de flux n’est préinstallé ; les résultats de lecture dépendent des extensions installées et activées.
 - La disponibilité et la qualité des flux ne sont pas garanties par Ultimate Stream et dépendent des fournisseurs.
 - Les vérifications, builds et déploiements doivent être confirmés par leurs journaux respectifs ; la présence d’une fonction dans le code ne signifie pas qu’un déploiement récent est déjà opérationnel.
