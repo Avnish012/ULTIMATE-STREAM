@@ -1,3 +1,10 @@
+## [0.10.59-dev] - 2026-12-14
+
+### Corrigé
+- Correction de la recherche de la permission INTERNET dans le manifeste Android : suppression du sélecteur XPath avec préfixe `android` non déclaré et comparaison directe de l’attribut XML namespace.
+- La vérification reste idempotente et évite les permissions en double.
+- Recompilation Android Mobile/TV et Windows relancée ; résultats CI à confirmer.
+
 ## [0.10.58-dev] - 2026-12-14
 
 ### Corrigé
