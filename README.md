@@ -31,11 +31,6 @@ Les variantes Android sont construites séparément avec les flavors `mobile` et
 
 Les extensions suivent le protocole décrit dans [docs/SOURCE_ENGINE_ARCHITECTURE.md](docs/SOURCE_ENGINE_ARCHITECTURE.md). Aucun code exécutable tiers n’est chargé dans l’application.
 
-### Playlists IPTV
-- Import local de fichiers `.m3u` et `.m3u8` depuis Android ou Windows.
-- Recherche de chaînes, filtre par groupe et lancement dans le lecteur intégré.
-- Les playlists importées sont conservées localement sur l’appareil ; les URL réseau non autorisées sont ignorées.
-
 ### Langues
 - Choix persistant entre Français, English et Kreol Morisien (`mfe`).
 - Les sections principales, les menus, les paramètres, les playlists, l’historique et les commandes principales du lecteur sont traduits ; la traduction complète des écrans secondaires reste à poursuivre.
@@ -49,7 +44,8 @@ Les extensions suivent le protocole décrit dans [docs/SOURCE_ENGINE_ARCHITECTUR
 ### Playlists IPTV
 - Import local de fichiers `.m3u` et `.m3u8` sur Android et Windows.
 - Recherche de chaînes, filtre par groupe et ouverture dans le lecteur intégré.
-- Limite de 5 Mo par fichier ; les adresses locales et les schémas réseau non autorisés sont ignorés.
+- Les playlists sont conservées localement ; limite de 5 Mo par fichier et 5 000 chaînes par import.
+- Les adresses locales et les schémas réseau non autorisés sont ignorés.
 
 ### Ultimate Sports
 - Espace Sports distinct des catalogues Films et Séries.
@@ -130,7 +126,7 @@ Le workflow [Flutter builds](.github/workflows/flutter-build.yml) s’exécute s
 
 - Le catalogue, les extensions, l’espace Sports, les favoris et le lecteur intégré sont présents dans le code.
 - Les profils d’appareil et la séparation des favoris/préférences/historique par profil sont présents ; l’authentification utilisateur et la synchronisation multi-appareils restent à développer.
-- L’historique de lecture synchronisé par profil n’est pas encore disponible ; les profils nécessitent une migration Supabase et un système d’identité avant de pouvoir garantir une séparation fiable.
+- L’historique de lecture est enregistré côté serveur dans Supabase et séparé par installation et profil ; il ne se synchronise pas entre appareils, car les profils ne sont pas encore des comptes utilisateurs.
 - Aucun fournisseur de flux n’est préinstallé ; les résultats de lecture dépendent des extensions installées et activées.
 - La disponibilité et la qualité des flux ne sont pas garanties par Ultimate Stream et dépendent des fournisseurs.
 - Les vérifications, builds et déploiements doivent être confirmés par leurs journaux respectifs ; la présence d’une fonction dans le code ne signifie pas qu’un déploiement récent est déjà opérationnel.
