@@ -25,7 +25,7 @@ final ValueNotifier<String> _appLanguageCode = ValueNotifier<String>('fr');
 String _t(String key) {
   const values = <String, Map<String, String>>{
     'fr': {
-      'search': 'Rechercher', 'back': 'Retour', 'audio': 'Audio', 'subtitles': 'Sous-titres', 'speed': 'Vitesse de lecture', 'normal': 'Normale', 'reload': 'Recharger', 'loading_stream': 'Connexion au flux…', 'playback_unavailable': 'Lecture indisponible', 'retry': 'Réessayer', 'reconnecting': _t('reconnecting'),
+      'search': 'Rechercher', 'back': 'Retour', 'audio': 'Audio', 'subtitles': 'Sous-titres', 'speed': 'Vitesse de lecture', 'normal': 'Normale', 'reload': 'Recharger', 'loading_stream': 'Connexion au flux…', 'playback_unavailable': 'Lecture indisponible', 'retry': 'Réessayer', 'reconnecting': 'Reconnexion au flux…',
       'home': 'Accueil', 'films': 'Films', 'series': 'Séries', 'sports': 'Sports', 'new': 'Nouveautés', 'my_list': 'Ma liste',
       'profiles': 'Profils', 'profiles_help': 'Créer, sélectionner ou renommer un profil sur cet appareil',
       'iptv': 'Playlists IPTV', 'iptv_help': 'Importer et parcourir vos fichiers M3U / M3U8',
@@ -602,6 +602,12 @@ request.headers.set('X-Profile-Key', await _getActiveProfileKey());
   } finally { client.close(force: true); }
 }
 
+Future<List<Map<String, dynamic>>> _loadFavorites() async {
+  final response = await _favoriteRequest('GET');
+  final raw = response['items'];
+  return raw is List ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() : <Map<String, dynamic>>[];
+}
+
 Future<Map<String, dynamic>> _watchStateRequest(
   String method, {
   Map<String, dynamic>? data,
@@ -609,12 +615,23 @@ Future<Map<String, dynamic>> _watchStateRequest(
   String? type,
 }) async {
   if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw Exception('Configuration de l’API Ultimate Stream absente.');
-  final base = _apiBaseUrl.replaceFirst(RegExp(r'/+
-  final response = await _favoriteRequest('GET');
-  final raw = response['items'];
-  return raw is List ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() : <Map<String, dynamic>>[];
+  final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  final query = method == 'DELETE' ? {'itemId': itemId ?? '', 'type': type ?? ''} : null;
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+  try {
+    final uri = Uri.parse('$base/api/app/watch-state').replace(queryParameters: query);
+    final request = await client.openUrl(method, uri);
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    request.headers.set('X-Installation-Id', await _getInstallationId());
+    request.headers.set('X-Profile-Key', await _getActiveProfileKey());
+    if (data != null) { request.headers.contentType = ContentType.json; request.write(jsonEncode(data)); }
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+    if (response.statusCode < 200 || response.statusCode >= 300) throw Exception(decoded is Map ? decoded['error'] ?? 'Historique indisponible.' : 'Historique indisponible.');
+    return decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{};
+  } finally { client.close(force: true); }
 }
-
 Future<Map<String, dynamic>> _fetchAppJson(String path) async {
   if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) {
     throw Exception("L’API Ultimate Stream n’est pas configurée.");
