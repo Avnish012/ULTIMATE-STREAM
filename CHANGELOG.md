@@ -1,5 +1,9 @@
 ## [0.10.73-dev] - 2026-12-14
 
+### Nettoyage de l'analyse Dart
+- Suppression de deux assertions non nulles redondantes après la vérification `selected == null`, sans changer le comportement de sélection ni la transmission des en-têtes.
+- Analyse Flutter à relancer dans GitHub Actions.
+
 ### Correction du démarrage réel des flux
 - Le lecteur s'abonne aux événements de lecture avant l'ouverture de la source et revérifie l'état Media Kit après l'ouverture afin de ne pas manquer le signal de démarrage.
 - Les erreurs moteur interrompent maintenant l'attente du démarrage et sont remontées immédiatement dans l'interface.
