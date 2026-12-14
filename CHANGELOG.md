@@ -1,3 +1,11 @@
+## [0.10.70-dev] - 2026-12-14
+
+### Langue créole mauricienne et vérification du code
+- Ajout du choix Français / English / Kreol Morisien dans les paramètres ; le choix est sauvegardé sur l’appareil.
+- Première traduction des sections principales (navigation, profils, playlists IPTV, historique, paramètres et commandes principales du lecteur) en créole mauricien, avec code de langue `mfe`.
+- Nettoyage d’une duplication accidentelle du code Flutter et correction des widgets de chargement pour préserver la compilation.
+- La traduction de tous les écrans secondaires, des détails de films/séries et des modules sportifs reste à compléter dans une prochaine passe.
+
 ## [0.10.69-dev] - 2026-12-14
 
 ### Profils d’appareil, favoris et reprise de lecture
