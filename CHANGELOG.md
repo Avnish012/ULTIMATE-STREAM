@@ -1,7 +1,8 @@
 ## [0.10.73-dev] - 2026-12-14
 
-### Nettoyage de l'analyse Dart
-- Suppression de deux assertions non nulles redondantes après la vérification `selected == null`, sans changer le comportement de sélection ni la transmission des en-têtes.
+### Correction de la nullabilité de la source sélectionnée
+- La sélection du flux est copiée dans une variable locale finale, puis vérifiée avant l'ouverture du lecteur.
+- Cette variable finale est utilisée dans le constructeur du lecteur, y compris dans sa fonction `builder`, afin de conserver la promotion de nullabilité de Dart sans assertion `!` redondante.
 - Analyse Flutter à relancer dans GitHub Actions.
 
 ### Correction du démarrage réel des flux
