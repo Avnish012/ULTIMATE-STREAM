@@ -48,7 +48,8 @@ La clé incluse dans une application distribuée peut être extraite ; elle ne r
 - Agrégation des catalogues JSON des extensions actives.
 - Résolution de lecture par connecteur et contrôle des URL HTTPS.
 - Métadonnées TMDB : recherche, fiches, distribution, saisons et épisodes.
-- Tests du manifeste et du transport sécurisé.
+- Tests du manifeste, du transport sécurisé, du normaliseur de lecture, de l’adaptateur Stremio et de l’authentification TMDB.
+- Ces tests sont exécutés automatiquement dans le workflow GitHub Actions.
 
 ## Limites actuelles
 - Aucun fournisseur de catalogue n'est préinstallé : l'administrateur doit ajouter des connecteurs autorisés et compatibles.
