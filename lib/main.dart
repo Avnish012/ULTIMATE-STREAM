@@ -2811,7 +2811,7 @@ class _WatchHistoryPageState extends State<WatchHistoryPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Historique de lecture'), actions: [
+      appBar: AppBar(title: Text(_t('history')), actions: [
         IconButton(tooltip: 'Actualiser', onPressed: _refresh, icon: const Icon(Icons.refresh)),
       ]),
       body: FutureBuilder<List<Map<String, dynamic>>>(
@@ -3075,20 +3075,37 @@ class _AppSettingsDialogState extends State<_AppSettingsDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: _surface,
-      title: const Text('Paramètres de l’application'),
+      title: Text(_t('app_settings')),
       content: ValueListenableBuilder<int>(
         valueListenable: _playerControlsHideDelaySeconds,
         builder: (context, seconds, _) => Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Lecteur vidéo', style: TextStyle(fontWeight: FontWeight.w800)),
+            Text(_t('language'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            const Text('Délai avant le masquage automatique des commandes pendant la lecture.', style: TextStyle(color: _muted)),
+            DropdownButtonFormField<String>(
+              value: _appLanguageCode.value,
+              items: [
+                DropdownMenuItem(value: 'fr', child: Text(_t('french'))),
+                DropdownMenuItem(value: 'en', child: Text(_t('english'))),
+                DropdownMenuItem(value: 'mfe', child: Text(_t('creole'))),
+              ],
+              onChanged: (value) async {
+                if (value == null) return;
+                _appLanguageCode.value = value;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('app_language_code', value);
+              },
+            ),
+            const SizedBox(height: 18),
+            Text(_t('video_player'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Text(_t('hide_delay_help'), style: const TextStyle(color: _muted)),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
               value: seconds,
-              decoration: const InputDecoration(labelText: 'Masquer les commandes après'),
+              decoration: InputDecoration(labelText: _t('hide_after')),
               items: const [
                 DropdownMenuItem(value: 3, child: Text('3 secondes')),
                 DropdownMenuItem(value: 4, child: Text('4 secondes')),
@@ -3107,7 +3124,7 @@ class _AppSettingsDialogState extends State<_AppSettingsDialog> {
           ],
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(_t('close'))],
     );
   }
 }
@@ -3227,9 +3244,9 @@ class _IptvPlaylistPageState extends State<IptvPlaylistPage> {
     }).toList();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Playlists IPTV'),
+        title: Text(_t('iptv')),
         actions: [
-          IconButton(tooltip: 'Importer une playlist M3U', onPressed: _importPlaylist, icon: const Icon(Icons.playlist_add_rounded)),
+          IconButton(tooltip: _t('import_playlist'), onPressed: _importPlaylist, icon: const Icon(Icons.playlist_add_rounded)),
           if (_channels.isNotEmpty) IconButton(tooltip: 'Effacer les chaînes', onPressed: _clearPlaylist, icon: const Icon(Icons.delete_outline)),
         ],
       ),
@@ -3244,14 +3261,14 @@ class _IptvPlaylistPageState extends State<IptvPlaylistPage> {
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search),
-                    hintText: 'Rechercher une chaîne…',
+                    hintText: _t('search_channel'),
                     filled: true,
                     fillColor: _surface,
                     border: OutlineInputBorder(borderSide: BorderSide.none),
                   ),
                 )),
                 const SizedBox(width: 10),
-                IconButton.filled(onPressed: _importPlaylist, tooltip: 'Importer M3U', icon: const Icon(Icons.add)),
+                IconButton.filled(onPressed: _importPlaylist, tooltip: _t('import_playlist'), icon: const Icon(Icons.add)),
               ]),
             ),
             if (_channels.isNotEmpty)
@@ -3273,11 +3290,11 @@ class _IptvPlaylistPageState extends State<IptvPlaylistPage> {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.live_tv_outlined, size: 56, color: _red),
                       const SizedBox(height: 14),
-                      const Text('Aucune playlist importée', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      Text(_t('no_playlist'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 8),
-                      const Text('Importez un fichier .m3u ou .m3u8 depuis votre appareil. Les chaînes seront conservées localement.', textAlign: TextAlign.center, style: TextStyle(color: _muted, height: 1.5)),
+                      Text(_t('no_playlist_help'), textAlign: TextAlign.center, style: const TextStyle(color: _muted, height: 1.5)),
                       const SizedBox(height: 16),
-                      FilledButton.icon(onPressed: _importPlaylist, icon: const Icon(Icons.upload_file), label: const Text('Importer une playlist')),
+                      FilledButton.icon(onPressed: _importPlaylist, icon: const Icon(Icons.upload_file), label: Text(_t('import_playlist'))),
                     ]),
                   ))
                 : filtered.isEmpty
