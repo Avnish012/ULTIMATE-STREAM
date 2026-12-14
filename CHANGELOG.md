@@ -1,3 +1,13 @@
+## [0.10.71-dev] - 2026-12-14
+
+### Fiabilité et ergonomie du lecteur (en validation)
+- L’ouverture explicite d’une source demande maintenant au moteur de démarrer la lecture et attend l’état réel `playing` avant de masquer l’écran de chargement.
+- Les erreurs remontées par le flux d’événements Media Kit sont affichées dans l’interface au lieu de laisser indéfiniment un écran de chargement.
+- Le délai d’attente distingue l’acceptation de la source par le moteur et le démarrage effectif de la lecture ; les tentatives obsolètes restent ignorées.
+- Timeline plus visible avec une zone de manipulation agrandie, et commandes de saut de 10 secondes autour du bouton lecture/pause.
+- Les formats et le moteur Media Kit existants sont conservés ; la compatibilité effective dépend toujours de la source, des codecs et de la plateforme.
+- Analyse Flutter, tests, APK Android Mobile/TV et build Windows à confirmer par CI ; aucune mise en production n’est déclarée avant vérification.
+
 ## [0.10.70-dev] - 2026-12-14
 
 ### Documentation et cohérence
