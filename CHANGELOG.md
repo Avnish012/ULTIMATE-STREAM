@@ -2,6 +2,7 @@
 - Version Flutter portée à `0.10.70-dev+70` pour identifier les builds de cette étape.
 
 ### Langue créole mauricienne et vérification du code
+- Le workflow traite les erreurs et avertissements d’analyse comme bloquants, mais laisse les suggestions de style de niveau info non bloquantes.
 - Réparation des fonctions réseau Flutter pour les favoris et l’historique après l’analyse CI ; les appels restent isolés par profil.
 - Correction des erreurs de syntaxe détectées par l’analyse Flutter dans les réglages et l’import IPTV ; les pages d’historique/profils utilisent des branches de chargement explicites.
 - Ajout du choix Français / English / Kreol Morisien dans les paramètres ; le choix est sauvegardé sur l’appareil.
