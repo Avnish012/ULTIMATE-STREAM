@@ -1,3 +1,10 @@
+## [0.10.58-dev] - 2026-12-14
+
+### Corrigé
+- Ajout explicite de la permission Android `android.permission.INTERNET` au manifeste généré pour les variantes Mobile et TV ; elle était absente de l’APK publié et pouvait bloquer les connexions réseau de l’application.
+- Le script de configuration vérifie maintenant la présence de cette permission avant de générer les manifestes afin d’éviter les doublons.
+- Analyse Flutter, tests et nouvelles compilations Android/Windows à confirmer par GitHub Actions.
+
 ## [0.10.57-dev] - 2026-12-13
 
 ### Corrigé
