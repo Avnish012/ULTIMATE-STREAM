@@ -14,6 +14,8 @@
 - Limite de 5 Mo par fichier, 5 000 chaînes par import et validation des protocoles réseau ; les URL locales et les logos non HTTPS sont ignorés.
 - Ajout de commandes clavier/télécommande dans le lecteur : Entrée/Espace pour lecture-pause, gauche/droite pour avancer ou reculer de 10 secondes, haut/bas pour afficher les commandes et Échap pour revenir.
 - Le menu Paramètres ouvre un réglage réel du délai de masquage des commandes, distinct de la gestion des add-ons.
+- Correction d’une référence d’identifiant dans la route Stremio des flux sportifs : la route utilise désormais l’identifiant de l’événement demandé.
+- Le workflow GitHub Actions exécute maintenant aussi les tests unitaires Node.js du serveur d’administration.
 - Tests Flutter, analyse, APK Android Mobile/TV et build Windows à confirmer par GitHub Actions ; déploiement Render à confirmer séparément.
 
 ## [0.10.68-dev] - 2026-12-14
