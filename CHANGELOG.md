@@ -1,4 +1,8 @@
 ## [0.10.70-dev] - 2026-12-14
+
+### Documentation et cohérence
+- Correction du README : suppression de la section IPTV répétée et clarification du stockage de l’historique dans Supabase, séparé par installation et profil.
+- Précision maintenue : les profils restent liés à l’appareil et ne proposent pas de synchronisation entre plusieurs appareils.
 - Version Flutter portée à `0.10.70-dev+70` pour identifier les builds de cette étape.
 
 ### Langue créole mauricienne et vérification du code
