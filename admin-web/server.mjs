@@ -534,16 +534,18 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === "GET" && url.pathname === "/api/app/sources") {
     const installationId = req.headers["x-installation-id"] || "";
+    const profileKey = requestProfileKey(req);
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
     try {
       const sources = await sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,version,manifest,status,installed_at", status: "neq.blocked", order: "name.asc" });
-      const preferences = await sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled,sort_order", installation_id: "eq." + installationId, profile_key: "eq.default" });
+      const preferences = await sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled,sort_order", installation_id: "eq." + installationId, profile_key: "eq." + profileKey });
       const prefMap = new Map(preferences.map(item => [item.source_id, item]));
       return sendJson(res, 200, { sources: sources.map(row => ({ ...sourceManifestFromRow(row), enabled: row.status === "installed" && (prefMap.has(row.source_id) ? prefMap.get(row.source_id).enabled === true : true) })) });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Chargement des add-ons impossible." }); }
   }
   if (req.method === "POST" && url.pathname === "/api/app/sources/preferences") {
     const installationId = req.headers["x-installation-id"] || "";
+    const profileKey = requestProfileKey(req);
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
     try {
       const input = await body(req);
@@ -552,13 +554,14 @@ const server = createServer(async (req, res) => {
       const installed = await sourceRegistryRequest("source_connectors", "GET", { select: "source_id,status", source_id: "eq." + sourceId, limit: "1" });
       if (!installed.length || installed[0].status !== "installed") return sendJson(res, 404, { error: "Cet add-on n’est pas installé." });
       await sourceRegistryRequest("profile_source_preferences", "POST", { on_conflict: "installation_id,profile_key,source_id" }, {
-        installation_id: installationId, profile_key: "default", source_id: sourceId, enabled: input.enabled, updated_at: new Date().toISOString()
+        installation_id: installationId, profile_key: profileKey, source_id: sourceId, enabled: input.enabled, updated_at: new Date().toISOString()
       }, "resolution=merge-duplicates,return=minimal");
       return sendJson(res, 200, { sourceId, enabled: input.enabled });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Enregistrement de la préférence impossible." }); }
   }
   if (req.method === "GET" && url.pathname === "/api/app/sports/catalog") {
     const installationId = req.headers["x-installation-id"] || "";
+    const profileKey = requestProfileKey(req);
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
     const section = url.searchParams.get("section") || "live";
     if (!["live", "highlights", "discover"].includes(section)) return sendJson(res, 400, { error: "Section sportive invalide." });
@@ -597,6 +600,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/app/sports/streams") {
     const installationId = req.headers["x-installation-id"] || "";
+    const profileKey = requestProfileKey(req);
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
     const sourceId = url.searchParams.get("sourceId") || "";
     const itemId = url.searchParams.get("itemId") || "";
@@ -652,6 +656,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/app/source-playback-options") {
     const installationId = req.headers["x-installation-id"] || "";
+    const profileKey = requestProfileKey(req);
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
     const tmdbId = Number(url.searchParams.get("tmdbId"));
     const mediaType = url.searchParams.get("type") || "";
@@ -737,6 +742,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/app/source-playback") {
     const installationId = req.headers["x-installation-id"] || "";
+    const profileKey = requestProfileKey(req);
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
     try {
       const sourceId = url.searchParams.get("sourceId") || "";
