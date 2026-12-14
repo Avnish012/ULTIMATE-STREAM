@@ -36,6 +36,10 @@ Les extensions suivent le protocole décrit dans [docs/SOURCE_ENGINE_ARCHITECTUR
 - Recherche de chaînes, filtre par groupe et lancement dans le lecteur intégré.
 - Les playlists importées sont conservées localement sur l’appareil ; les URL réseau non autorisées sont ignorées.
 
+### Langues
+- Choix persistant entre Français, English et Kreol Morisien (`mfe`).
+- Les sections principales, les menus, les paramètres, les playlists, l’historique et les commandes principales du lecteur sont traduits ; la traduction complète des écrans secondaires reste à poursuivre.
+
 ### Profils, favoris et historique
 - Jusqu’à six profils d’appareil, avec création, sélection, renommage et suppression.
 - Les favoris et préférences d’add-ons sont séparés selon le profil sélectionné.
