@@ -20,6 +20,59 @@ const _surface = Color(0xFF171717);
 const _muted = Color(0xFFAAAAAA);
 const _red = Color(0xFFE50914);
 final ValueNotifier<int> _playerControlsHideDelaySeconds = ValueNotifier<int>(4);
+final ValueNotifier<String> _appLanguageCode = ValueNotifier<String>('fr');
+
+String _t(String key) {
+  const values = <String, Map<String, String>>{
+    'fr': {
+      'home': 'Accueil', 'films': 'Films', 'series': 'Séries', 'sports': 'Sports', 'new': 'Nouveautés', 'my_list': 'Ma liste',
+      'profiles': 'Profils', 'profiles_help': 'Créer, sélectionner ou renommer un profil sur cet appareil',
+      'iptv': 'Playlists IPTV', 'iptv_help': 'Importer et parcourir vos fichiers M3U / M3U8',
+      'history': 'Historique de lecture', 'history_help': 'Reprendre vos films et séries',
+      'addons': 'Paramètres et Add-ons', 'addons_help': 'Gérer les extensions du catalogue',
+      'settings': 'Paramètres', 'settings_help': 'Régler le comportement du lecteur',
+      'app_settings': 'Paramètres de l’application', 'video_player': 'Lecteur vidéo',
+      'hide_delay_help': 'Délai avant le masquage automatique des commandes pendant la lecture.',
+      'hide_after': 'Masquer les commandes après', 'close': 'Fermer',
+      'search_channel': 'Rechercher une chaîne…', 'import_playlist': 'Importer une playlist',
+      'no_playlist': 'Aucune playlist importée', 'no_playlist_help': 'Importez un fichier .m3u ou .m3u8 depuis votre appareil. Les chaînes seront conservées localement.',
+      'history_empty': 'Votre historique est vide', 'history_empty_help': 'Les films et séries regardés apparaîtront ici.',
+      'language': 'Langue de l’application', 'french': 'Français', 'english': 'English', 'creole': 'Kreol Morisien',
+    },
+    'en': {
+      'home': 'Home', 'films': 'Movies', 'series': 'Series', 'sports': 'Sports', 'new': 'New releases', 'my_list': 'My list',
+      'profiles': 'Profiles', 'profiles_help': 'Create, select or rename a profile on this device',
+      'iptv': 'IPTV playlists', 'iptv_help': 'Import and browse M3U / M3U8 files',
+      'history': 'Watch history', 'history_help': 'Continue watching your movies and series',
+      'addons': 'Settings & Add-ons', 'addons_help': 'Manage catalogue extensions',
+      'settings': 'Settings', 'settings_help': 'Adjust player behaviour',
+      'app_settings': 'App settings', 'video_player': 'Video player',
+      'hide_delay_help': 'Time before player controls hide automatically during playback.',
+      'hide_after': 'Hide controls after', 'close': 'Close',
+      'search_channel': 'Search channels…', 'import_playlist': 'Import a playlist',
+      'no_playlist': 'No playlist imported', 'no_playlist_help': 'Import an .m3u or .m3u8 file from your device. Channels are saved locally.',
+      'history_empty': 'Your watch history is empty', 'history_empty_help': 'Movies and series you watch will appear here.',
+      'language': 'App language', 'french': 'Français', 'english': 'English', 'creole': 'Mauritian Creole',
+    },
+    'mfe': {
+      'home': 'Lakaz', 'films': 'Fil', 'series': 'Seri', 'sports': 'Sport', 'new': 'Nouvo', 'my_list': 'Mo lalis',
+      'profiles': 'Profil', 'profiles_help': 'Kre enn profil, swazir li ouswa sanz so nom lor sa laparey-la',
+      'iptv': 'Playlists IPTV', 'iptv_help': 'Enport ek get to bann fichier M3U / M3U8',
+      'history': 'Listwar lektir', 'history_help': 'Kontign get to film ek seri',
+      'addons': 'Paramet ek Add-ons', 'addons_help': 'Zere bann ekstansion katalog',
+      'settings': 'Paramet', 'settings_help': 'Regl manier ki player fonksione',
+      'app_settings': 'Paramet aplikasyon', 'video_player': 'Player video',
+      'hide_delay_help': 'Komie letan avan ki bann kontrol player kasiet pandan lektir.',
+      'hide_after': 'Kasiet bann kontrol apre', 'close': 'Ferme',
+      'search_channel': 'Rod enn senn…', 'import_playlist': 'Enport enn playlist',
+      'no_playlist': 'Pena playlist ki finn enporte', 'no_playlist_help': 'Enport enn fichier .m3u ouswa .m3u8 depi to laparey. Bann senn pou garde lor laparey-la.',
+      'history_empty': 'To listwar lektir vid', 'history_empty_help': 'Bann film ek seri ki to get pou aparet isi.',
+      'language': 'Langaz aplikasyon', 'french': 'Franse', 'english': 'Angle', 'creole': 'Kreol Morisien',
+    },
+  };
+  return values[_appLanguageCode.value]?[key] ?? values['fr']![key] ?? key;
+}
+
 
 List<Map<String, String>> parseM3uPlaylist(String content) {
   final channels = <Map<String, String>>[];
@@ -55,10 +108,15 @@ List<Map<String, String>> parseM3uPlaylist(String content) {
   return channels;
 }
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
   MediaKit.ensureInitialized();
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final language = prefs.getString('app_language_code') ?? 'fr';
+    if (['fr', 'en', 'mfe'].contains(language)) _appLanguageCode.value = language;
+  } catch (_) {}
   runApp(const UltimateStreamApp());
 }
 
@@ -72,6 +130,9 @@ class UltimateStreamApp extends StatelessWidget {
       brightness: Brightness.dark,
       surface: _surface,
     );
+    return ValueListenableBuilder<String>(
+      valueListenable: _appLanguageCode,
+      builder: (context, language, _) {
     return MaterialApp(
       title: 'Ultimate Stream',
       debugShowCheckedModeBanner: false,
@@ -107,6 +168,8 @@ class UltimateStreamApp extends StatelessWidget {
         child: const HomeShell(),
       ),
     );
+      },
+    );
   }
 }
 
@@ -121,38 +184,14 @@ class _HomeShellState extends State<HomeShell> {
   int selectedIndex = 0;
   int _profileRefreshKey = 0;
 
-  static const destinations = <NavigationDestination>[
-    NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home_rounded),
-      label: 'Accueil',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.movie_outlined),
-      selectedIcon: Icon(Icons.movie_rounded),
-      label: 'Films',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.live_tv_outlined),
-      selectedIcon: Icon(Icons.live_tv_rounded),
-      label: 'Séries',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.sports_soccer_outlined),
-      selectedIcon: Icon(Icons.sports_soccer_rounded),
-      label: 'Sports',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.new_releases_outlined),
-      selectedIcon: Icon(Icons.new_releases_rounded),
-      label: 'Nouveautés',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.bookmark_border_rounded),
-      selectedIcon: Icon(Icons.bookmark_rounded),
-      label: 'Ma liste',
-    ),
-  ];
+  List<NavigationDestination> get destinations => [
+    NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: _t('home')),
+    NavigationDestination(icon: const Icon(Icons.movie_outlined), selectedIcon: const Icon(Icons.movie_rounded), label: _t('films')),
+    NavigationDestination(icon: const Icon(Icons.live_tv_outlined), selectedIcon: const Icon(Icons.live_tv_rounded), label: _t('series')),
+    NavigationDestination(icon: const Icon(Icons.sports_soccer_outlined), selectedIcon: const Icon(Icons.sports_soccer_rounded), label: _t('sports')),
+    NavigationDestination(icon: const Icon(Icons.new_releases_outlined), selectedIcon: const Icon(Icons.new_releases_rounded), label: _t('new')),
+    NavigationDestination(icon: const Icon(Icons.bookmark_border_rounded), selectedIcon: const Icon(Icons.bookmark_rounded), label: _t('my_list')),
+  ];;
 
   void _select(int index) => setState(() => selectedIndex = index);
 
@@ -177,8 +216,8 @@ class _HomeShellState extends State<HomeShell> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person)),
-            title: const Text('Profils'),
-            subtitle: const Text('Créer, sélectionner ou renommer un profil sur cet appareil'),
+            title: Text(_t('profiles')),
+            subtitle: Text(_t('profiles_help')),
             onTap: () {
               Navigator.pop(sheetContext);
               showDialog<void>(context: context, builder: (_) => const _ProfileManagerDialog()).then((_) {
@@ -188,8 +227,8 @@ class _HomeShellState extends State<HomeShell> {
           ),
           ListTile(
             leading: const Icon(Icons.playlist_play_rounded),
-            title: const Text('Playlists IPTV'),
-            subtitle: const Text('Importer et parcourir vos fichiers M3U / M3U8'),
+            title: Text(_t('iptv')),
+            subtitle: Text(_t('iptv_help')),
             onTap: () {
               Navigator.pop(sheetContext);
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const IptvPlaylistPage()));
@@ -197,8 +236,8 @@ class _HomeShellState extends State<HomeShell> {
           ),
           ListTile(
             leading: const Icon(Icons.history_rounded),
-            title: const Text('Historique de lecture'),
-            subtitle: const Text('Reprendre vos films et séries'),
+            title: Text(_t('history')),
+            subtitle: Text(_t('history_help')),
             onTap: () {
               Navigator.pop(sheetContext);
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WatchHistoryPage()));
@@ -206,8 +245,8 @@ class _HomeShellState extends State<HomeShell> {
           ),
           ListTile(
             leading: const Icon(Icons.extension_outlined),
-            title: const Text('Paramètres et Add-ons'),
-            subtitle: const Text('Gérer les extensions du catalogue'),
+            title: Text(_t('addons')),
+            subtitle: Text(_t('addons_help')),
             onTap: () {
               Navigator.pop(sheetContext);
               showDialog<void>(context: context, builder: (_) => const _AddonsSettingsDialog());
@@ -215,8 +254,8 @@ class _HomeShellState extends State<HomeShell> {
           ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),
-            title: const Text('Paramètres'),
-            subtitle: const Text('Régler le comportement du lecteur'),
+            title: Text(_t('settings')),
+            subtitle: Text(_t('settings_help')),
             onTap: () {
               Navigator.pop(sheetContext);
               showDialog<void>(context: context, builder: (_) => const _AppSettingsDialog());
@@ -265,7 +304,7 @@ class _HomeShellState extends State<HomeShell> {
       case 1:
         return SourceCatalogPage(
           key: ValueKey('films-$_profileRefreshKey'),
-          title: 'Films',
+          title: _t('films'),
           type: 'movie',
           emptyMessage:
               'Les films des add-ons activés apparaîtront ici.',
@@ -273,7 +312,7 @@ class _HomeShellState extends State<HomeShell> {
       case 2:
         return SourceCatalogPage(
           key: ValueKey('series-$_profileRefreshKey'),
-          title: 'Séries',
+          title: _t('series'),
           type: 'show',
           emptyMessage:
               'Les séries et leurs épisodes apparaîtront ici après activation d’un add-on.',
@@ -283,7 +322,7 @@ class _HomeShellState extends State<HomeShell> {
       case 4:
         return SourceCatalogPage(
           key: ValueKey('new-$_profileRefreshKey'),
-          title: 'Nouveautés',
+          title: _t('new'),
           type: 'all',
           emptyMessage:
               'Les nouveautés des add-ons activés apparaîtront ici.',
@@ -323,7 +362,7 @@ class _TopBar extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onProfile;
 
-  static const labels = ['Accueil', 'Films', 'Séries', 'Sports', 'Nouveautés', 'Ma liste'];
+  List<String> get labels => [_t('home'), _t('films'), _t('series'), _t('sports'), _t('new'), _t('my_list')];
 
   @override
   Widget build(BuildContext context) {
