@@ -1,3 +1,78 @@
+## [0.10.70-dev] - 2026-12-14
+
+### Documentation et cohérence
+- Correction du README : suppression de la section IPTV répétée et clarification du stockage de l’historique dans Supabase, séparé par installation et profil.
+- Précision maintenue : les profils restent liés à l’appareil et ne proposent pas de synchronisation entre plusieurs appareils.
+- Version Flutter portée à `0.10.70-dev+70` pour identifier les builds de cette étape.
+
+### Langue créole mauricienne et vérification du code
+- Le workflow traite les erreurs et avertissements d’analyse comme bloquants, mais laisse les suggestions de style de niveau info non bloquantes.
+- Réparation des fonctions réseau Flutter pour les favoris et l’historique après l’analyse CI ; les appels restent isolés par profil.
+- Correction des erreurs de syntaxe détectées par l’analyse Flutter dans les réglages et l’import IPTV ; les pages d’historique/profils utilisent des branches de chargement explicites.
+- Ajout du choix Français / English / Kreol Morisien dans les paramètres ; le choix est sauvegardé sur l’appareil.
+- Première traduction des sections principales (navigation, profils, playlists IPTV, historique, paramètres et commandes principales du lecteur) en créole mauricien, avec code de langue `mfe`.
+- Nettoyage d’une duplication accidentelle du code Flutter et correction des widgets de chargement pour préserver la compilation.
+- La traduction de tous les écrans secondaires, des détails de films/séries et des modules sportifs reste à compléter dans une prochaine passe.
+
+## [0.10.69-dev] - 2026-12-14
+
+### Profils d’appareil, favoris et reprise de lecture
+- Complément : les vérifications d’activation des add-ons pour le sport et la lecture utilisent maintenant aussi le profil sélectionné, et non plus le profil principal par défaut.
+- Ajout d’une gestion de six profils maximum par installation : création, sélection, renommage et suppression ; le profil principal ne peut pas être supprimé.
+- Séparation des favoris et des préférences d’add-ons par profil actif.
+- Ajout de l’historique Films/Séries : progression enregistrée périodiquement, affichage de la progression, suppression d’une entrée et reprise à la dernière position connue.
+- Migration Supabase additive avec tables `app_profiles`, `app_favorites` et `app_watch_state`, indexées par installation et profil.
+- Activation de RLS et accès aux nouvelles tables réservé au rôle serveur `service_role` ; aucun droit de lecture n’est accordé à `anon`.
+- Identifiant d’installation désormais conservé dans SharedPreferences, avec migration de l’ancien fichier local pour éviter de perdre les données existantes après une mise à jour.
+- Les profils actuels sont des profils d’appareil, pas des comptes utilisateurs : ils ne fournissent pas encore de connexion sécurisée ni de synchronisation entre appareils.
+
+### Playlists IPTV et commandes TV
+- Import local de playlists M3U/M3U8, recherche de chaînes, filtre par groupe et lancement dans le lecteur intégré.
+- Limite de 5 Mo par fichier, 5 000 chaînes par import et validation des protocoles réseau ; les URL locales et les logos non HTTPS sont ignorés.
+- Ajout de commandes clavier/télécommande dans le lecteur : Entrée/Espace pour lecture-pause, gauche/droite pour avancer ou reculer de 10 secondes, haut/bas pour afficher les commandes et Échap pour revenir.
+- Le menu Paramètres ouvre un réglage réel du délai de masquage des commandes, distinct de la gestion des add-ons.
+- Correction d’une référence d’identifiant dans la route Stremio des flux sportifs : la route utilise désormais l’identifiant de l’événement demandé.
+- Le workflow GitHub Actions exécute maintenant aussi les tests unitaires Node.js du serveur d’administration.
+- Tests Flutter, analyse, APK Android Mobile/TV et build Windows à confirmer par GitHub Actions ; déploiement Render à confirmer séparément.
+
+## [0.10.68-dev] - 2026-12-14
+
+### Playlists IPTV et séparation des paramètres
+- Ajout d’un import local de playlists M3U/M3U8 sur Android et Windows, avec validation des URL réseau et limite de taille de fichier à 5 Mo.
+- Lecture des chaînes depuis la liste importée, recherche par nom et filtre par groupe ; les entrées sont conservées localement sur l’appareil.
+- Les URL locales et les schémas non autorisés sont ignorés ; les logos distants ne sont affichés que lorsqu’ils utilisent HTTPS.
+- Le menu Paramètres ouvre maintenant un véritable panneau de réglage du délai de masquage des commandes du lecteur, distinct de la gestion des add-ons.
+- Ajout d’un test unitaire du parseur M3U. Les builds et tests complets restent à confirmer par GitHub Actions.
+- Les profils multi-utilisateurs et l’historique cloud ne sont pas inclus dans cette étape : ils nécessitent une migration Supabase et une stratégie d’identité distincte.
+
+## [0.10.67-dev] - 2026-12-14
+
+### Barre de progression interactive du lecteur
+- Ajout d'une timeline sous les commandes centrales du lecteur plein écran : position actuelle à gauche et durée totale à droite.
+- Le curseur peut être déplacé au toucher sur Android ou à la souris sur Windows ; la lecture saute à la position choisie.
+- Le temps affiché suit la lecture et se met à jour pendant le déplacement du curseur.
+- La timeline apparaît lorsque le moteur fournit une durée exploitable ; certains flux en direct ou certaines sources non seekables ne permettent pas l'avance/retour.
+- Aucun moteur, URL, add-on ou protocole existant n'est remplacé ; tests, analyse Flutter et builds à confirmer par CI.
+
+## [0.10.66-dev] - 2026-12-14
+
+### Fiabilité du lecteur et retours de connexion
+- Le lecteur arrête maintenant la session précédente avant de relancer un flux, afin d'éviter de superposer des tentatives de lecture.
+- Une tentative devenue obsolète est abandonnée avant l'ouverture de la source, ce qui évite qu'une ancienne reconnexion prenne le dessus sur la plus récente.
+- Ajout d'un délai maximal de 35 secondes à l'ouverture d'un flux, avec un message de diagnostic compréhensible et un nettoyage du lecteur en cas d'échec.
+- L'état de mise en mémoire tampon affiche maintenant un indicateur central « Reconnexion au flux… » en plus de la barre de progression.
+- Le moteur Media Kit, les URL des sources, les add-ons et les formats existants sont conservés.
+- Analyse Flutter, tests et builds Android Mobile/TV et Windows à confirmer par GitHub Actions.
+
+## [0.10.65-dev] - 2026-12-14
+
+### Refonte visuelle de l’accueil (première étape)
+- Remplacement du bandeau d’accueil encadré par une grande mise en avant immersive, sans modifier les routes API ni les modèles de catalogue.
+- Priorité à l’image de fond paysage (`backdropUrl`) lorsqu’elle existe, avec retour automatique à l’affiche déjà utilisée si elle n’est pas disponible.
+- Ajout d’un dégradé de lisibilité, d’informations de titre, d’une typographie responsive et de boutons d’action plus visibles.
+- Conservation de l’ouverture de la fiche existante et de la navigation vers le catalogue ; aucune fonction de lecture ou source n’est remplacée.
+- Analyse Flutter, tests et builds Android Mobile/TV et Windows à confirmer par GitHub Actions.
+
 ## [0.10.64-dev] - 2026-12-14
 
 ### Corrigé

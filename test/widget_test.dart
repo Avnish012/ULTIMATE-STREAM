@@ -3,6 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ultimate_stream/main.dart';
 
 void main() {
+  test('analyse correctement une playlist M3U', () {
+    final channels = parseM3uPlaylist('''#EXTM3U\n#EXTINF:-1 tvg-logo="https://img.example/logo.png" group-title="Actualités",Info TV\nhttps://stream.example/live.m3u8\n#EXTINF:-1 group-title="Sport",Sport TV\nhttps://stream.example/sport.ts\n#EXTINF:-1,URL locale interdite\nfile:///etc/passwd\n''');
+    expect(channels, hasLength(2));
+    expect(channels.first['title'], 'Info TV');
+    expect(channels.first['group'], 'Actualités');
+    expect(channels.first['logo'], 'https://img.example/logo.png');
+    expect(channels.last['url'], 'https://stream.example/sport.ts');
+  });
+
   testWidgets('affiche l’accueil Ultimate Stream au style cinéma', (tester) async {
     await tester.pumpWidget(const UltimateStreamApp());
 

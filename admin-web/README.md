@@ -15,7 +15,7 @@ Dans Render → Environment, configurer :
 - `ADMIN_USERNAME` : identifiant administrateur.
 - `ADMIN_PASSWORD_HASH` : hash généré avec `npm run create-admin-hash` depuis `admin-web`.
 - `ULTIMATE_STREAM_APP_API_KEY` : clé aléatoire d'au moins 32 caractères utilisée par l'application Flutter.
-- `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` : accès serveur au registre d'extensions et aux favoris.
+- `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` (ou `SUPABASE_SECRET_KEY`) : accès serveur au registre d'extensions, aux profils d'appareil, aux favoris et à l'historique. Ne jamais exposer cette clé à Flutter.
 - `TMDB_API_KEY` : clé API v3 TMDB (32 caractères hexadécimaux), acceptée pour le catalogue et les fiches publiques. Elle est envoyée comme paramètre `api_key` par le serveur.
 - `TMDB_READ_ACCESS_TOKEN` : **API Read Access Token (v4)**, facultatif si la clé v3 est déjà configurée. Lorsqu'il est présent, il est prioritaire et envoyé comme `Authorization: Bearer`. Les deux secrets restent côté serveur ; ne les placez jamais dans Flutter ni dans GitHub.
 
@@ -48,9 +48,11 @@ La clé incluse dans une application distribuée peut être extraite ; elle ne r
 - Agrégation des catalogues JSON des extensions actives.
 - Résolution de lecture par connecteur et contrôle des URL HTTPS.
 - Métadonnées TMDB : recherche, fiches, distribution, saisons et épisodes.
-- Tests du manifeste et du transport sécurisé.
+- Tests du manifeste, du transport sécurisé, du normaliseur de lecture, de l’adaptateur Stremio et de l’authentification TMDB.
+- Ces tests sont exécutés automatiquement dans le workflow GitHub Actions.
 
 ## Limites actuelles
 - Aucun fournisseur de catalogue n'est préinstallé : l'administrateur doit ajouter des connecteurs autorisés et compatibles.
-- Le système complet de profils et l'identité sécurisée par profil restent à développer.
+- Les profils sont liés à l’identifiant d’installation ; ils ne constituent pas encore des comptes Supabase Auth et ne synchronisent pas entre appareils.
+- La migration `supabase/migrations/20261214055959_add_device_profiles_favorites_watch_history.sql` crée les tables de profils, favoris et progression ; les tables utilisent RLS et n’accordent l’accès qu’au rôle serveur.
 - Les flux nécessitent une autorisation du fournisseur et une compatibilité avec le lecteur intégré.

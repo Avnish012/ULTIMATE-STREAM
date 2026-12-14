@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart' hide Column;
 import 'package:flutter/widgets.dart' show Column;
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -17,11 +19,107 @@ const _background = Color(0xFF080808);
 const _surface = Color(0xFF171717);
 const _muted = Color(0xFFAAAAAA);
 const _red = Color(0xFFE50914);
+final ValueNotifier<int> _playerControlsHideDelaySeconds = ValueNotifier<int>(4);
+final ValueNotifier<String> _appLanguageCode = ValueNotifier<String>('fr');
 
-void main() {
+String _t(String key) {
+  const values = <String, Map<String, String>>{
+    'fr': {
+      'search': 'Rechercher', 'back': 'Retour', 'audio': 'Audio', 'subtitles': 'Sous-titres', 'speed': 'Vitesse de lecture', 'normal': 'Normale', 'reload': 'Recharger', 'loading_stream': 'Connexion au flux…', 'playback_unavailable': 'Lecture indisponible', 'retry': 'Réessayer', 'reconnecting': 'Reconnexion au flux…',
+      'home': 'Accueil', 'films': 'Films', 'series': 'Séries', 'sports': 'Sports', 'new': 'Nouveautés', 'my_list': 'Ma liste',
+      'profiles': 'Profils', 'profiles_help': 'Créer, sélectionner ou renommer un profil sur cet appareil',
+      'iptv': 'Playlists IPTV', 'iptv_help': 'Importer et parcourir vos fichiers M3U / M3U8',
+      'history': 'Historique de lecture', 'history_help': 'Reprendre vos films et séries',
+      'addons': 'Paramètres et Add-ons', 'addons_help': 'Gérer les extensions du catalogue',
+      'settings': 'Paramètres', 'settings_help': 'Régler le comportement du lecteur',
+      'app_settings': 'Paramètres de l’application', 'video_player': 'Lecteur vidéo',
+      'hide_delay_help': 'Délai avant le masquage automatique des commandes pendant la lecture.',
+      'hide_after': 'Masquer les commandes après', 'close': 'Fermer',
+      'search_channel': 'Rechercher une chaîne…', 'import_playlist': 'Importer une playlist',
+      'no_playlist': 'Aucune playlist importée', 'no_playlist_help': 'Importez un fichier .m3u ou .m3u8 depuis votre appareil. Les chaînes seront conservées localement.',
+      'history_empty': 'Votre historique est vide', 'history_empty_help': 'Les films et séries regardés apparaîtront ici.',
+      'language': 'Langue de l’application', 'french': 'Français', 'english': 'English', 'creole': 'Kreol Morisien',
+    },
+    'en': {
+      'search': 'Search', 'back': 'Back', 'audio': 'Audio', 'subtitles': 'Subtitles', 'speed': 'Playback speed', 'normal': 'Normal', 'reload': 'Reload', 'loading_stream': 'Connecting to stream…', 'playback_unavailable': 'Playback unavailable', 'retry': 'Retry', 'reconnecting': 'Reconnecting to stream…',
+      'home': 'Home', 'films': 'Movies', 'series': 'Series', 'sports': 'Sports', 'new': 'New releases', 'my_list': 'My list',
+      'profiles': 'Profiles', 'profiles_help': 'Create, select or rename a profile on this device',
+      'iptv': 'IPTV playlists', 'iptv_help': 'Import and browse M3U / M3U8 files',
+      'history': 'Watch history', 'history_help': 'Continue watching your movies and series',
+      'addons': 'Settings & Add-ons', 'addons_help': 'Manage catalogue extensions',
+      'settings': 'Settings', 'settings_help': 'Adjust player behaviour',
+      'app_settings': 'App settings', 'video_player': 'Video player',
+      'hide_delay_help': 'Time before player controls hide automatically during playback.',
+      'hide_after': 'Hide controls after', 'close': 'Close',
+      'search_channel': 'Search channels…', 'import_playlist': 'Import a playlist',
+      'no_playlist': 'No playlist imported', 'no_playlist_help': 'Import an .m3u or .m3u8 file from your device. Channels are saved locally.',
+      'history_empty': 'Your watch history is empty', 'history_empty_help': 'Movies and series you watch will appear here.',
+      'language': 'App language', 'french': 'Français', 'english': 'English', 'creole': 'Mauritian Creole',
+    },
+    'mfe': {
+      'search': 'Rodé', 'back': 'Retour', 'audio': 'Audio', 'subtitles': 'Soutit', 'speed': 'Vitess lektir', 'normal': 'Normal', 'reload': 'Rekarge', 'loading_stream': 'Pe konekte ar flux…', 'playback_unavailable': 'Lektir pa disponib', 'retry': 'Esey ankor', 'reconnecting': 'Pe rekonekte ar flux…',
+      'home': 'Lakaz', 'films': 'Fil', 'series': 'Seri', 'sports': 'Sport', 'new': 'Nouvo', 'my_list': 'Mo lalis',
+      'profiles': 'Profil', 'profiles_help': 'Kre enn profil, swazir li ouswa sanz so nom lor sa laparey-la',
+      'iptv': 'Playlists IPTV', 'iptv_help': 'Enport ek get to bann fichier M3U / M3U8',
+      'history': 'Listwar lektir', 'history_help': 'Kontign get to film ek seri',
+      'addons': 'Paramet ek Add-ons', 'addons_help': 'Zere bann ekstansion katalog',
+      'settings': 'Paramet', 'settings_help': 'Regl manier ki player fonksione',
+      'app_settings': 'Paramet aplikasyon', 'video_player': 'Player video',
+      'hide_delay_help': 'Komie letan avan ki bann kontrol player kasiet pandan lektir.',
+      'hide_after': 'Kasiet bann kontrol apre', 'close': 'Ferme',
+      'search_channel': 'Rod enn senn…', 'import_playlist': 'Enport enn playlist',
+      'no_playlist': 'Pena playlist ki finn enporte', 'no_playlist_help': 'Enport enn fichier .m3u ouswa .m3u8 depi to laparey. Bann senn pou garde lor laparey-la.',
+      'history_empty': 'To listwar lektir vid', 'history_empty_help': 'Bann film ek seri ki to get pou aparet isi.',
+      'language': 'Langaz aplikasyon', 'french': 'Franse', 'english': 'Angle', 'creole': 'Kreol Morisien',
+    },
+  };
+  return values[_appLanguageCode.value]?[key] ?? values['fr']![key] ?? key;
+}
+
+
+List<Map<String, String>> parseM3uPlaylist(String content) {
+  final channels = <Map<String, String>>[];
+  String title = '';
+  String group = '';
+  String logo = '';
+  for (final rawLine in content.replaceAll('\r', '').split('\n')) {
+    final line = rawLine.trim();
+    if (line.isEmpty) continue;
+    if (line.startsWith('#EXTINF:', 0)) {
+      final comma = line.indexOf(',');
+      title = comma >= 0 && comma < line.length - 1 ? line.substring(comma + 1).trim() : '';
+      group = RegExp(r'group-title="([^"]*)"', caseSensitive: false).firstMatch(line)?.group(1) ?? '';
+      logo = RegExp(r'tvg-logo="([^"]*)"', caseSensitive: false).firstMatch(line)?.group(1) ?? '';
+      continue;
+    }
+    if (line.startsWith('#')) continue;
+    final uri = Uri.tryParse(line);
+    const schemes = {'http', 'https', 'rtmp', 'rtmps', 'rtsp', 'udp', 'rtp', 'srt', 'rist'};
+    if (uri == null || !uri.hasAuthority || uri.host.isEmpty || !schemes.contains(uri.scheme.toLowerCase())) {
+      title = ''; group = ''; logo = '';
+      continue;
+    }
+    channels.add({
+      'title': title.isEmpty ? uri.host : title,
+      'group': group,
+      'logo': logo.startsWith('https://') ? logo : '',
+      'url': uri.toString(),
+    });
+    title = ''; group = ''; logo = '';
+    if (channels.length >= 5000) break;
+  }
+  return channels;
+}
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
   MediaKit.ensureInitialized();
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final language = prefs.getString('app_language_code') ?? 'fr';
+    if (['fr', 'en', 'mfe'].contains(language)) _appLanguageCode.value = language;
+  } catch (_) {}
   runApp(const UltimateStreamApp());
 }
 
@@ -35,6 +133,9 @@ class UltimateStreamApp extends StatelessWidget {
       brightness: Brightness.dark,
       surface: _surface,
     );
+    return ValueListenableBuilder<String>(
+      valueListenable: _appLanguageCode,
+      builder: (context, language, _) {
     return MaterialApp(
       title: 'Ultimate Stream',
       debugShowCheckedModeBanner: false,
@@ -70,6 +171,8 @@ class UltimateStreamApp extends StatelessWidget {
         child: const HomeShell(),
       ),
     );
+      },
+    );
   }
 }
 
@@ -82,38 +185,15 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int selectedIndex = 0;
+  int _profileRefreshKey = 0;
 
-  static const destinations = <NavigationDestination>[
-    NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home_rounded),
-      label: 'Accueil',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.movie_outlined),
-      selectedIcon: Icon(Icons.movie_rounded),
-      label: 'Films',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.live_tv_outlined),
-      selectedIcon: Icon(Icons.live_tv_rounded),
-      label: 'Séries',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.sports_soccer_outlined),
-      selectedIcon: Icon(Icons.sports_soccer_rounded),
-      label: 'Sports',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.new_releases_outlined),
-      selectedIcon: Icon(Icons.new_releases_rounded),
-      label: 'Nouveautés',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.bookmark_border_rounded),
-      selectedIcon: Icon(Icons.bookmark_rounded),
-      label: 'Ma liste',
-    ),
+  List<NavigationDestination> get destinations => [
+    NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: _t('home')),
+    NavigationDestination(icon: const Icon(Icons.movie_outlined), selectedIcon: const Icon(Icons.movie_rounded), label: _t('films')),
+    NavigationDestination(icon: const Icon(Icons.live_tv_outlined), selectedIcon: const Icon(Icons.live_tv_rounded), label: _t('series')),
+    NavigationDestination(icon: const Icon(Icons.sports_soccer_outlined), selectedIcon: const Icon(Icons.sports_soccer_rounded), label: _t('sports')),
+    NavigationDestination(icon: const Icon(Icons.new_releases_outlined), selectedIcon: const Icon(Icons.new_releases_rounded), label: _t('new')),
+    NavigationDestination(icon: const Icon(Icons.bookmark_border_rounded), selectedIcon: const Icon(Icons.bookmark_rounded), label: _t('my_list')),
   ];
 
   void _select(int index) => setState(() => selectedIndex = index);
@@ -137,11 +217,39 @@ class _HomeShellState extends State<HomeShell> {
       backgroundColor: _surface,
       builder: (sheetContext) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(leading: CircleAvatar(child: Icon(Icons.person)), title: Text('Profil par défaut'), subtitle: Text('Préférences de cette installation')),
+          ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.person)),
+            title: Text(_t('profiles')),
+            subtitle: Text(_t('profiles_help')),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              showDialog<void>(context: context, builder: (_) => const _ProfileManagerDialog()).then((_) {
+                if (mounted) setState(() => _profileRefreshKey++);
+              });
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.playlist_play_rounded),
+            title: Text(_t('iptv')),
+            subtitle: Text(_t('iptv_help')),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const IptvPlaylistPage()));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.history_rounded),
+            title: Text(_t('history')),
+            subtitle: Text(_t('history_help')),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WatchHistoryPage()));
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.extension_outlined),
-            title: const Text('Paramètres et Add-ons'),
-            subtitle: const Text('Gérer les extensions du catalogue'),
+            title: Text(_t('addons')),
+            subtitle: Text(_t('addons_help')),
             onTap: () {
               Navigator.pop(sheetContext);
               showDialog<void>(context: context, builder: (_) => const _AddonsSettingsDialog());
@@ -149,10 +257,11 @@ class _HomeShellState extends State<HomeShell> {
           ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),
-            title: const Text('Paramètres'),
+            title: Text(_t('settings')),
+            subtitle: Text(_t('settings_help')),
             onTap: () {
               Navigator.pop(sheetContext);
-              showDialog<void>(context: context, builder: (_) => const _AddonsSettingsDialog());
+              showDialog<void>(context: context, builder: (_) => const _AppSettingsDialog());
             },
           ),
           const SizedBox(height: 8),
@@ -196,30 +305,34 @@ class _HomeShellState extends State<HomeShell> {
   Widget _buildPage(double width) {
     switch (selectedIndex) {
       case 1:
-        return const SourceCatalogPage(
-          title: 'Films',
+        return SourceCatalogPage(
+          key: ValueKey('films-$_profileRefreshKey'),
+          title: _t('films'),
           type: 'movie',
           emptyMessage:
               'Les films des add-ons activés apparaîtront ici.',
         );
       case 2:
-        return const SourceCatalogPage(
-          title: 'Séries',
+        return SourceCatalogPage(
+          key: ValueKey('series-$_profileRefreshKey'),
+          title: _t('series'),
           type: 'show',
           emptyMessage:
               'Les séries et leurs épisodes apparaîtront ici après activation d’un add-on.',
         );
       case 3:
-        return const SportsPage();
+        return SportsPage(key: ValueKey('sports-$_profileRefreshKey'));
       case 4:
-        return const SourceCatalogPage(
-          title: 'Nouveautés',
+        return SourceCatalogPage(
+          key: ValueKey('new-$_profileRefreshKey'),
+          title: _t('new'),
           type: 'all',
           emptyMessage:
               'Les nouveautés des add-ons activés apparaîtront ici.',
         );
       case 5:
-        return const LibraryPage(
+        return LibraryPage(
+          key: ValueKey('library-$_profileRefreshKey'),
           title: 'Ma liste',
           subtitle: 'Gardez vos favoris à portée de main.',
           icon: Icons.bookmark_border_rounded,
@@ -252,7 +365,7 @@ class _TopBar extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onProfile;
 
-  static const labels = ['Accueil', 'Films', 'Séries', 'Sports', 'Nouveautés', 'Ma liste'];
+  List<String> get labels => [_t('home'), _t('films'), _t('series'), _t('sports'), _t('new'), _t('my_list')];
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +400,7 @@ class _TopBar extends StatelessWidget {
           const Spacer(),
           IconButton(
             onPressed: onSearch,
-            tooltip: 'Rechercher',
+            tooltip: _t('search'),
             icon: const Icon(Icons.search_rounded),
           ),
           IconButton(
@@ -328,6 +441,7 @@ class _HomePageState extends State<HomePage> {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-Installation-Id', await _getInstallationId());
+      request.headers.set('X-Profile-Key', await _getActiveProfileKey());
       final response = await request.close().timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) return {};
       final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -349,6 +463,7 @@ class _HomePageState extends State<HomePage> {
       unifiedRequest.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       unifiedRequest.headers.set(HttpHeaders.acceptHeader, 'application/json');
       unifiedRequest.headers.set('X-Installation-Id', await _getInstallationId());
+      unifiedRequest.headers.set('X-Profile-Key', await _getActiveProfileKey());
       final unifiedResponse = await unifiedRequest.close().timeout(const Duration(seconds: 25));
       if (unifiedResponse.statusCode == 200) {
         final decoded = jsonDecode(await unifiedResponse.transform(utf8.decoder).join());
@@ -368,6 +483,10 @@ class _HomePageState extends State<HomePage> {
     final poster = (item['posterUrl'] ?? '').toString();
     return poster.isEmpty ? null : poster;
   }
+  String? _backdrop(Map<String, dynamic> item) {
+    final backdrop = (item['backdropUrl'] ?? '').toString();
+    return backdrop.isEmpty ? null : backdrop;
+  }
   void _details(Map<String, dynamic> item) {
     _openDetailsPage(context, item);
   }
@@ -378,7 +497,7 @@ class _HomePageState extends State<HomePage> {
       final shows = snapshot.data != null && snapshot.data!.length > 1 ? snapshot.data![1] : <Map<String, dynamic>>[];
       final featured = movies.isNotEmpty ? movies.first : (shows.isNotEmpty ? shows.first : null);
       return SingleChildScrollView(key: const PageStorageKey<String>('home-scroll'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (featured != null) _StreamingHero(item: featured, imageUrl: _image(featured), onDetails: () => _details(featured), onExplore: widget.onExploreFilms)
+        if (featured != null) _StreamingHero(item: featured, imageUrl: _backdrop(featured) ?? _image(featured), onDetails: () => _details(featured), onExplore: widget.onExploreFilms)
         else const _WelcomeHero(),
         const SizedBox(height: 26),
         if (snapshot.connectionState == ConnectionState.waiting && movies.isEmpty && shows.isEmpty) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: _red))),
@@ -414,18 +533,55 @@ class _HomePageState extends State<HomePage> {
 
 
 Future<String> _getInstallationId() async {
+  final prefs = await SharedPreferences.getInstance();
+  final saved = prefs.getString('ultimate_stream_installation_id');
+  if (saved != null && RegExp(r'^[a-f0-9-]{36}$', caseSensitive: false).hasMatch(saved)) return saved;
   final file = File('${Directory.systemTemp.path}/ultimate_stream_installation_id');
   try {
     final existing = (await file.readAsString()).trim();
-    if (existing.length == 36) return existing;
+    if (RegExp(r'^[a-f0-9-]{36}$', caseSensitive: false).hasMatch(existing)) {
+      await prefs.setString('ultimate_stream_installation_id', existing);
+      return existing;
+    }
   } catch (_) {}
   final random = Random.secure();
-  final hex = List.generate(32, (_) => random.nextInt(16).toRadixString(16)).join();
-  final id = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-4${hex.substring(13, 16)}-${(8 + random.nextInt(4)).toRadixString(16)}${hex.substring(17, 20)}-${hex.substring(20, 32)}';
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+  final id = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20, 32)}';
+  await prefs.setString('ultimate_stream_installation_id', id);
   try { await file.writeAsString(id, flush: true); } catch (_) {}
   return id;
 }
 
+Future<String> _getActiveProfileKey() async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getString('active_profile_key') ?? 'default';
+}
+
+Future<Map<String, dynamic>> _profileRequest(
+  String method, {
+  String? profileKey,
+  Map<String, dynamic>? data,
+}) async {
+  if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw Exception('Configuration de l’API Ultimate Stream absente.');
+  final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  final suffix = profileKey == null ? '' : '/${Uri.encodeComponent(profileKey)}';
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+  try {
+    final request = await client.openUrl(method, Uri.parse('$base/api/app/profiles$suffix'));
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    request.headers.set('X-Installation-Id', await _getInstallationId());
+    request.headers.set('X-Profile-Key', await _getActiveProfileKey());
+    if (data != null) { request.headers.contentType = ContentType.json; request.write(jsonEncode(data)); }
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+    if (response.statusCode < 200 || response.statusCode >= 300) throw Exception(decoded is Map ? decoded['error'] ?? 'Gestion des profils impossible.' : 'Gestion des profils impossible.');
+    return decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{};
+  } finally { client.close(force: true); }
+}
 Future<Map<String, dynamic>> _favoriteRequest(String method, {Map<String, dynamic>? data, String? itemId, String? type}) async {
   if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw Exception('Configuration de l’API Ultimate Stream absente.');
   final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
@@ -436,6 +592,7 @@ Future<Map<String, dynamic>> _favoriteRequest(String method, {Map<String, dynami
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
     if (data != null) { request.headers.contentType = ContentType.json; request.write(jsonEncode(data)); }
     final response = await request.close().timeout(const Duration(seconds: 20));
     final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -451,6 +608,30 @@ Future<List<Map<String, dynamic>>> _loadFavorites() async {
   return raw is List ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() : <Map<String, dynamic>>[];
 }
 
+Future<Map<String, dynamic>> _watchStateRequest(
+  String method, {
+  Map<String, dynamic>? data,
+  String? itemId,
+  String? type,
+}) async {
+  if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw Exception('Configuration de l’API Ultimate Stream absente.');
+  final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  final query = method == 'DELETE' ? {'itemId': itemId ?? '', 'type': type ?? ''} : null;
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+  try {
+    final uri = Uri.parse('$base/api/app/watch-state').replace(queryParameters: query);
+    final request = await client.openUrl(method, uri);
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    request.headers.set('X-Installation-Id', await _getInstallationId());
+    request.headers.set('X-Profile-Key', await _getActiveProfileKey());
+    if (data != null) { request.headers.contentType = ContentType.json; request.write(jsonEncode(data)); }
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+    if (response.statusCode < 200 || response.statusCode >= 300) throw Exception(decoded is Map ? decoded['error'] ?? 'Historique indisponible.' : 'Historique indisponible.');
+    return decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{};
+  } finally { client.close(force: true); }
+}
 Future<Map<String, dynamic>> _fetchAppJson(String path) async {
   if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) {
     throw Exception("L’API Ultimate Stream n’est pas configurée.");
@@ -462,6 +643,7 @@ Future<Map<String, dynamic>> _fetchAppJson(String path) async {
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
     final response = await request.close().timeout(const Duration(seconds: 20));
     final body = await response.transform(utf8.decoder).join();
     final decoded = jsonDecode(body);
@@ -569,6 +751,7 @@ Future<Map<String, dynamic>> _postAppJson(String path, Map<String, dynamic> data
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
     request.headers.contentType = ContentType.json;
     request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
     request.write(jsonEncode(data));
     final response = await request.close().timeout(const Duration(seconds: 20));
     final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -700,6 +883,11 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
         builder: (_) => _DirectSourcePlayerPage(
           url: (selected!['url'] ?? '').toString(),
           title: (episodeTitle ?? widget.item['title'] ?? 'Lecture').toString(),
+          historyItemId: tmdbId.toInt().toString(),
+          historyType: mediaType == 'movie' ? 'movie' : 'show',
+          historySummary: (widget.item['summary'] ?? '').toString(),
+          historyYear: (widget.item['year'] ?? '').toString(),
+          historyPosterUrl: (widget.item['posterUrl'] ?? '').toString(),
         ),
       ));
     } catch (error) {
@@ -771,7 +959,7 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                               color: Colors.black.withValues(alpha: .48),
                               shape: const CircleBorder(),
                               child: IconButton(
-                                tooltip: 'Retour',
+                                tooltip: _t('back'),
                                 onPressed: () => Navigator.of(context).maybePop(),
                                 icon: const Icon(Icons.arrow_back_rounded),
                               ),
@@ -969,9 +1157,14 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
 }
 
 class _DirectSourcePlayerPage extends StatefulWidget {
-  const _DirectSourcePlayerPage({required this.url, required this.title});
+  const _DirectSourcePlayerPage({required this.url, required this.title, this.historyItemId, this.historyType, this.historySummary = '', this.historyYear = '', this.historyPosterUrl = ''});
   final String url;
   final String title;
+  final String? historyItemId;
+  final String? historyType;
+  final String historySummary;
+  final String historyYear;
+  final String historyPosterUrl;
 
   @override
   State<_DirectSourcePlayerPage> createState() => _DirectSourcePlayerPageState();
@@ -994,6 +1187,10 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   double _speed = 1.0;
   int _attempt = 0;
   Timer? _hideControlsTimer;
+  bool _isSeekingPlayback = false;
+  Duration _pendingSeekPosition = Duration.zero;
+  Timer? _historySaveTimer;
+  bool _historySaveInProgress = false;
 
   @override
   void initState() {
@@ -1068,22 +1265,193 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     final attempt = ++_attempt;
     if (mounted) setState(() { _opening = true; _error = null; _controlsVisible = true; });
     try {
-      await _player.open(Media(widget.url.trim()));
+      // Stop the previous session before retrying or switching the source.
+      await _player.stop();
+      if (!mounted || attempt != _attempt) return;
+      await _player.open(Media(widget.url.trim())).timeout(
+        const Duration(seconds: 35),
+        onTimeout: () => throw TimeoutException('Le flux ne répond pas après 35 secondes.'),
+      );
       if (mounted && attempt == _attempt) {
         setState(() => _opening = false);
+        _restoreWatchPosition();
+        _startHistoryTracking();
         _scheduleControlsHide();
       }
     } catch (error) {
+      if (attempt == _attempt) {
+        try {
+          await _player.stop();
+        } catch (_) {
+          // Keep the original playback error for the user.
+        }
+      }
       if (mounted && attempt == _attempt) {
-        setState(() { _opening = false; _error = error.toString(); _controlsVisible = true; });
+        final message = error is TimeoutException
+            ? 'Le flux ne répond pas après 35 secondes. Vérifie la source ou réessaie.'
+            : error.toString();
+        setState(() { _opening = false; _error = message; _controlsVisible = true; });
       }
     }
+  }
+
+  bool get _hasWatchHistory =>
+      widget.historyItemId != null &&
+      int.tryParse(widget.historyItemId ?? '') != null &&
+      (widget.historyType == 'movie' || widget.historyType == 'show');
+
+  Future<void> _restoreWatchPosition() async {
+    if (!_hasWatchHistory) return;
+    try {
+      final result = await _watchStateRequest('GET');
+      final raw = result['items'];
+      if (raw is! List) return;
+      final matches = raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).where((item) =>
+        item['item_id']?.toString() == widget.historyItemId && item['item_type'] == widget.historyType && item['completed'] != true).toList();
+      if (matches.isEmpty) return;
+      final savedMs = (matches.first['position_ms'] as num?)?.toInt() ?? 0;
+      final durationMs = (matches.first['duration_ms'] as num?)?.toInt() ?? 0;
+      if (savedMs < 30000 || durationMs <= 0 || savedMs >= durationMs - 30000) return;
+      await _player.seek(Duration(milliseconds: savedMs));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reprise de la lecture à votre dernière position.')));
+    } catch (_) {
+      // Resume is best-effort; playback must continue if history is unavailable.
+    }
+  }
+
+  void _startHistoryTracking() {
+    if (!_hasWatchHistory || _historySaveTimer != null) return;
+    _historySaveTimer = Timer.periodic(const Duration(seconds: 15), (_) => unawaited(_saveWatchState()));
+  }
+
+  Future<void> _saveWatchState() async {
+    if (!_hasWatchHistory || _historySaveInProgress || _opening || _error != null) return;
+    final position = _player.state.position;
+    final duration = _player.state.duration;
+    if (position <= Duration.zero || duration <= Duration.zero) return;
+    _historySaveInProgress = true;
+    try {
+      await _watchStateRequest('POST', data: {
+        'itemId': widget.historyItemId,
+        'type': widget.historyType,
+        'title': widget.title,
+        'summary': widget.historySummary,
+        'year': widget.historyYear,
+        'posterUrl': widget.historyPosterUrl,
+        'positionMs': position.inMilliseconds,
+        'durationMs': duration.inMilliseconds,
+      });
+    } catch (_) {
+      // A transient history failure must never interrupt the stream.
+    } finally {
+      _historySaveInProgress = false;
+    }
+  }
+
+  String _formatPlaybackTime(Duration value) {
+    final totalSeconds = value.inSeconds < 0 ? 0 : value.inSeconds;
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    return hours > 0 ? '$hours:$mm:$ss' : '$mm:$ss';
+  }
+
+  void _beginPlaybackSeek(double value) {
+    _hideControlsTimer?.cancel();
+    setState(() {
+      _isSeekingPlayback = true;
+      _pendingSeekPosition = Duration(milliseconds: value.round());
+      _controlsVisible = true;
+    });
+  }
+
+  void _updatePlaybackSeek(double value) {
+    setState(() {
+      _pendingSeekPosition = Duration(milliseconds: value.round());
+    });
+  }
+
+  Future<void> _finishPlaybackSeek(double value) async {
+    final target = Duration(milliseconds: value.round());
+    setState(() {
+      _pendingSeekPosition = target;
+      _isSeekingPlayback = false;
+    });
+    try {
+      await _player.seek(target);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cette source ne permet pas de déplacer la lecture.')),
+        );
+      }
+    }
+    unawaited(_saveWatchState());
+    _scheduleControlsHide();
+  }
+
+  Widget _playbackTimeline() {
+    return StreamBuilder<Duration>(
+      stream: _player.stream.duration,
+      initialData: _player.state.duration,
+      builder: (context, durationSnapshot) {
+        final duration = durationSnapshot.data ?? Duration.zero;
+        if (duration <= Duration.zero) return const SizedBox.shrink();
+        return StreamBuilder<Duration>(
+          stream: _player.stream.position,
+          initialData: _player.state.position,
+          builder: (context, positionSnapshot) {
+            final livePosition = positionSnapshot.data ?? Duration.zero;
+            final position = _isSeekingPlayback ? _pendingSeekPosition : livePosition;
+            final maxMs = duration.inMilliseconds.toDouble();
+            final value = position.inMilliseconds.toDouble().clamp(0.0, maxMs);
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: _red,
+                      inactiveTrackColor: Colors.white30,
+                      thumbColor: _red,
+                      overlayColor: _red.withValues(alpha: 0.18),
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                    ),
+                    child: Slider(
+                      min: 0,
+                      max: maxMs,
+                      value: value,
+                      onChangeStart: _beginPlaybackSeek,
+                      onChanged: _updatePlaybackSeek,
+                      onChangeEnd: _finishPlaybackSeek,
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(_formatPlaybackTime(position),
+                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                      Text(_formatPlaybackTime(duration),
+                        style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   void _scheduleControlsHide() {
     _hideControlsTimer?.cancel();
     if (!_controlsVisible || _opening || _error != null) return;
-    _hideControlsTimer = Timer(const Duration(seconds: 4), () {
+    _hideControlsTimer = Timer(Duration(seconds: _playerControlsHideDelaySeconds.value), () {
       if (mounted && _player.state.playing) setState(() => _controlsVisible = false);
     });
   }
@@ -1106,6 +1474,45 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     }
   }
 
+  Future<void> _seekBy(Duration offset) async {
+    final duration = _player.state.duration;
+    if (duration <= Duration.zero) return;
+    final target = _player.state.position + offset;
+    final clamped = target < Duration.zero ? Duration.zero : target > duration ? duration : target;
+    try {
+      await _player.seek(clamped);
+      _showControls();
+      unawaited(_saveWatchState());
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cette source ne permet pas de déplacer la lecture.')));
+    }
+  }
+
+  KeyEventResult _handlePlayerKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.enter) {
+      unawaited(_togglePlayback());
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      unawaited(_seekBy(const Duration(seconds: -10)));
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight) {
+      unawaited(_seekBy(const Duration(seconds: 10)));
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown) {
+      _showControls();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape) {
+      Navigator.maybePop(context);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
   Future<void> _chooseSpeed() async {
     const speeds = <double>[0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
     final selected = await showModalBottomSheet<double>(
@@ -1114,11 +1521,11 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
       builder: (context) => SafeArea(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Padding(padding: EdgeInsets.all(18), child: Text('Vitesse de lecture', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          Padding(padding: const EdgeInsets.all(18), child: Text(_t('speed'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
           for (final speed in speeds)
             ListTile(
               leading: Icon(speed == _speed ? Icons.check_circle : Icons.speed, color: speed == _speed ? _red : Colors.white70),
-              title: Text(speed == 1.0 ? 'Normale' : '$speed×'),
+              title: Text(speed == 1.0 ? _t('normal') : '$speed×'),
               onTap: () => Navigator.pop(context, speed),
             ),
         ],
@@ -1197,6 +1604,8 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   void dispose() {
     _attempt++;
     _hideControlsTimer?.cancel();
+    _historySaveTimer?.cancel();
+    unawaited(_saveWatchState());
     _player.dispose();
     _restoreSystemUi();
     super.dispose();
@@ -1207,7 +1616,10 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     final isLive = RegExp(r'\\b(live|direct)\\b', caseSensitive: false).hasMatch(widget.title);
     return Scaffold(
       backgroundColor: Colors.black,
-      body: GestureDetector(
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: _handlePlayerKey,
+        child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _showControls,
         child: Stack(
@@ -1218,14 +1630,14 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
               controls: (state) => const SizedBox.shrink(),
             ),
             if (_opening)
-              const ColoredBox(
-                color: Color(0x88000000),
+              ColoredBox(
+                color: const Color(0x88000000),
                 child: Center(child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(width: 40, height: 40, child: CircularProgressIndicator(color: _red, strokeWidth: 3)),
-                    SizedBox(height: 14),
-                    Text('Connexion au flux…', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 40, height: 40, child: CircularProgressIndicator(color: _red, strokeWidth: 3)),
+                    const SizedBox(height: 14),
+                    Text(_t('loading_stream'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
                   ],
                 )),
               ),
@@ -1237,11 +1649,11 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.wifi_off_rounded, color: _red, size: 46),
                     const SizedBox(height: 12),
-                    const Text('Lecture indisponible', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                    Text(_t('playback_unavailable'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
                     Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
                     const SizedBox(height: 18),
-                    FilledButton.icon(onPressed: _openSource, icon: const Icon(Icons.refresh_rounded), label: const Text('Réessayer')),
+                    FilledButton.icon(onPressed: _openSource, icon: const Icon(Icons.refresh_rounded), label: Text(_t('retry'))),
                   ]),
                 )),
               ),
@@ -1277,15 +1689,16 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                     ),
                   ),
                   const Spacer(),
+                  _playbackTimeline(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _fullscreenAction(Icons.audiotrack_rounded, 'Audio', _chooseAudioTrack),
-                        _fullscreenAction(Icons.closed_caption_rounded, 'Sous-titres', _chooseSubtitleTrack),
-                        _fullscreenAction(Icons.speed_rounded, _speed == 1 ? 'Vitesse' : '$_speed×', _chooseSpeed),
-                        _fullscreenAction(Icons.refresh_rounded, 'Recharger', _openSource),
+                        _fullscreenAction(Icons.audiotrack_rounded, _t('audio'), _chooseAudioTrack),
+                        _fullscreenAction(Icons.closed_caption_rounded, _t('subtitles'), _chooseSubtitleTrack),
+                        _fullscreenAction(Icons.speed_rounded, _speed == 1 ? _t('speed') : '$_speed×', _chooseSpeed),
+                        _fullscreenAction(Icons.refresh_rounded, _t('reload'), _openSource),
                       ],
                     ),
                   ),
@@ -1296,10 +1709,54 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                 stream: _player.stream.buffering,
                 initialData: false,
                 builder: (context, snapshot) => snapshot.data == true
-                    ? const Align(alignment: Alignment.topCenter, child: LinearProgressIndicator(minHeight: 3, color: _red, backgroundColor: Colors.white12))
+                    ? Stack(
+                        children: [
+                          const Align(
+                            alignment: Alignment.topCenter,
+                            child: LinearProgressIndicator(
+                              minHeight: 3,
+                              color: _red,
+                              backgroundColor: Colors.white12,
+                            ),
+                          ),
+                          Center(
+                            child: DecoratedBox(
+                              decoration: const BoxDecoration(
+                                color: Color(0xB8000000),
+                                borderRadius: BorderRadius.all(Radius.circular(12)),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      width: 19,
+                                      height: 19,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: _red,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      _t('reconnecting'),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
                     : const SizedBox.shrink(),
               ),
           ],
+        ),
         ),
       ),
     );
@@ -1327,19 +1784,179 @@ class _WelcomeHero extends StatelessWidget {
 }
 
 class _StreamingHero extends StatelessWidget {
-  const _StreamingHero({required this.item, required this.imageUrl, required this.onDetails, required this.onExplore});
-  final Map<String, dynamic> item; final String? imageUrl; final VoidCallback onDetails; final VoidCallback onExplore;
-  @override Widget build(BuildContext context) => Container(height: 390, width: double.infinity, margin: const EdgeInsets.fromLTRB(12, 4, 12, 0), clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: _surface), child: Stack(fit: StackFit.expand, children: [
-      if (imageUrl != null) CachedNetworkImage(imageUrl: imageUrl!, httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer $_apiKey'}, fit: BoxFit.cover, alignment: Alignment.topCenter, errorWidget: (_, __, ___) => Container(color: _surface)),
-      const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x22000000), Color(0xFF080808)], stops: [0.15, 1]))),
-      Positioned(left: 22, right: 22, bottom: 22, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('À LA UNE', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 11)), const SizedBox(height: 8),
-        Text((item['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 29, height: 1.05, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black, blurRadius: 12)])),
-        const SizedBox(height: 8), Text((item['summary'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, height: 1.4)),
-        const SizedBox(height: 14), Wrap(spacing: 10, children: [FilledButton.icon(onPressed: onDetails, icon: const Icon(Icons.info_outline), label: const Text('Plus d’infos')), OutlinedButton.icon(onPressed: onExplore, icon: const Icon(Icons.grid_view_rounded), label: const Text('Catalogue'))]),
-      ])),
-    ]));
+  const _StreamingHero({
+    required this.item,
+    required this.imageUrl,
+    required this.onDetails,
+    required this.onExplore,
+  });
+
+  final Map<String, dynamic> item;
+  final String? imageUrl;
+  final VoidCallback onDetails;
+  final VoidCallback onExplore;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 850;
+    final heroHeight = wide ? 560.0 : 470.0;
+    final posterUrl = (item['posterUrl'] ?? '').toString();
+    final imageHeaders = posterUrl.isNotEmpty && imageUrl == posterUrl
+        ? null
+        : {'Authorization': 'Bearer $_apiKey'};
+    final title = (item['title'] ?? 'À découvrir').toString();
+    final summary = (item['summary'] ?? '').toString();
+    final year = (item['year'] ?? '').toString();
+    final type = (item['type'] ?? item['mediaType'] ?? '').toString();
+    final metadata = [
+      if (year.isNotEmpty) year,
+      if (type == 'movie' || type == 'film') 'Film',
+      if (type == 'show' || type == 'tv') 'Série',
+    ];
+
+    return SizedBox(
+      height: heroHeight,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (imageUrl != null)
+            CachedNetworkImage(
+              imageUrl: imageUrl!,
+              httpHeaders: imageHeaders,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorWidget: (_, __, ___) =>
+                  const ColoredBox(color: _surface),
+            )
+          else
+            const ColoredBox(color: _surface),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x99000000),
+                  Color(0x16000000),
+                  Color(0xF5080808),
+                ],
+                stops: [0, 0.42, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            left: wide ? 56 : 22,
+            right: wide ? 56 : 22,
+            bottom: wide ? 54 : 30,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: _red,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      const Text(
+                        'ULTIMATE STREAM  •  À LA UNE',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: wide ? 46 : 32,
+                      height: 1.02,
+                      fontWeight: FontWeight.w900,
+                      shadows: const [
+                        Shadow(color: Colors.black, blurRadius: 16),
+                      ],
+                    ),
+                  ),
+                  if (metadata.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      metadata.join('  •  '),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                  if (summary.isNotEmpty) ...[
+                    const SizedBox(height: 9),
+                    Text(
+                      summary,
+                      maxLines: wide ? 3 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        height: 1.4,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: onDetails,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Voir le titre'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: onExplore,
+                        icon: const Icon(Icons.grid_view_rounded),
+                        label: const Text('Explorer'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white54),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PosterRail extends StatelessWidget {
@@ -1889,6 +2506,7 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
       final response = await request.close().timeout(const Duration(seconds: 35));
       final body = await response.transform(utf8.decoder).join();
       dynamic decoded;
@@ -2046,6 +2664,7 @@ class _SearchDialogState extends State<_SearchDialog> {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
       final response = await request.close().timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) return [];
       final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -2176,3 +2795,570 @@ class _SearchDialogState extends State<_SearchDialog> {
   }
 }
 
+
+
+
+class WatchHistoryPage extends StatefulWidget {
+  const WatchHistoryPage({super.key});
+  @override
+  State<WatchHistoryPage> createState() => _WatchHistoryPageState();
+}
+
+class _WatchHistoryPageState extends State<WatchHistoryPage> {
+  late Future<List<Map<String, dynamic>>> _history = _loadHistory();
+
+  Future<List<Map<String, dynamic>>> _loadHistory() async {
+    final result = await _watchStateRequest('GET');
+    final raw = result['items'];
+    return raw is List ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() : <Map<String, dynamic>>[];
+  }
+
+  Future<void> _refresh() async {
+    final next = _loadHistory();
+    setState(() => _history = next);
+    await next;
+  }
+
+  Future<void> _remove(Map<String, dynamic> item) async {
+    try {
+      await _watchStateRequest('DELETE', itemId: item['item_id'].toString(), type: item['item_type'].toString());
+      await _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(_t('history')), actions: [
+        IconButton(tooltip: 'Actualiser', onPressed: _refresh, icon: const Icon(Icons.refresh)),
+      ]),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _history,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(color: _red));
+          if (snapshot.hasError) {
+            return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.cloud_off_outlined, size: 46, color: _red),
+              const SizedBox(height: 12),
+              Text(snapshot.error.toString(), textAlign: TextAlign.center),
+              TextButton(onPressed: _refresh, child: Text(_t('retry'))),
+            ]));
+          }
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) {
+            return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.history_rounded, size: 54, color: _muted),
+              const SizedBox(height: 12),
+              Text(_t('history_empty'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text(_t('history_empty_help'), style: const TextStyle(color: _muted)),
+            ]));
+          }
+          return RefreshIndicator(
+            color: _red,
+            onRefresh: _refresh,
+            child: ListView.separated(
+              padding: const EdgeInsets.all(14),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const Divider(color: Colors.white12),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final position = (item['position_ms'] as num?)?.toInt() ?? 0;
+                final duration = (item['duration_ms'] as num?)?.toInt() ?? 0;
+                final progress = duration > 0 ? (position / duration).clamp(0.0, 1.0) : 0.0;
+                final poster = (item['poster_url'] ?? '').toString();
+                final type = item['item_type'] == 'movie' ? 'movie' : 'tv';
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(vertical: 5),
+                  leading: SizedBox(
+                    width: 54,
+                    height: 78,
+                    child: poster.startsWith('https://')
+                      ? CachedNetworkImage(imageUrl: poster, fit: BoxFit.cover, errorWidget: (_, __, ___) => const Icon(Icons.movie_outlined))
+                      : const Icon(Icons.movie_outlined, color: _muted),
+                  ),
+                  title: Text((item['title'] ?? 'Sans titre').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(item['item_type'] == 'movie' ? 'Film' : 'Série', style: const TextStyle(color: _muted, fontSize: 11)),
+                    const SizedBox(height: 7),
+                    LinearProgressIndicator(value: progress, minHeight: 3, backgroundColor: Colors.white12, color: _red),
+                    const SizedBox(height: 4),
+                    Text(duration > 0 ? '${(position ~/ 60000)} min regardées sur ${(duration ~/ 60000)} min' : 'Progression enregistrée', style: const TextStyle(color: _muted, fontSize: 11)),
+                  ]),
+                  trailing: IconButton(tooltip: 'Retirer de l’historique', onPressed: () => _remove(item), icon: const Icon(Icons.delete_outline)),
+                  onTap: () => _openDetailsPage(context, {
+                    'id': item['item_id'],
+                    'tmdbId': int.tryParse((item['item_id'] ?? '').toString()),
+                    'mediaType': type,
+                    'type': item['item_type'],
+                    'title': item['title'],
+                    'summary': item['summary'],
+                    'year': item['year'],
+                    'posterUrl': item['poster_url'],
+                  }),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ProfileManagerDialog extends StatefulWidget {
+  const _ProfileManagerDialog();
+  @override
+  State<_ProfileManagerDialog> createState() => _ProfileManagerDialogState();
+}
+
+class _ProfileManagerDialogState extends State<_ProfileManagerDialog> {
+  late Future<Map<String, dynamic>> _future = _profileRequest('GET');
+  bool _busy = false;
+
+  Future<void> _refresh() async {
+    setState(() => _future = _profileRequest('GET'));
+    await _future;
+  }
+
+  Future<void> _createProfile() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _surface,
+        title: const Text('Nouveau profil'),
+        content: TextField(controller: controller, autofocus: true, maxLength: 32, decoration: const InputDecoration(labelText: 'Nom du profil')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Créer')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      await _profileRequest('POST', data: {'displayName': name});
+      await _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _renameProfile(Map<String, dynamic> profile) async {
+    final controller = TextEditingController(text: (profile['display_name'] ?? '').toString());
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _surface,
+        title: const Text('Renommer le profil'),
+        content: TextField(controller: controller, autofocus: true, maxLength: 32, decoration: const InputDecoration(labelText: 'Nom du profil')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Enregistrer')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      await _profileRequest('PATCH', profileKey: profile['profile_key'].toString(), data: {'displayName': name});
+      await _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deleteProfile(Map<String, dynamic> profile) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _surface,
+        title: const Text('Supprimer ce profil ?'),
+        content: Text('Le profil « ${profile['display_name']} », ses favoris et son historique seront supprimés de cet appareil.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Supprimer')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _busy = true);
+    try {
+      await _profileRequest('DELETE', profileKey: profile['profile_key'].toString());
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString('active_profile_key') == profile['profile_key']) {
+        await prefs.setString('active_profile_key', 'default');
+      }
+      await _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _selectProfile(Map<String, dynamic> profile) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('active_profile_key', profile['profile_key'].toString());
+    await prefs.setString('active_profile_name', profile['display_name'].toString());
+    if (mounted) {
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(content: Text('Profil actif : ${profile['display_name']}')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: _surface,
+      title: const Text('Choisir un profil'),
+      content: SizedBox(
+        width: 420,
+        child: FutureBuilder<Map<String, dynamic>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const SizedBox(height: 100, child: Center(child: CircularProgressIndicator(color: _red)));
+            if (snapshot.hasError) {
+              return Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(snapshot.error.toString()),
+                TextButton(onPressed: _refresh, child: Text(_t('retry'))),
+              ]);
+            }
+            final raw = snapshot.data?['profiles'];
+            final profiles = raw is List ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() : <Map<String, dynamic>>[];
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final profile in profiles)
+                  FutureBuilder<String>(
+                    future: _getActiveProfileKey(),
+                    builder: (context, activeSnapshot) {
+                      final key = profile['profile_key'].toString();
+                      final active = activeSnapshot.data == key;
+                      return ListTile(
+                        enabled: !_busy,
+                        leading: CircleAvatar(backgroundColor: active ? _red : const Color(0xFF343434), child: Icon(profile['is_default'] == true ? Icons.person : Icons.face)),
+                        title: Text((profile['display_name'] ?? 'Profil').toString()),
+                        subtitle: Text(active ? 'Profil actuel' : (profile['is_default'] == true ? 'Principal' : 'Profil de cet appareil')),
+                        onTap: () => _selectProfile(profile),
+                        trailing: PopupMenuButton<String>(
+                          enabled: !_busy,
+                          onSelected: (action) {
+                            if (action == 'rename') _renameProfile(profile);
+                            if (action == 'delete') _deleteProfile(profile);
+                          },
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(value: 'rename', child: Text('Renommer')),
+                            if (profile['is_default'] != true) const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                const SizedBox(height: 8),
+                Align(alignment: Alignment.centerLeft, child: Text('Maximum : ${snapshot.data?['maxProfiles'] ?? 6} profils sur cet appareil.', style: const TextStyle(color: _muted, fontSize: 12))),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : _refresh, child: const Text('Actualiser')),
+        FilledButton.icon(onPressed: _busy ? null : _createProfile, icon: const Icon(Icons.add), label: const Text('Ajouter')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
+      ],
+    );
+  }
+}
+
+class _AppSettingsDialog extends StatefulWidget {
+  const _AppSettingsDialog();
+  @override
+  State<_AppSettingsDialog> createState() => _AppSettingsDialogState();
+}
+
+class _AppSettingsDialogState extends State<_AppSettingsDialog> {
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      final saved = prefs.getInt('player_controls_hide_delay') ?? 4;
+      if (mounted && {3, 4, 6, 8}.contains(saved)) _playerControlsHideDelaySeconds.value = saved;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: _surface,
+      title: Text(_t('app_settings')),
+      content: ValueListenableBuilder<int>(
+        valueListenable: _playerControlsHideDelaySeconds,
+        builder: (context, seconds, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_t('language'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _appLanguageCode.value,
+              items: [
+                DropdownMenuItem(value: 'fr', child: Text(_t('french'))),
+                DropdownMenuItem(value: 'en', child: Text(_t('english'))),
+                DropdownMenuItem(value: 'mfe', child: Text(_t('creole'))),
+              ],
+              onChanged: (value) async {
+                if (value == null) return;
+                _appLanguageCode.value = value;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('app_language_code', value);
+              },
+            ),
+            const SizedBox(height: 18),
+            Text(_t('video_player'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Text(_t('hide_delay_help'), style: const TextStyle(color: _muted)),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: seconds,
+              decoration: InputDecoration(labelText: _t('hide_after')),
+              items: const [
+                DropdownMenuItem(value: 3, child: Text('3 secondes')),
+                DropdownMenuItem(value: 4, child: Text('4 secondes')),
+                DropdownMenuItem(value: 6, child: Text('6 secondes')),
+                DropdownMenuItem(value: 8, child: Text('8 secondes')),
+              ],
+              onChanged: (value) async {
+                if (value == null) return;
+                _playerControlsHideDelaySeconds.value = value;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setInt('player_controls_hide_delay', value);
+              },
+            ),
+            const SizedBox(height: 14),
+            const Text('La qualité vidéo, les pistes audio et les sous-titres dépendent des options réellement proposées par le flux.', style: TextStyle(color: _muted, fontSize: 12)),
+          ],
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(_t('close')))],
+    );
+  }
+}
+
+class IptvPlaylistPage extends StatefulWidget {
+  const IptvPlaylistPage({super.key});
+  @override
+  State<IptvPlaylistPage> createState() => _IptvPlaylistPageState();
+}
+
+class _IptvPlaylistPageState extends State<IptvPlaylistPage> {
+  static const _storageKey = 'ultimate_stream_iptv_channels_v1';
+  final TextEditingController _search = TextEditingController();
+  List<Map<String, String>> _channels = [];
+  String _group = 'Tous';
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw != null) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          _channels = decoded.whereType<Map>().map((item) =>
+            item.map((key, value) => MapEntry(key.toString(), value.toString()))).toList();
+        }
+      }
+    } catch (_) {
+      _error = 'La playlist enregistrée est illisible. Vous pouvez en importer une nouvelle.';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _importPlaylist() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['m3u', 'm3u8'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.single;
+      final bytes = file.bytes ?? (file.path != null ? await File(file.path!).readAsBytes() : null);
+      if (bytes == null || bytes.isEmpty) throw Exception('Le fichier est vide ou inaccessible.');
+      if (bytes.length > 5 * 1024 * 1024) throw Exception('La playlist dépasse la limite de 5 Mo.');
+      final text = utf8.decode(bytes, allowMalformed: true);
+      final parsed = parseM3uPlaylist(text);
+      if (parsed.isEmpty) throw Exception('Aucune chaîne valide trouvée dans ce fichier M3U.');
+      final named = parsed.map((channel) => {
+        ...channel,
+        'playlist': file.name,
+      }).toList();
+      final prefs = await SharedPreferences.getInstance();
+      final combined = [..._channels, ...named];
+      final unique = <String, Map<String, String>>{};
+      for (final channel in combined) {
+        unique['${channel['url']}'] = channel;
+      }
+      final next = unique.values.take(10000).toList();
+      await prefs.setString(_storageKey, jsonEncode(next));
+      if (!mounted) return;
+      setState(() {
+        _channels = next;
+        _group = 'Tous';
+        _error = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${parsed.length} chaînes importées depuis ${file.name}.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))));
+    }
+  }
+
+  Future<void> _clearPlaylist() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _surface,
+        title: const Text('Effacer les chaînes ?'),
+        content: const Text('Toutes les chaînes importées sur cet appareil seront supprimées.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Effacer')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_storageKey);
+    if (mounted) setState(() { _channels = []; _group = 'Tous'; });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <String>{'Tous', ..._channels.map((item) => item['group'] ?? '').where((value) => value.isNotEmpty)}.toList()
+      ..sort((a, b) => a == 'Tous' ? -1 : b == 'Tous' ? 1 : a.compareTo(b));
+    final query = _search.text.trim().toLowerCase();
+    final filtered = _channels.where((channel) {
+      final matchesGroup = _group == 'Tous' || channel['group'] == _group;
+      final matchesQuery = query.isEmpty ||
+        (channel['title'] ?? '').toLowerCase().contains(query) ||
+        (channel['group'] ?? '').toLowerCase().contains(query);
+      return matchesGroup && matchesQuery;
+    }).toList();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_t('iptv')),
+        actions: [
+          IconButton(tooltip: _t('import_playlist'), onPressed: _importPlaylist, icon: const Icon(Icons.playlist_add_rounded)),
+          if (_channels.isNotEmpty) IconButton(tooltip: 'Effacer les chaînes', onPressed: _clearPlaylist, icon: const Icon(Icons.delete_outline)),
+        ],
+      ),
+      body: _loading
+        ? const Center(child: CircularProgressIndicator(color: _red))
+        : Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(children: [
+                Expanded(child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: _t('search_channel'),
+                    filled: true,
+                    fillColor: _surface,
+                    border: const OutlineInputBorder(borderSide: BorderSide.none),
+                  ),
+                )),
+                const SizedBox(width: 10),
+                IconButton.filled(onPressed: _importPlaylist, tooltip: _t('import_playlist'), icon: const Icon(Icons.add)),
+              ]),
+            ),
+            if (_error != null)
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), child: Text(_error!, style: const TextStyle(color: _red, fontSize: 12))),
+            if (_channels.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Row(children: [
+                  Expanded(child: Text('${_channels.length} chaînes enregistrées sur cet appareil', style: const TextStyle(color: _muted, fontSize: 12))),
+                  DropdownButton<String>(
+                    value: groups.contains(_group) ? _group : 'Tous',
+                    items: groups.map((group) => DropdownMenuItem(value: group, child: Text(group, overflow: TextOverflow.ellipsis))).toList(),
+                    onChanged: (value) => setState(() => _group = value ?? 'Tous'),
+                  ),
+                ]),
+              ),
+            Expanded(
+              child: _channels.isEmpty
+                ? Center(child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.live_tv_outlined, size: 56, color: _red),
+                      const SizedBox(height: 14),
+                      Text(_t('no_playlist'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 8),
+                      Text(_t('no_playlist_help'), textAlign: TextAlign.center, style: const TextStyle(color: _muted, height: 1.5)),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(onPressed: _importPlaylist, icon: const Icon(Icons.upload_file), label: Text(_t('import_playlist'))),
+                    ]),
+                  ))
+                : filtered.isEmpty
+                  ? const Center(child: Text('Aucune chaîne ne correspond à votre recherche.', style: TextStyle(color: _muted)))
+                  : FocusTraversalGroup(
+                      policy: OrderedTraversalPolicy(),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1, color: Colors.white12),
+                        itemBuilder: (context, index) {
+                          final channel = filtered[index];
+                          final logo = channel['logo'] ?? '';
+                          return ListTile(
+                            autofocus: index == 0,
+                            leading: SizedBox(
+                              width: 52, height: 42,
+                              child: logo.startsWith('https://')
+                                ? CachedNetworkImage(imageUrl: logo, fit: BoxFit.contain, errorWidget: (_, __, ___) => const Icon(Icons.live_tv))
+                                : const Icon(Icons.live_tv, color: _red, size: 30),
+                            ),
+                            title: Text(channel['title'] ?? 'Chaîne', maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text([
+                              if ((channel['group'] ?? '').isNotEmpty) channel['group']!,
+                              if ((channel['playlist'] ?? '').isNotEmpty) channel['playlist']!,
+                            ].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            trailing: const Icon(Icons.play_circle_outline_rounded, color: _red),
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                              builder: (_) => _DirectSourcePlayerPage(url: channel['url']!, title: channel['title'] ?? 'Chaîne IPTV'),
+                            )),
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ]),
+    );
+  }
+}

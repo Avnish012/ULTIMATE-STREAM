@@ -1,7 +1,7 @@
 name: ultimate_stream
 description: Application de streaming multiplateforme avec catalogue par extensions.
 publish_to: "none"
-version: 0.1.0+1
+version: 0.10.70-dev+70
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   cached_network_image: ^3.4.1
+  file_picker: ^8.1.7
+  shared_preferences: ^2.3.2
   material_ui: ^1.13.0
   media_kit: ^1.2.6
   media_kit_video: ^2.0.1
