@@ -25,6 +25,7 @@ final ValueNotifier<String> _appLanguageCode = ValueNotifier<String>('fr');
 String _t(String key) {
   const values = <String, Map<String, String>>{
     'fr': {
+      'search': 'Rechercher', 'back': 'Retour', 'audio': 'Audio', 'subtitles': 'Sous-titres', 'speed': 'Vitesse de lecture', 'normal': 'Normale', 'reload': 'Recharger', 'loading_stream': 'Connexion au flux…', 'playback_unavailable': 'Lecture indisponible', 'retry': 'Réessayer', 'reconnecting': 'Reconnexion au flux…',
       'home': 'Accueil', 'films': 'Films', 'series': 'Séries', 'sports': 'Sports', 'new': 'Nouveautés', 'my_list': 'Ma liste',
       'profiles': 'Profils', 'profiles_help': 'Créer, sélectionner ou renommer un profil sur cet appareil',
       'iptv': 'Playlists IPTV', 'iptv_help': 'Importer et parcourir vos fichiers M3U / M3U8',
@@ -40,6 +41,7 @@ String _t(String key) {
       'language': 'Langue de l’application', 'french': 'Français', 'english': 'English', 'creole': 'Kreol Morisien',
     },
     'en': {
+      'search': 'Search', 'back': 'Back', 'audio': 'Audio', 'subtitles': 'Subtitles', 'speed': 'Playback speed', 'normal': 'Normal', 'reload': 'Reload', 'loading_stream': 'Connecting to stream…', 'playback_unavailable': 'Playback unavailable', 'retry': 'Retry', 'reconnecting': 'Reconnecting to stream…',
       'home': 'Home', 'films': 'Movies', 'series': 'Series', 'sports': 'Sports', 'new': 'New releases', 'my_list': 'My list',
       'profiles': 'Profiles', 'profiles_help': 'Create, select or rename a profile on this device',
       'iptv': 'IPTV playlists', 'iptv_help': 'Import and browse M3U / M3U8 files',
@@ -55,6 +57,7 @@ String _t(String key) {
       'language': 'App language', 'french': 'Français', 'english': 'English', 'creole': 'Mauritian Creole',
     },
     'mfe': {
+      'search': 'Rodé', 'back': 'Retour', 'audio': 'Audio', 'subtitles': 'Soutit', 'speed': 'Vitess lektir', 'normal': 'Normal', 'reload': 'Rekarge', 'loading_stream': 'Pe konekte ar flux…', 'playback_unavailable': 'Lektir pa disponib', 'retry': 'Esey ankor', 'reconnecting': 'Pe rekonekte ar flux…',
       'home': 'Lakaz', 'films': 'Fil', 'series': 'Seri', 'sports': 'Sport', 'new': 'Nouvo', 'my_list': 'Mo lalis',
       'profiles': 'Profil', 'profiles_help': 'Kre enn profil, swazir li ouswa sanz so nom lor sa laparey-la',
       'iptv': 'Playlists IPTV', 'iptv_help': 'Enport ek get to bann fichier M3U / M3U8',
@@ -191,7 +194,7 @@ class _HomeShellState extends State<HomeShell> {
     NavigationDestination(icon: const Icon(Icons.sports_soccer_outlined), selectedIcon: const Icon(Icons.sports_soccer_rounded), label: _t('sports')),
     NavigationDestination(icon: const Icon(Icons.new_releases_outlined), selectedIcon: const Icon(Icons.new_releases_rounded), label: _t('new')),
     NavigationDestination(icon: const Icon(Icons.bookmark_border_rounded), selectedIcon: const Icon(Icons.bookmark_rounded), label: _t('my_list')),
-  ];;
+  ];
 
   void _select(int index) => setState(() => selectedIndex = index);
 
@@ -397,7 +400,7 @@ class _TopBar extends StatelessWidget {
           const Spacer(),
           IconButton(
             onPressed: onSearch,
-            tooltip: 'Rechercher',
+            tooltip: _t('search'),
             icon: const Icon(Icons.search_rounded),
           ),
           IconButton(
@@ -939,7 +942,7 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
                               color: Colors.black.withValues(alpha: .48),
                               shape: const CircleBorder(),
                               child: IconButton(
-                                tooltip: 'Retour',
+                                tooltip: _t('back'),
                                 onPressed: () => Navigator.of(context).maybePop(),
                                 icon: const Icon(Icons.arrow_back_rounded),
                               ),
@@ -1501,11 +1504,11 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
       builder: (context) => SafeArea(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Padding(padding: EdgeInsets.all(18), child: Text('Vitesse de lecture', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          Padding(padding: const EdgeInsets.all(18), child: Text(_t('speed'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
           for (final speed in speeds)
             ListTile(
               leading: Icon(speed == _speed ? Icons.check_circle : Icons.speed, color: speed == _speed ? _red : Colors.white70),
-              title: Text(speed == 1.0 ? 'Normale' : '$speed×'),
+              title: Text(speed == 1.0 ? _t('normal') : '$speed×'),
               onTap: () => Navigator.pop(context, speed),
             ),
         ],
@@ -1629,11 +1632,11 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.wifi_off_rounded, color: _red, size: 46),
                     const SizedBox(height: 12),
-                    const Text('Lecture indisponible', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                    Text(_t('playback_unavailable'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
                     Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
                     const SizedBox(height: 18),
-                    FilledButton.icon(onPressed: _openSource, icon: const Icon(Icons.refresh_rounded), label: const Text('Réessayer')),
+                    FilledButton.icon(onPressed: _openSource, icon: const Icon(Icons.refresh_rounded), label: Text(_t('retry'))),
                   ]),
                 )),
               ),
@@ -1675,10 +1678,10 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _fullscreenAction(Icons.audiotrack_rounded, 'Audio', _chooseAudioTrack),
-                        _fullscreenAction(Icons.closed_caption_rounded, 'Sous-titres', _chooseSubtitleTrack),
-                        _fullscreenAction(Icons.speed_rounded, _speed == 1 ? 'Vitesse' : '$_speed×', _chooseSpeed),
-                        _fullscreenAction(Icons.refresh_rounded, 'Recharger', _openSource),
+                        _fullscreenAction(Icons.audiotrack_rounded, _t('audio'), _chooseAudioTrack),
+                        _fullscreenAction(Icons.closed_caption_rounded, _t('subtitles'), _chooseSubtitleTrack),
+                        _fullscreenAction(Icons.speed_rounded, _speed == 1 ? _t('speed') : '$_speed×', _chooseSpeed),
+                        _fullscreenAction(Icons.refresh_rounded, _t('reload'), _openSource),
                       ],
                     ),
                   ),
