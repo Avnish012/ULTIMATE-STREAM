@@ -1231,7 +1231,58 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
 
   bool get _hasWatchHistory =>
       widget.historyItemId != null &&
-      RegExp(r'^\\d{1,20}
+      int.tryParse(widget.historyItemId ?? '') != null &&
+      (widget.historyType == 'movie' || widget.historyType == 'show');
+
+  Future<void> _restoreWatchPosition() async {
+    if (!_hasWatchHistory) return;
+    try {
+      final result = await _watchStateRequest('GET');
+      final raw = result['items'];
+      if (raw is! List) return;
+      final matches = raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).where((item) =>
+        item['item_id']?.toString() == widget.historyItemId && item['item_type'] == widget.historyType && item['completed'] != true).toList();
+      if (matches.isEmpty) return;
+      final savedMs = (matches.first['position_ms'] as num?)?.toInt() ?? 0;
+      final durationMs = (matches.first['duration_ms'] as num?)?.toInt() ?? 0;
+      if (savedMs < 30000 || durationMs <= 0 || savedMs >= durationMs - 30000) return;
+      await _player.seek(Duration(milliseconds: savedMs));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reprise de la lecture à votre dernière position.')));
+    } catch (_) {
+      // Resume is best-effort; playback must continue if history is unavailable.
+    }
+  }
+
+  void _startHistoryTracking() {
+    if (!_hasWatchHistory || _historySaveTimer != null) return;
+    _historySaveTimer = Timer.periodic(const Duration(seconds: 15), (_) => unawaited(_saveWatchState()));
+  }
+
+  Future<void> _saveWatchState() async {
+    if (!_hasWatchHistory || _historySaveInProgress || _opening || _error != null) return;
+    final position = _player.state.position;
+    final duration = _player.state.duration;
+    if (position <= Duration.zero || duration <= Duration.zero) return;
+    _historySaveInProgress = true;
+    try {
+      await _watchStateRequest('POST', data: {
+        'itemId': widget.historyItemId,
+        'type': widget.historyType,
+        'title': widget.title,
+        'summary': widget.historySummary,
+        'year': widget.historyYear,
+        'posterUrl': widget.historyPosterUrl,
+        'positionMs': position.inMilliseconds,
+        'durationMs': duration.inMilliseconds,
+      });
+    } catch (_) {
+      // A transient history failure must never interrupt the stream.
+    } finally {
+      _historySaveInProgress = false;
+    }
+  }
+
+  String _formatPlaybackTime(Duration value) {
     final totalSeconds = value.inSeconds < 0 ? 0 : value.inSeconds;
     final hours = totalSeconds ~/ 3600;
     final minutes = (totalSeconds % 3600) ~/ 60;
