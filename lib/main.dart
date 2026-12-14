@@ -193,6 +193,15 @@ class _HomeShellState extends State<HomeShell> {
             },
           ),
           ListTile(
+            leading: const Icon(Icons.history_rounded),
+            title: const Text('Historique de lecture'),
+            subtitle: const Text('Reprendre vos films et séries'),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WatchHistoryPage()));
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.extension_outlined),
             title: const Text('Paramètres et Add-ons'),
             subtitle: const Text('Gérer les extensions du catalogue'),
@@ -2627,6 +2636,113 @@ request.headers.set('X-Profile-Key', await _getActiveProfileKey());
 }
 
 
+
+
+class WatchHistoryPage extends StatefulWidget {
+  const WatchHistoryPage({super.key});
+  @override
+  State<WatchHistoryPage> createState() => _WatchHistoryPageState();
+}
+
+class _WatchHistoryPageState extends State<WatchHistoryPage> {
+  late Future<List<Map<String, dynamic>>> _history = _loadHistory();
+
+  Future<List<Map<String, dynamic>>> _loadHistory() async {
+    final result = await _watchStateRequest('GET');
+    final raw = result['items'];
+    return raw is List ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() : <Map<String, dynamic>>[];
+  }
+
+  Future<void> _refresh() async {
+    final next = _loadHistory();
+    setState(() => _history = next);
+    await next;
+  }
+
+  Future<void> _remove(Map<String, dynamic> item) async {
+    try {
+      await _watchStateRequest('DELETE', itemId: item['item_id'].toString(), type: item['item_type'].toString());
+      await _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Historique de lecture'), actions: [
+        IconButton(tooltip: 'Actualiser', onPressed: _refresh, icon: const Icon(Icons.refresh)),
+      ]),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _history,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(color: _red));
+          if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.cloud_off_outlined, size: 46, color: _red),
+            const SizedBox(height: 12),
+            Text(snapshot.error.toString(), textAlign: TextAlign.center),
+            TextButton(onPressed: _refresh, child: const Text('Réessayer')),
+          ]));
+          final items = snapshot.data ?? [];
+          if (items.isEmpty) return const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.history_rounded, size: 54, color: _muted),
+            SizedBox(height: 12),
+            Text('Votre historique est vide', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            SizedBox(height: 6),
+            Text('Les films et séries regardés apparaîtront ici.', style: TextStyle(color: _muted)),
+          ]));
+          return RefreshIndicator(
+            color: _red,
+            onRefresh: _refresh,
+            child: ListView.separated(
+              padding: const EdgeInsets.all(14),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const Divider(color: Colors.white12),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final position = (item['position_ms'] as num?)?.toInt() ?? 0;
+                final duration = (item['duration_ms'] as num?)?.toInt() ?? 0;
+                final progress = duration > 0 ? (position / duration).clamp(0.0, 1.0) : 0.0;
+                final poster = (item['poster_url'] ?? '').toString();
+                final type = item['item_type'] == 'movie' ? 'movie' : 'tv';
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(vertical: 5),
+                  leading: SizedBox(
+                    width: 54,
+                    height: 78,
+                    child: poster.startsWith('https://')
+                      ? CachedNetworkImage(imageUrl: poster, fit: BoxFit.cover, errorWidget: (_, __, ___) => const Icon(Icons.movie_outlined))
+                      : const Icon(Icons.movie_outlined, color: _muted),
+                  ),
+                  title: Text((item['title'] ?? 'Sans titre').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(item['item_type'] == 'movie' ? 'Film' : 'Série', style: const TextStyle(color: _muted, fontSize: 11)),
+                    const SizedBox(height: 7),
+                    LinearProgressIndicator(value: progress, minHeight: 3, backgroundColor: Colors.white12, color: _red),
+                    const SizedBox(height: 4),
+                    Text(duration > 0 ? '${(position ~/ 60000)} min regardées sur ${(duration ~/ 60000)} min' : 'Progression enregistrée', style: const TextStyle(color: _muted, fontSize: 11)),
+                  ]),
+                  trailing: IconButton(tooltip: 'Retirer de l’historique', onPressed: () => _remove(item), icon: const Icon(Icons.delete_outline)),
+                  onTap: () => _openDetailsPage(context, {
+                    'id': item['item_id'],
+                    'tmdbId': int.tryParse((item['item_id'] ?? '').toString()),
+                    'mediaType': type,
+                    'type': item['item_type'],
+                    'title': item['title'],
+                    'summary': item['summary'],
+                    'year': item['year'],
+                    'posterUrl': item['poster_url'],
+                  }),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
 
 class _ProfileManagerDialog extends StatefulWidget {
   const _ProfileManagerDialog();
