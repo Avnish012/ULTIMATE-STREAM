@@ -1,3 +1,10 @@
+## [0.10.62-dev] - 2026-12-14
+
+### Documentation
+- Mise à jour du README principal pour refléter l’état actuel du projet : catalogues Films/Séries, favoris, espace Ultimate Sports, extensions Stremio compatibles et lecteur Media Kit.
+- Ajout des informations de compilation Android Mobile/TV et Windows, du fonctionnement du workflow GitHub Actions et des limites connues.
+- Clarification des dépendances envers TMDB, Supabase, Render et les fournisseurs d’extensions ; aucune fonctionnalité ni aucun comportement de l’application n’a été modifié.
+
 ## [0.10.61-dev] - 2026-12-14
 
 ### Corrigé
