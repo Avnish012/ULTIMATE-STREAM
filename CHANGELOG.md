@@ -1,3 +1,12 @@
+## [0.10.65-dev] - 2026-12-14
+
+### Refonte visuelle de l’accueil (première étape)
+- Remplacement du bandeau d’accueil encadré par une grande mise en avant immersive, sans modifier les routes API ni les modèles de catalogue.
+- Priorité à l’image de fond paysage (`backdropUrl`) lorsqu’elle existe, avec retour automatique à l’affiche déjà utilisée si elle n’est pas disponible.
+- Ajout d’un dégradé de lisibilité, d’informations de titre, d’une typographie responsive et de boutons d’action plus visibles.
+- Conservation de l’ouverture de la fiche existante et de la navigation vers le catalogue ; aucune fonction de lecture ou source n’est remplacée.
+- Analyse Flutter, tests et builds Android Mobile/TV et Windows à confirmer par GitHub Actions.
+
 ## [0.10.64-dev] - 2026-12-14
 
 ### Corrigé
