@@ -35,13 +35,15 @@ test("rejects add-ons without the stream resource", () => {
 
 test("normalizes only direct HTTPS streams", () => {
   const result = normalizeStremioStreams({ streams: [
-    { url: "https://cdn.example.com/movie.m3u8", title: "1080p", quality: "1080p" },
+    { url: "https://cdn.example.com/movie.m3u8", title: "1080p", quality: "1080p",
+      behaviorHints: { proxyHeaders: { request: { "User-Agent": "UltimateStream/1.0", Referer: "https://provider.example/", Host: "evil.example", "X-Token": "abc", "X-Bad": "line\r\nbreak" } } } },
     { url: "http://cdn.example.com/movie.mp4" },
     { url: "https://user:pass@cdn.example.com/movie.mp4" },
     { infoHash: "deadbeef" }
   ] });
   assert.equal(result.length, 1);
   assert.equal(result[0].quality, "1080p");
+  assert.deepEqual(result[0].headers, { "User-Agent": "UltimateStream/1.0", Referer: "https://provider.example/", "X-Token": "abc" });
 });
 
 test("limits returned Stremio streams", () => {
