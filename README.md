@@ -59,6 +59,7 @@ La disponibilité des événements, rediffusions et flux dépend des extensions 
 - Lecteur intégré basé sur Media Kit, affiché en plein écran immersif avec masquage des barres système sur Android.
 - Commandes superposées à la vidéo : lecture/pause au centre, sauts de 10 secondes, audio, sous-titres, vitesse et rechargement ; les commandes peuvent se masquer pendant la lecture et réapparaître au toucher.
 - Ouverture de source avec écoute préalable de l’état de lecture pour éviter les événements manqués, remontée immédiate des erreurs Media Kit et transmission sécurisée des en-têtes HTTP requis par certains add-ons.
+- Lecture tolérante des métadonnées facultatives de la source sélectionnée, sans assertions de non-nullité redondantes.
 - Timeline avec curseur et zone de manipulation agrandie pour les sources VOD qui exposent une durée et prennent en charge la recherche temporelle.
 - Sélection des pistes audio et des sous-titres lorsqu’elles sont fournies par le flux.
 - Détection indicative de formats et protocoles courants : HLS/M3U8, MPEG-TS, MPEG-DASH, MP4, MKV, MOV, WebM, FLV, AVI, RTMP(S), RTSP, UDP/RTP, SRT et RIST, sous réserve du support de la compilation native et de la source.
