@@ -998,6 +998,8 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   double _speed = 1.0;
   int _attempt = 0;
   Timer? _hideControlsTimer;
+  bool _isSeekingPlayback = false;
+  Duration _pendingSeekPosition = Duration.zero;
 
   @override
   void initState() {
@@ -1098,6 +1100,105 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
         setState(() { _opening = false; _error = message; _controlsVisible = true; });
       }
     }
+  }
+
+  String _formatPlaybackTime(Duration value) {
+    final totalSeconds = value.inSeconds < 0 ? 0 : value.inSeconds;
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    return hours > 0 ? '$hours:$mm:$ss' : '$mm:$ss';
+  }
+
+  void _beginPlaybackSeek(double value) {
+    _hideControlsTimer?.cancel();
+    setState(() {
+      _isSeekingPlayback = true;
+      _pendingSeekPosition = Duration(milliseconds: value.round());
+      _controlsVisible = true;
+    });
+  }
+
+  void _updatePlaybackSeek(double value) {
+    setState(() {
+      _pendingSeekPosition = Duration(milliseconds: value.round());
+    });
+  }
+
+  Future<void> _finishPlaybackSeek(double value) async {
+    final target = Duration(milliseconds: value.round());
+    setState(() {
+      _pendingSeekPosition = target;
+      _isSeekingPlayback = false;
+    });
+    try {
+      await _player.seek(target);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cette source ne permet pas de déplacer la lecture.')),
+        );
+      }
+    }
+    _scheduleControlsHide();
+  }
+
+  Widget _playbackTimeline() {
+    return StreamBuilder<Duration>(
+      stream: _player.stream.duration,
+      initialData: _player.state.duration,
+      builder: (context, durationSnapshot) {
+        final duration = durationSnapshot.data ?? Duration.zero;
+        if (duration <= Duration.zero) return const SizedBox.shrink();
+        return StreamBuilder<Duration>(
+          stream: _player.stream.position,
+          initialData: _player.state.position,
+          builder: (context, positionSnapshot) {
+            final livePosition = positionSnapshot.data ?? Duration.zero;
+            final position = _isSeekingPlayback ? _pendingSeekPosition : livePosition;
+            final maxMs = duration.inMilliseconds.toDouble();
+            final value = position.inMilliseconds.toDouble().clamp(0.0, maxMs);
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: _red,
+                      inactiveTrackColor: Colors.white30,
+                      thumbColor: _red,
+                      overlayColor: _red.withValues(alpha: 0.18),
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                    ),
+                    child: Slider(
+                      min: 0,
+                      max: maxMs,
+                      value: value,
+                      onChangeStart: _beginPlaybackSeek,
+                      onChanged: _updatePlaybackSeek,
+                      onChangeEnd: _finishPlaybackSeek,
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(_formatPlaybackTime(position),
+                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                      Text(_formatPlaybackTime(duration),
+                        style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   void _scheduleControlsHide() {
@@ -1297,6 +1398,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                     ),
                   ),
                   const Spacer(),
+                  _playbackTimeline(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
                     child: Row(
