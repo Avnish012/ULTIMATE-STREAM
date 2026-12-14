@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart' hide Column;
 import 'package:flutter/widgets.dart' show Column;
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -17,6 +19,41 @@ const _background = Color(0xFF080808);
 const _surface = Color(0xFF171717);
 const _muted = Color(0xFFAAAAAA);
 const _red = Color(0xFFE50914);
+final ValueNotifier<int> _playerControlsHideDelaySeconds = ValueNotifier<int>(4);
+
+List<Map<String, String>> parseM3uPlaylist(String content) {
+  final channels = <Map<String, String>>[];
+  String title = '';
+  String group = '';
+  String logo = '';
+  for (final rawLine in content.replaceAll('\r', '').split('\n')) {
+    final line = rawLine.trim();
+    if (line.isEmpty) continue;
+    if (line.startsWith('#EXTINF:', 0)) {
+      final comma = line.indexOf(',');
+      title = comma >= 0 && comma < line.length - 1 ? line.substring(comma + 1).trim() : '';
+      group = RegExp(r'group-title="([^"]*)"', caseSensitive: false).firstMatch(line)?.group(1) ?? '';
+      logo = RegExp(r'tvg-logo="([^"]*)"', caseSensitive: false).firstMatch(line)?.group(1) ?? '';
+      continue;
+    }
+    if (line.startsWith('#')) continue;
+    final uri = Uri.tryParse(line);
+    const schemes = {'http', 'https', 'rtmp', 'rtmps', 'rtsp', 'udp', 'rtp', 'srt', 'rist'};
+    if (uri == null || !uri.hasAuthority || uri.host.isEmpty || !schemes.contains(uri.scheme.toLowerCase())) {
+      title = ''; group = ''; logo = '';
+      continue;
+    }
+    channels.add({
+      'title': title.isEmpty ? uri.host : title,
+      'group': group,
+      'logo': logo.startsWith('https://') ? logo : '',
+      'url': uri.toString(),
+    });
+    title = ''; group = ''; logo = '';
+    if (channels.length >= 5000) break;
+  }
+  return channels;
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -137,7 +174,16 @@ class _HomeShellState extends State<HomeShell> {
       backgroundColor: _surface,
       builder: (sheetContext) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(leading: CircleAvatar(child: Icon(Icons.person)), title: Text('Profil par défaut'), subtitle: Text('Préférences de cette installation')),
+          const ListTile(leading: CircleAvatar(child: Icon(Icons.person)), title: Text('Profil de cet appareil'), subtitle: Text('Les profils personnalisés seront ajoutés avec la synchronisation sécurisée.')),
+          ListTile(
+            leading: const Icon(Icons.playlist_play_rounded),
+            title: const Text('Playlists IPTV'),
+            subtitle: const Text('Importer et parcourir vos fichiers M3U / M3U8'),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const IptvPlaylistPage()));
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.extension_outlined),
             title: const Text('Paramètres et Add-ons'),
@@ -150,9 +196,10 @@ class _HomeShellState extends State<HomeShell> {
           ListTile(
             leading: const Icon(Icons.settings_outlined),
             title: const Text('Paramètres'),
+            subtitle: const Text('Régler le comportement du lecteur'),
             onTap: () {
               Navigator.pop(sheetContext);
-              showDialog<void>(context: context, builder: (_) => const _AddonsSettingsDialog());
+              showDialog<void>(context: context, builder: (_) => const _AppSettingsDialog());
             },
           ),
           const SizedBox(height: 8),
@@ -1204,7 +1251,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   void _scheduleControlsHide() {
     _hideControlsTimer?.cancel();
     if (!_controlsVisible || _opening || _error != null) return;
-    _hideControlsTimer = Timer(const Duration(seconds: 4), () {
+    _hideControlsTimer = Timer(Duration(seconds: _playerControlsHideDelaySeconds.value), () {
       if (mounted && _player.state.playing) setState(() => _controlsVisible = false);
     });
   }
@@ -2497,6 +2544,269 @@ class _SearchDialogState extends State<_SearchDialog> {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+class _AppSettingsDialog extends StatefulWidget {
+  const _AppSettingsDialog();
+  @override
+  State<_AppSettingsDialog> createState() => _AppSettingsDialogState();
+}
+
+class _AppSettingsDialogState extends State<_AppSettingsDialog> {
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      final saved = prefs.getInt('player_controls_hide_delay') ?? 4;
+      if (mounted && {3, 4, 6, 8}.contains(saved)) _playerControlsHideDelaySeconds.value = saved;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: _surface,
+      title: const Text('Paramètres de l’application'),
+      content: ValueListenableBuilder<int>(
+        valueListenable: _playerControlsHideDelaySeconds,
+        builder: (context, seconds, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Lecteur vidéo', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            const Text('Délai avant le masquage automatique des commandes pendant la lecture.', style: TextStyle(color: _muted)),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              value: seconds,
+              decoration: const InputDecoration(labelText: 'Masquer les commandes après'),
+              items: const [
+                DropdownMenuItem(value: 3, child: Text('3 secondes')),
+                DropdownMenuItem(value: 4, child: Text('4 secondes')),
+                DropdownMenuItem(value: 6, child: Text('6 secondes')),
+                DropdownMenuItem(value: 8, child: Text('8 secondes')),
+              ],
+              onChanged: (value) async {
+                if (value == null) return;
+                _playerControlsHideDelaySeconds.value = value;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setInt('player_controls_hide_delay', value);
+              },
+            ),
+            const SizedBox(height: 14),
+            const Text('La qualité vidéo, les pistes audio et les sous-titres dépendent des options réellement proposées par le flux.', style: TextStyle(color: _muted, fontSize: 12)),
+          ],
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer'))],
+    );
+  }
+}
+
+class IptvPlaylistPage extends StatefulWidget {
+  const IptvPlaylistPage({super.key});
+  @override
+  State<IptvPlaylistPage> createState() => _IptvPlaylistPageState();
+}
+
+class _IptvPlaylistPageState extends State<IptvPlaylistPage> {
+  static const _storageKey = 'ultimate_stream_iptv_channels_v1';
+  final TextEditingController _search = TextEditingController();
+  List<Map<String, String>> _channels = [];
+  String _group = 'Tous';
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw != null) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          _channels = decoded.whereType<Map>().map((item) =>
+            item.map((key, value) => MapEntry(key.toString(), value.toString()))).toList();
+        }
+      }
+    } catch (_) {
+      _error = 'La playlist enregistrée est illisible. Vous pouvez en importer une nouvelle.';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _importPlaylist() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['m3u', 'm3u8'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.single;
+      final bytes = file.bytes ?? (file.path != null ? await File(file.path!).readAsBytes() : null);
+      if (bytes == null || bytes.isEmpty) throw Exception('Le fichier est vide ou inaccessible.');
+      if (bytes.length > 5 * 1024 * 1024) throw Exception('La playlist dépasse la limite de 5 Mo.');
+      final text = utf8.decode(bytes, allowMalformed: true);
+      final parsed = parseM3uPlaylist(text);
+      if (parsed.isEmpty) throw Exception('Aucune chaîne valide trouvée dans ce fichier M3U.');
+      final named = parsed.map((channel) => {
+        ...channel,
+        'playlist': file.name,
+      }).toList();
+      final prefs = await SharedPreferences.getInstance();
+      final combined = [..._channels, ...named];
+      final unique = <String, Map<String, String>>{};
+      for (final channel in combined) {
+        unique['${channel['url']}'] = channel;
+      }
+      final next = unique.values.take(10000).toList();
+      await prefs.setString(_storageKey, jsonEncode(next));
+      if (!mounted) return;
+      setState(() {
+        _channels = next;
+        _group = 'Tous';
+        _error = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${parsed.length} chaînes importées depuis ${file.name}.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))));
+    }
+  }
+
+  Future<void> _clearPlaylist() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _surface,
+        title: const Text('Effacer les chaînes ?'),
+        content: const Text('Toutes les chaînes importées sur cet appareil seront supprimées.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Effacer')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_storageKey);
+    if (mounted) setState(() { _channels = []; _group = 'Tous'; });
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = ['Tous', ..._channels.map((item) => item['group'] ?? '').where((value) => value.isNotEmpty).toSet().toList()..sort()];
+    final query = _search.text.trim().toLowerCase();
+    final filtered = _channels.where((channel) {
+      final matchesGroup = _group == 'Tous' || channel['group'] == _group;
+      final matchesQuery = query.isEmpty ||
+        (channel['title'] ?? '').toLowerCase().contains(query) ||
+        (channel['group'] ?? '').toLowerCase().contains(query);
+      return matchesGroup && matchesQuery;
+    }).toList();
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Playlists IPTV'),
+        actions: [
+          IconButton(tooltip: 'Importer une playlist M3U', onPressed: _importPlaylist, icon: const Icon(Icons.playlist_add_rounded)),
+          if (_channels.isNotEmpty) IconButton(tooltip: 'Effacer les chaînes', onPressed: _clearPlaylist, icon: const Icon(Icons.delete_outline)),
+        ],
+      ),
+      body: _loading
+        ? const Center(child: CircularProgressIndicator(color: _red))
+        : Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(children: [
+                Expanded(child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Rechercher une chaîne…',
+                    filled: true,
+                    fillColor: _surface,
+                    border: OutlineInputBorder(borderSide: BorderSide.none),
+                  ),
+                )),
+                const SizedBox(width: 10),
+                IconButton.filled(onPressed: _importPlaylist, tooltip: 'Importer M3U', icon: const Icon(Icons.add)),
+              ]),
+            ),
+            if (_channels.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Row(children: [
+                  Expanded(child: Text('${_channels.length} chaînes enregistrées sur cet appareil', style: const TextStyle(color: _muted, fontSize: 12))),
+                  DropdownButton<String>(
+                    value: groups.contains(_group) ? _group : 'Tous',
+                    items: groups.map((group) => DropdownMenuItem(value: group, child: Text(group, overflow: TextOverflow.ellipsis))).toList(),
+                    onChanged: (value) => setState(() => _group = value ?? 'Tous'),
+                  ),
+                ]),
+              ),
+            Expanded(
+              child: _channels.isEmpty
+                ? Center(child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.live_tv_outlined, size: 56, color: _red),
+                      const SizedBox(height: 14),
+                      const Text('Aucune playlist importée', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 8),
+                      const Text('Importez un fichier .m3u ou .m3u8 depuis votre appareil. Les chaînes seront conservées localement.', textAlign: TextAlign.center, style: TextStyle(color: _muted, height: 1.5)),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(onPressed: _importPlaylist, icon: const Icon(Icons.upload_file), label: const Text('Importer une playlist')),
+                    ]),
+                  ))
+                : filtered.isEmpty
+                  ? const Center(child: Text('Aucune chaîne ne correspond à votre recherche.', style: TextStyle(color: _muted)))
+                  : FocusTraversalGroup(
+                      policy: OrderedTraversalPolicy(),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1, color: Colors.white12),
+                        itemBuilder: (context, index) {
+                          final channel = filtered[index];
+                          final logo = channel['logo'] ?? '';
+                          return ListTile(
+                            autofocus: index == 0,
+                            leading: SizedBox(
+                              width: 52, height: 42,
+                              child: logo.startsWith('https://')
+                                ? CachedNetworkImage(imageUrl: logo, fit: BoxFit.contain, errorWidget: (_, __, ___) => const Icon(Icons.live_tv))
+                                : const Icon(Icons.live_tv, color: _red, size: 30),
+                            ),
+                            title: Text(channel['title'] ?? 'Chaîne', maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text([
+                              if ((channel['group'] ?? '').isNotEmpty) channel['group']!,
+                              if ((channel['playlist'] ?? '').isNotEmpty) channel['playlist']!,
+                            ].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            trailing: const Icon(Icons.play_circle_outline_rounded, color: _red),
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                              builder: (_) => _DirectSourcePlayerPage(url: channel['url']!, title: channel['title'] ?? 'Chaîne IPTV'),
+                            )),
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ]),
     );
   }
 }
