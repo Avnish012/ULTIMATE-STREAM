@@ -475,17 +475,26 @@ class _HomePageState extends State<HomePage> {
 
 
 Future<String> _getInstallationId() async {
+  final prefs = await SharedPreferences.getInstance();
+  final saved = prefs.getString('ultimate_stream_installation_id');
+  if (saved != null && RegExp(r'^[a-f0-9-]{36}$', caseSensitive: false).hasMatch(saved)) return saved;
   final file = File('${Directory.systemTemp.path}/ultimate_stream_installation_id');
   try {
     final existing = (await file.readAsString()).trim();
-    if (existing.length == 36) return existing;
+    if (RegExp(r'^[a-f0-9-]{36}$', caseSensitive: false).hasMatch(existing)) {
+      await prefs.setString('ultimate_stream_installation_id', existing);
+      return existing;
+    }
   } catch (_) {}
   final random = Random.secure();
-  final hex = List.generate(32, (_) => random.nextInt(16).toRadixString(16)).join();
-  final id = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-4${hex.substring(13, 16)}-${(8 + random.nextInt(4)).toRadixString(16)}${hex.substring(17, 20)}-${hex.substring(20, 32)}';
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+  final id = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20, 32)}';
+  await prefs.setString('ultimate_stream_installation_id', id);
   try { await file.writeAsString(id, flush: true); } catch (_) {}
   return id;
-}
 
 Future<String> _getActiveProfileKey() async {
   final prefs = await SharedPreferences.getInstance();
@@ -524,6 +533,7 @@ Future<Map<String, dynamic>> _favoriteRequest(String method, {Map<String, dynami
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
     if (data != null) { request.headers.contentType = ContentType.json; request.write(jsonEncode(data)); }
     final response = await request.close().timeout(const Duration(seconds: 20));
     final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -550,6 +560,7 @@ Future<Map<String, dynamic>> _fetchAppJson(String path) async {
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
     final response = await request.close().timeout(const Duration(seconds: 20));
     final body = await response.transform(utf8.decoder).join();
     final decoded = jsonDecode(body);
@@ -657,6 +668,7 @@ Future<Map<String, dynamic>> _postAppJson(String path, Map<String, dynamic> data
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
     request.headers.contentType = ContentType.json;
     request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
     request.write(jsonEncode(data));
     final response = await request.close().timeout(const Duration(seconds: 20));
     final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -2298,6 +2310,7 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
       final response = await request.close().timeout(const Duration(seconds: 35));
       final body = await response.transform(utf8.decoder).join();
       dynamic decoded;
@@ -2455,6 +2468,7 @@ class _SearchDialogState extends State<_SearchDialog> {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
       final response = await request.close().timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) return [];
       final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -2690,8 +2704,9 @@ class _ProfileManagerDialogState extends State<_ProfileManagerDialog> {
     await prefs.setString('active_profile_key', profile['profile_key'].toString());
     await prefs.setString('active_profile_name', profile['display_name'].toString());
     if (mounted) {
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Profil actif : ${profile['display_name']}')));
+      messenger.showSnackBar(SnackBar(content: Text('Profil actif : ${profile['display_name']}')));
     }
   }
 
@@ -3054,6 +3069,7 @@ Future<Map<String, dynamic>> _favoriteRequest(String method, {Map<String, dynami
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
     if (data != null) { request.headers.contentType = ContentType.json; request.write(jsonEncode(data)); }
     final response = await request.close().timeout(const Duration(seconds: 20));
     final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -3080,6 +3096,7 @@ Future<Map<String, dynamic>> _fetchAppJson(String path) async {
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
     final response = await request.close().timeout(const Duration(seconds: 20));
     final body = await response.transform(utf8.decoder).join();
     final decoded = jsonDecode(body);
@@ -3187,6 +3204,7 @@ Future<Map<String, dynamic>> _postAppJson(String path, Map<String, dynamic> data
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
     request.headers.contentType = ContentType.json;
     request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
     request.write(jsonEncode(data));
     final response = await request.close().timeout(const Duration(seconds: 20));
     final decoded = jsonDecode(await response.transform(utf8.decoder).join());
@@ -4828,6 +4846,7 @@ class _SourceCatalogPageState extends State<SourceCatalogPage> {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
       final response = await request.close().timeout(const Duration(seconds: 35));
       final body = await response.transform(utf8.decoder).join();
       dynamic decoded;
@@ -4985,6 +5004,7 @@ class _SearchDialogState extends State<_SearchDialog> {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-Installation-Id', await _getInstallationId());
+request.headers.set('X-Profile-Key', await _getActiveProfileKey());
       final response = await request.close().timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) return [];
       final decoded = jsonDecode(await response.transform(utf8.decoder).join());
