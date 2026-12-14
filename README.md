@@ -39,8 +39,8 @@ Les extensions suivent le protocole décrit dans [docs/SOURCE_ENGINE_ARCHITECTUR
 La disponibilité des événements, rediffusions et flux dépend des extensions installées, de leurs catalogues et des droits/conditions des fournisseurs.
 
 ### Lecteur vidéo
-- Lecteur intégré basé sur Media Kit.
-- Commandes de lecture, rechargement et réglage de vitesse.
+- Lecteur intégré basé sur Media Kit, affiché en plein écran immersif avec masquage des barres système sur Android.
+- Commandes superposées à la vidéo : lecture/pause au centre, audio, sous-titres, vitesse et rechargement ; les commandes peuvent se masquer pendant la lecture et réapparaître au toucher.
 - Sélection des pistes audio et des sous-titres lorsqu’elles sont fournies par le flux.
 - Détection indicative de formats et protocoles courants : HLS/M3U8, MPEG-TS, MPEG-DASH, MP4, MKV, MOV, WebM, FLV, AVI, RTMP(S), RTSP, UDP/RTP, SRT et RIST, sous réserve du support de la compilation native et de la source.
 - Contrôle des URL et des hôtes côté serveur avant de proposer les sources de lecture.
