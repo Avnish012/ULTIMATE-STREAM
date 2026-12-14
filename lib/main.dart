@@ -1730,7 +1730,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    SizedBox(
+                                    const SizedBox(
                                       width: 19,
                                       height: 19,
                                       child: CircularProgressIndicator(
@@ -1740,7 +1740,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
-                                      'Reconnexion au flux…',
+                                      _t('reconnecting'),
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w700,
