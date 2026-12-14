@@ -54,6 +54,9 @@ La compatibilité réelle dépend du codec, du conteneur, du protocole, du serve
 - Bandeau éditorial immersif et responsive, inspiré des interfaces de streaming, avec priorité aux images de fond paysage et repli sur l’affiche si nécessaire.
 - Les actions du bandeau réutilisent les fiches et catalogues existants ; cette première étape est purement visuelle et ne modifie pas les sources ni le moteur de lecture.
 
+
+La timeline du lecteur affiche le temps écoulé et la durée totale. Elle permet de déplacer la lecture au toucher sur Android et à la souris sur Windows lorsque la source prend en charge la recherche temporelle.
+
 ## Architecture
 
 - `/` : application Flutter.
