@@ -1645,7 +1645,6 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   void dispose() {
     _attempt++;
     _hideControlsTimer?.cancel();
-    _startupPlaybackTimer?.cancel();
     _playerErrorSubscription?.cancel();
     _historySaveTimer?.cancel();
     unawaited(_saveWatchState());
