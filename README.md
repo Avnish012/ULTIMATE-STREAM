@@ -48,6 +48,10 @@ La disponibilité des événements, rediffusions et flux dépend des extensions 
 
 La compatibilité réelle dépend du codec, du conteneur, du protocole, du serveur distant et de la compilation FFmpeg/Media Kit. Une playlist M3U n’est pas elle-même un flux vidéo direct ; son importation est une fonction distincte.
 
+### Présentation de l’accueil
+- Bandeau éditorial immersif et responsive, inspiré des interfaces de streaming, avec priorité aux images de fond paysage et repli sur l’affiche si nécessaire.
+- Les actions du bandeau réutilisent les fiches et catalogues existants ; cette première étape est purement visuelle et ne modifie pas les sources ni le moteur de lecture.
+
 ## Architecture
 
 - `/` : application Flutter.
