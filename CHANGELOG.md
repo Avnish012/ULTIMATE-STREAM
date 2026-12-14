@@ -1,3 +1,13 @@
+## [0.10.63-dev] - 2026-12-14
+
+### Refonte du lecteur en plein écran
+- Passage du lecteur en affichage plein écran immersif : masquage des barres système Android et orientation paysage pendant la lecture, avec restauration de l’interface système à la fermeture.
+- Suppression de la mise en page avec vidéo 16:9 au milieu d’une page et actions sous la vidéo ; la vidéo occupe désormais tout l’écran.
+- Ajout de commandes superposées à la vidéo : retour, titre, indicateur LIVE, lecture/pause centrale, choix audio, sous-titres, vitesse et rechargement.
+- Les commandes réapparaissent au toucher et se masquent automatiquement après quelques secondes pendant la lecture ; elles restent visibles en pause.
+- Conservation des pistes réellement fournies par la source et des formats/protocoles déjà pris en charge.
+- Analyse Flutter, tests et builds Android Mobile/TV et Windows à confirmer par GitHub Actions.
+
 ## [0.10.62-dev] - 2026-12-14
 
 ### Documentation
