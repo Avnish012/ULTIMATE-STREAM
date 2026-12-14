@@ -1,3 +1,10 @@
+## [0.10.72-dev] - 2026-12-14
+
+### Correction de la compilation Android
+- Le script de génération/configuration Android fixe désormais `compileSdk` à 36 pour satisfaire les dépendances Android récentes, notamment `flutter_plugin_android_lifecycle`.
+- Le changement concerne uniquement le SDK de compilation ; `targetSdk` et `minSdk` restent déterminés par le projet Flutter.
+- Validation APK Mobile/TV à confirmer par GitHub Actions.
+
 ## [0.10.71-dev] - 2026-12-14
 
 ### Fiabilité et ergonomie du lecteur (en validation)
