@@ -155,6 +155,12 @@ def main() -> None:
 
     tree = ET.parse(MAIN_MANIFEST)
     root = tree.getroot()
+    internet_permission = root.find("uses-permission[@android:name='android.permission.INTERNET']")
+    if internet_permission is None:
+        internet_permission = ET.Element("uses-permission")
+        internet_permission.set(a("name"), "android.permission.INTERNET")
+        root.insert(0, internet_permission)
+
     application = root.find("application")
     if application is None:
         raise SystemExit("Android manifest has no application element.")
