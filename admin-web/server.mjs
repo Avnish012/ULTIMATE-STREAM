@@ -547,7 +547,7 @@ const server = createServer(async (req, res) => {
           if (mediaType === "movie" && !source.manifest.stremio?.types?.includes("movie")) return null;
           const videoId = mediaType === "series" && season !== null && episode !== null
             ? imdbId + ":" + season + ":" + episode : imdbId;
-      const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\/+$/, "") + "/stream/" + encodeURIComponent(mediaType) + "/" + encodeURIComponent(itemId) + ".json");
+      const endpoint = new URL(source.manifest.transport.baseUrl.replace(/\/+$/, "") + "/stream/" + encodeURIComponent(mediaType) + "/" + encodeURIComponent(videoId) + ".json");
           const data = await requestSourceJson(endpoint.toString(), { timeoutMs: 10000, maxResponseBytes: 256 * 1024 });
           const streams = [];
           for (const stream of normalizeStremioStreams(data)) {
