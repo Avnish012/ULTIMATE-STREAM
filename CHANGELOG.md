@@ -1,3 +1,13 @@
+## [0.10.66-dev] - 2026-12-14
+
+### Fiabilité du lecteur et retours de connexion
+- Le lecteur arrête maintenant la session précédente avant de relancer un flux, afin d'éviter de superposer des tentatives de lecture.
+- Une tentative devenue obsolète est abandonnée avant l'ouverture de la source, ce qui évite qu'une ancienne reconnexion prenne le dessus sur la plus récente.
+- Ajout d'un délai maximal de 35 secondes à l'ouverture d'un flux, avec un message de diagnostic compréhensible et un nettoyage du lecteur en cas d'échec.
+- L'état de mise en mémoire tampon affiche maintenant un indicateur central « Reconnexion au flux… » en plus de la barre de progression.
+- Le moteur Media Kit, les URL des sources, les add-ons et les formats existants sont conservés.
+- Analyse Flutter, tests et builds Android Mobile/TV et Windows à confirmer par GitHub Actions.
+
 ## [0.10.65-dev] - 2026-12-14
 
 ### Refonte visuelle de l’accueil (première étape)
