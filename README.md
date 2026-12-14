@@ -42,7 +42,7 @@ Les extensions suivent le protocole décrit dans [docs/SOURCE_ENGINE_ARCHITECTUR
 
 ### Profils, favoris et historique
 - Jusqu’à six profils d’appareil, avec création, sélection, renommage et suppression.
-- Les favoris et préférences d’add-ons sont séparés selon le profil sélectionné.
+- Les favoris et préférences d’add-ons (catalogues, sports et lecture) sont séparés selon le profil sélectionné.
 - Historique Films/Séries avec progression enregistrée pendant la lecture et reprise à la dernière position connue.
 - **Limite importante :** ces profils sont liés à une installation, pas à une identité de compte. Ils ne synchronisent pas encore les données entre appareils et ne remplacent pas une authentification individuelle.
 
