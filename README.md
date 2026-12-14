@@ -36,6 +36,17 @@ Les extensions suivent le protocole décrit dans [docs/SOURCE_ENGINE_ARCHITECTUR
 - Recherche de chaînes, filtre par groupe et lancement dans le lecteur intégré.
 - Les playlists importées sont conservées localement sur l’appareil ; les URL réseau non autorisées sont ignorées.
 
+### Profils, favoris et historique
+- Jusqu’à six profils d’appareil, avec création, sélection, renommage et suppression.
+- Les favoris et préférences d’add-ons sont séparés selon le profil sélectionné.
+- Historique Films/Séries avec progression enregistrée pendant la lecture et reprise à la dernière position connue.
+- **Limite importante :** ces profils sont liés à une installation, pas à une identité de compte. Ils ne synchronisent pas encore les données entre appareils et ne remplacent pas une authentification individuelle.
+
+### Playlists IPTV
+- Import local de fichiers `.m3u` et `.m3u8` sur Android et Windows.
+- Recherche de chaînes, filtre par groupe et ouverture dans le lecteur intégré.
+- Limite de 5 Mo par fichier ; les adresses locales et les schémas réseau non autorisés sont ignorés.
+
 ### Ultimate Sports
 - Espace Sports distinct des catalogues Films et Séries.
 - Sections En direct, Résumés et Découvrir.
@@ -61,6 +72,8 @@ La compatibilité réelle dépend du codec, du conteneur, du protocole, du serve
 - Les actions du bandeau réutilisent les fiches et catalogues existants ; cette première étape est purement visuelle et ne modifie pas les sources ni le moteur de lecture.
 
 
+Les commandes du lecteur répondent aussi au clavier et à la télécommande : Entrée/Espace pour lecture-pause, gauche/droite pour un saut de 10 secondes, haut/bas pour afficher les commandes et Échap pour revenir.
+
 La timeline du lecteur affiche le temps écoulé et la durée totale. Elle permet de déplacer la lecture au toucher sur Android et à la souris sur Windows lorsque la source prend en charge la recherche temporelle.
 
 ## Architecture
@@ -68,7 +81,7 @@ La timeline du lecteur affiche le temps écoulé et la durée totale. Elle perme
 - `/` : application Flutter.
 - `/admin-web` : serveur Node.js et panneau privé d’administration, destiné à Render.
 - `admin-web/source-engine` : validation des manifestes, transport sécurisé et intégrations des connecteurs.
-- **Supabase** : registre des extensions et préférences d’activation ; stockage des favoris selon les routes configurées.
+- **Supabase** : registre des extensions, profils d’appareil, favoris et historique de lecture ; les tables applicatives sont accessibles au serveur uniquement.
 - **TMDB** : métadonnées, affiches, distribution, saisons et épisodes.
 - **Render** : hébergement du serveur d’administration et de l’API.
 
@@ -112,7 +125,7 @@ Le workflow [Flutter builds](.github/workflows/flutter-build.yml) s’exécute s
 ## État et limites connues
 
 - Le catalogue, les extensions, l’espace Sports, les favoris et le lecteur intégré sont présents dans le code.
-- Les profils complets avec identité sécurisée et séparation fiable des données par profil ne sont pas encore considérés comme terminés.
+- Les profils d’appareil et la séparation des favoris/préférences/historique par profil sont présents ; l’authentification utilisateur et la synchronisation multi-appareils restent à développer.
 - L’historique de lecture synchronisé par profil n’est pas encore disponible ; les profils nécessitent une migration Supabase et un système d’identité avant de pouvoir garantir une séparation fiable.
 - Aucun fournisseur de flux n’est préinstallé ; les résultats de lecture dépendent des extensions installées et activées.
 - La disponibilité et la qualité des flux ne sont pas garanties par Ultimate Stream et dépendent des fournisseurs.
