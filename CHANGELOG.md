@@ -1,3 +1,13 @@
+## [0.10.68-dev] - 2026-12-14
+
+### Playlists IPTV et séparation des paramètres
+- Ajout d’un import local de playlists M3U/M3U8 sur Android et Windows, avec validation des URL réseau et limite de taille de fichier à 5 Mo.
+- Lecture des chaînes depuis la liste importée, recherche par nom et filtre par groupe ; les entrées sont conservées localement sur l’appareil.
+- Les URL locales et les schémas non autorisés sont ignorés ; les logos distants ne sont affichés que lorsqu’ils utilisent HTTPS.
+- Le menu Paramètres ouvre maintenant un véritable panneau de réglage du délai de masquage des commandes du lecteur, distinct de la gestion des add-ons.
+- Ajout d’un test unitaire du parseur M3U. Les builds et tests complets restent à confirmer par GitHub Actions.
+- Les profils multi-utilisateurs et l’historique cloud ne sont pas inclus dans cette étape : ils nécessitent une migration Supabase et une stratégie d’identité distincte.
+
 ## [0.10.67-dev] - 2026-12-14
 
 ### Barre de progression interactive du lecteur
