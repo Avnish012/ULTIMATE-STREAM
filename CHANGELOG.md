@@ -1,3 +1,10 @@
+## [0.10.60-dev] - 2026-12-14
+
+### Corrigé
+- Correction de deux variables d'identifiant dans les routes de lecture Stremio : les flux sportifs utilisent leur `itemId`, tandis que les films/séries utilisent l'identifiant IMDb calculé `videoId`.
+- Évite l'erreur JavaScript `videoId is not defined` lors de la lecture des flux sportifs et rétablit le bon identifiant pour les add-ons Films/Séries.
+- Vérifications CI et redéploiement Render à confirmer.
+
 ## [0.10.59-dev] - 2026-12-14
 
 ### Corrigé
