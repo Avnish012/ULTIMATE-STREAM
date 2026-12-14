@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
@@ -90,21 +90,53 @@ async function loadConnectorCatalog(source, type) {
 function validInstallationId(value) {
   return typeof value === "string" && /^[a-f0-9-]{36}$/i.test(value);
 }
+function validProfileKey(value) {
+  return value === "default" || (typeof value === "string" && /^[a-f0-9-]{36}$/i.test(value));
+}
+function requestProfileKey(req) {
+  const value = req.headers["x-profile-key"] || "default";
+  return validProfileKey(value) ? value : "default";
+}
 
-async function supabaseFavoritesRequest(method, installationId, payload = null)  {
+async function supabaseFavoritesRequest(method, installationId, profileKey, payload = null) {
   if (!supabaseUrl || !supabaseServiceRoleKey) throw new Error("Le stockage Supabase des favoris n'est pas configuré.");
   const endpoint = supabaseUrl + "/rest/v1/app_favorites";
   const headers = { ...supabaseStorageHeaders({ "Content-Type": "application/json", Accept: "application/json" }), Prefer: "return=representation" };
   const url = new URL(endpoint);
   if (method === "GET" || method === "DELETE") {
     url.searchParams.set("installation_id", "eq." + installationId);
+    url.searchParams.set("profile_key", "eq." + profileKey);
     url.searchParams.set("select", "item_key,item_type,item_id,title,summary,year,poster_url,created_at");
     if (method === "GET") url.searchParams.set("order", "created_at.desc");
   }
-  if (method === "POST") { url.searchParams.set("on_conflict", "installation_id,item_key"); url.searchParams.set("select", "item_key,item_type,item_id,title,summary,year,poster_url,created_at"); headers.Prefer = "resolution=merge-duplicates,return=representation"; }
+  if (method === "POST") {
+    url.searchParams.set("on_conflict", "installation_id,profile_key,item_key");
+    url.searchParams.set("select", "item_key,item_type,item_id,title,summary,year,poster_url,created_at");
+    headers.Prefer = "resolution=merge-duplicates,return=representation";
+  }
   const response = await fetch(url, { method, headers, body: payload ? JSON.stringify(payload) : undefined, signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("Stockage des favoris indisponible (HTTP " + response.status + ").");
   return response.status === 204 ? [] : await response.json();
+}
+
+async function supabaseWatchStateRequest(method, installationId, profileKey, payload = null, itemKey = null) {
+  if (!supabaseUrl || !supabaseServiceRoleKey) throw new Error("Le stockage de l'historique n'est pas configuré.");
+  const url = new URL(supabaseUrl + "/rest/v1/app_watch_state");
+  const headers = supabaseStorageHeaders({ "Content-Type": "application/json", Accept: "application/json", Prefer: "return=representation" });
+  if (method === "GET" || method === "DELETE") {
+    url.searchParams.set("installation_id", "eq." + installationId);
+    url.searchParams.set("profile_key", "eq." + profileKey);
+    url.searchParams.set("select", "item_key,item_type,item_id,title,summary,year,poster_url,position_ms,duration_ms,completed,updated_at");
+    if (method === "GET") url.searchParams.set("order", "updated_at.desc");
+    if (itemKey) url.searchParams.set("item_key", "eq." + itemKey);
+  }
+  if (method === "POST") {
+    url.searchParams.set("on_conflict", "installation_id,profile_key,item_key");
+    headers.Prefer = "resolution=merge-duplicates,return=representation";
+  }
+  const response = await fetch(url, { method, headers, body: payload ? JSON.stringify(payload) : undefined, signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw new Error("Stockage de l'historique indisponible (HTTP " + response.status + ").");
+  return response.status === 204 ? [] : response.json();
 }
 function requireAppKey(req, res) {
   const configured = process.env.ULTIMATE_STREAM_APP_API_KEY || process.env.ULTIMATE_STREAM_API_KEY || "";
@@ -190,37 +222,140 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/api/health") return sendJson(res, 200, { status: "ok", service: "ultimate-stream-admin" });
 
   if (url.pathname.startsWith("/api/app/") && !requireAppKey(req, res)) return;
-  if (url.pathname.startsWith("/api/app/favorites")) {
+  if (url.pathname.startsWith("/api/app/profiles")) {
     const installationId = req.headers["x-installation-id"] || "";
     if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
     try {
-      if (req.method === "GET" && url.pathname === "/api/app/favorites") {
-        const items = await supabaseFavoritesRequest("GET", installationId);
-        return sendJson(res, 200, { items });
+      if (req.method === "GET" && url.pathname === "/api/app/profiles") {
+        let profiles = await sourceRegistryRequest("app_profiles", "GET", {
+          select: "profile_key,display_name,avatar_key,is_default,created_at",
+          installation_id: "eq." + installationId, order: "created_at.asc"
+        });
+        if (!profiles.some(profile => profile.profile_key === "default")) {
+          await sourceRegistryRequest("app_profiles", "POST", { on_conflict: "installation_id,profile_key" }, {
+            installation_id: installationId, profile_key: "default", display_name: "Principal",
+            avatar_key: "person", is_default: true
+          }, "resolution=merge-duplicates,return=minimal");
+          profiles = await sourceRegistryRequest("app_profiles", "GET", {
+            select: "profile_key,display_name,avatar_key,is_default,created_at",
+            installation_id: "eq." + installationId, order: "created_at.asc"
+          });
+        }
+        return sendJson(res, 200, { profiles, maxProfiles: 6 });
       }
-      if (req.method === "POST" && url.pathname === "/api/app/favorites") {
+      if (req.method === "POST" && url.pathname === "/api/app/profiles") {
+        const input = await body(req);
+        const displayName = String(input.displayName || "").trim().slice(0, 32);
+        if (!displayName) return sendJson(res, 400, { error: "Donnez un nom au profil." });
+        const profiles = await sourceRegistryRequest("app_profiles", "GET", {
+          select: "profile_key", installation_id: "eq." + installationId
+        });
+        if (profiles.length >= 6) return sendJson(res, 409, { error: "La limite de six profils par appareil est atteinte." });
+        const profile = {
+          installation_id: installationId, profile_key: randomUUID(), display_name: displayName,
+          avatar_key: ["person", "face", "child", "star", "pets", "robot"].includes(input.avatarKey) ? input.avatarKey : "person",
+          is_default: false
+        };
+        const created = await sourceRegistryRequest("app_profiles", "POST", {}, profile);
+        return sendJson(res, 201, { profile: created[0] || profile });
+      }
+      const profileKey = decodeURIComponent(url.pathname.slice("/api/app/profiles/".length));
+      if (!validProfileKey(profileKey)) return sendJson(res, 400, { error: "Profil invalide." });
+      if (req.method === "PATCH" && profileKey) {
+        const input = await body(req);
+        const displayName = String(input.displayName || "").trim().slice(0, 32);
+        if (!displayName) return sendJson(res, 400, { error: "Le nom du profil est obligatoire." });
+        const updated = await sourceRegistryRequest("app_profiles", "PATCH", {
+          installation_id: "eq." + installationId, profile_key: "eq." + profileKey,
+          select: "profile_key,display_name,avatar_key,is_default,created_at"
+        }, { display_name: displayName, updated_at: new Date().toISOString() });
+        if (!updated.length) return sendJson(res, 404, { error: "Profil introuvable." });
+        return sendJson(res, 200, { profile: updated[0] });
+      }
+      if (req.method === "DELETE" && profileKey) {
+        if (profileKey === "default") return sendJson(res, 409, { error: "Le profil principal ne peut pas être supprimé." });
+        const profiles = await sourceRegistryRequest("app_profiles", "GET", {
+          select: "profile_key", installation_id: "eq." + installationId
+        });
+        if (profiles.length <= 1) return sendJson(res, 409, { error: "Conservez au moins un profil." });
+        await supabaseFavoritesRequest("DELETE", installationId, profileKey);
+        await supabaseWatchStateRequest("DELETE", installationId, profileKey);
+        await sourceRegistryRequest("profile_source_preferences", "DELETE", {
+          installation_id: "eq." + installationId, profile_key: "eq." + profileKey
+        }, null, "return=minimal");
+        const removed = await sourceRegistryRequest("app_profiles", "DELETE", {
+          installation_id: "eq." + installationId, profile_key: "eq." + profileKey
+        }, null, "return=minimal");
+        return sendJson(res, 200, { removed: true, profileKey });
+      }
+      return sendJson(res, 405, { error: "Méthode non autorisée." });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Gestion des profils indisponible." }); }
+  }
+  if (url.pathname === "/api/app/favorites") {
+    const installationId = req.headers["x-installation-id"] || "";
+    const profileKey = requestProfileKey(req);
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    try {
+      if (req.method === "GET") {
+        const items = await supabaseFavoritesRequest("GET", installationId, profileKey);
+        return sendJson(res, 200, { profileKey, items });
+      }
+      if (req.method === "POST") {
         const input = await body(req);
         const itemId = String(input.itemId || "");
         const type = input.type === "show" ? "show" : input.type === "movie" ? "movie" : "";
         const title = String(input.title || "").trim().slice(0, 300);
         if (!/^\d{1,20}$/.test(itemId) || !type || !title) return sendJson(res, 400, { error: "Informations du favori invalides." });
-        const item = { installation_id: installationId, item_key: type + ":" + itemId, item_type: type, item_id: itemId, title, summary: String(input.summary || "").slice(0, 4000), year: String(input.year || "").slice(0, 8), poster_url: String(input.posterUrl || "").slice(0, 2000) };
-        const saved = await supabaseFavoritesRequest("POST", installationId, item);
+        const item = { installation_id: installationId, profile_key: profileKey, item_key: type + ":" + itemId, item_type: type, item_id: itemId, title, summary: String(input.summary || "").slice(0, 4000), year: String(input.year || "").slice(0, 8), poster_url: String(input.posterUrl || "").slice(0, 2000) };
+        const saved = await supabaseFavoritesRequest("POST", installationId, profileKey, item);
         return sendJson(res, 200, { item: saved[0] || item });
       }
-      if (req.method === "DELETE" && url.pathname === "/api/app/favorites") {
+      if (req.method === "DELETE") {
         const itemId = url.searchParams.get("itemId") || "";
         const type = url.searchParams.get("type") || "";
         if (!/^\d{1,20}$/.test(itemId) || !["movie", "show"].includes(type)) return sendJson(res, 400, { error: "Favori invalide." });
-        const endpoint = new URL(supabaseUrl + "/rest/v1/app_favorites");
-        endpoint.searchParams.set("installation_id", "eq." + installationId);
-        endpoint.searchParams.set("item_key", "eq." + type + ":" + itemId);
-        const response = await fetch(endpoint, { method: "DELETE", headers: supabaseStorageHeaders({ Prefer: "return=minimal" }), signal: AbortSignal.timeout(10000) });
-        if (!response.ok) throw new Error("Suppression du favori impossible (HTTP " + response.status + ").");
+        await supabaseFavoritesRequest("DELETE", installationId, profileKey, null, type + ":" + itemId);
         return sendJson(res, 200, { removed: true });
       }
       return sendJson(res, 405, { error: "Méthode non autorisée." });
     } catch (error) { return sendJson(res, 503, { error: error.message || "Stockage des favoris indisponible." }); }
+  }
+  if (url.pathname === "/api/app/watch-state") {
+    const installationId = req.headers["x-installation-id"] || "";
+    const profileKey = requestProfileKey(req);
+    if (!validInstallationId(installationId)) return sendJson(res, 400, { error: "Identifiant d’installation invalide." });
+    try {
+      if (req.method === "GET") {
+        const items = await supabaseWatchStateRequest("GET", installationId, profileKey);
+        return sendJson(res, 200, { profileKey, items: items.slice(0, 100) });
+      }
+      if (req.method === "POST") {
+        const input = await body(req);
+        const itemId = String(input.itemId || "");
+        const type = ["movie", "show"].includes(input.type) ? input.type : "";
+        const title = String(input.title || "").trim().slice(0, 300);
+        const positionMs = Math.max(0, Math.min(7 * 24 * 60 * 60 * 1000, Number(input.positionMs) || 0));
+        const durationMs = Math.max(0, Math.min(7 * 24 * 60 * 60 * 1000, Number(input.durationMs) || 0));
+        if (!/^\d{1,20}$/.test(itemId) || !type || !title) return sendJson(res, 400, { error: "Informations de lecture invalides." });
+        const item = {
+          installation_id: installationId, profile_key: profileKey, item_key: type + ":" + itemId,
+          item_type: type, item_id: itemId, title, summary: String(input.summary || "").slice(0, 4000),
+          year: String(input.year || "").slice(0, 8), poster_url: String(input.posterUrl || "").slice(0, 2000),
+          position_ms: Math.floor(positionMs), duration_ms: Math.floor(durationMs),
+          completed: durationMs > 0 && positionMs >= durationMs - 30000, updated_at: new Date().toISOString()
+        };
+        const saved = await supabaseWatchStateRequest("POST", installationId, profileKey, item);
+        return sendJson(res, 200, { item: saved[0] || item });
+      }
+      if (req.method === "DELETE") {
+        const itemId = url.searchParams.get("itemId") || "";
+        const type = url.searchParams.get("type") || "";
+        if (!/^\d{1,20}$/.test(itemId) || !["movie", "show"].includes(type)) return sendJson(res, 400, { error: "Référence d’historique invalide." });
+        await supabaseWatchStateRequest("DELETE", installationId, profileKey, null, type + ":" + itemId);
+        return sendJson(res, 200, { removed: true });
+      }
+      return sendJson(res, 405, { error: "Méthode non autorisée." });
+    } catch (error) { return sendJson(res, 503, { error: error.message || "Historique indisponible." }); }
   }
   if (url.pathname === "/api/sources/generate" && req.method === "POST") {
     if (!requireAdmin(req, res)) return;
