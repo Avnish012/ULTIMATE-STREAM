@@ -8,7 +8,7 @@ Application de streaming personnelle et multiplateforme, avec un catalogue de fi
 - **Android TV / Google TV** : interface prévue pour une utilisation sur téléviseur et à la télécommande.
 - **Windows** : application de bureau.
 
-Les variantes Android sont construites séparément avec les flavors `mobile` et `tv`.
+Les variantes Android sont construites séparément avec les flavors `mobile` et `tv`. La compilation utilise Android API 36 ; cela ne change pas à lui seul les versions Android minimales prises en charge ni le comportement runtime ciblé.
 
 ## Fonctionnalités disponibles
 
