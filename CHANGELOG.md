@@ -1,3 +1,12 @@
+## [0.10.67-dev] - 2026-12-14
+
+### Barre de progression interactive du lecteur
+- Ajout d'une timeline sous les commandes centrales du lecteur plein écran : position actuelle à gauche et durée totale à droite.
+- Le curseur peut être déplacé au toucher sur Android ou à la souris sur Windows ; la lecture saute à la position choisie.
+- Le temps affiché suit la lecture et se met à jour pendant le déplacement du curseur.
+- La timeline apparaît lorsque le moteur fournit une durée exploitable ; certains flux en direct ou certaines sources non seekables ne permettent pas l'avance/retour.
+- Aucun moteur, URL, add-on ou protocole existant n'est remplacé ; tests, analyse Flutter et builds à confirmer par CI.
+
 ## [0.10.66-dev] - 2026-12-14
 
 ### Fiabilité du lecteur et retours de connexion
