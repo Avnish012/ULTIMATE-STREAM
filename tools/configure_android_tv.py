@@ -155,7 +155,11 @@ def main() -> None:
 
     tree = ET.parse(MAIN_MANIFEST)
     root = tree.getroot()
-    internet_permission = root.find("uses-permission[@android:name='android.permission.INTERNET']")
+    internet_permission = next(
+        (permission for permission in root.findall("uses-permission")
+         if permission.get(a("name")) == "android.permission.INTERNET"),
+        None,
+    )
     if internet_permission is None:
         internet_permission = ET.Element("uses-permission")
         internet_permission.set(a("name"), "android.permission.INTERNET")
