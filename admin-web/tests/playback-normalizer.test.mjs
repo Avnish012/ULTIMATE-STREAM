@@ -11,12 +11,14 @@ test("normalizes a legacy single-url playback response", () => {
 
 test("normalizes multiple streams and preserves safe display metadata", () => {
   const result = normalizePlaybackStreams({ streams: [
-    { url: "https://cdn.example.com/1080.m3u8", quality: "1080p", language: "fr", format: "hls" },
+    { url: "https://cdn.example.com/1080.m3u8", quality: "1080p", language: "fr", format: "hls",
+      headers: { "User-Agent": "Player/1.0", Cookie: "session=abc", Host: "blocked.example", "X-Key": "abc", "X-Bad": "bad\r\nvalue" } },
     { url: "https://cdn.example.com/720.mpd", quality: "720p", format: "dash" }
   ] });
   assert.equal(result.length, 2);
   assert.equal(result[0].quality, "1080p");
   assert.equal(result[1].format, "dash");
+  assert.deepEqual(result[0].headers, { "User-Agent": "Player/1.0", Cookie: "session=abc", "X-Key": "abc" });
 });
 
 test("rejects insecure or malformed stream URLs", () => {
