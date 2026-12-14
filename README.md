@@ -1,37 +1,106 @@
 # Ultimate Stream
 
-Application de streaming personnelle et multiplateforme, organisée autour d'un moteur d'extensions, d'un catalogue unifié et d'un lecteur intégré.
+Application de streaming personnelle et multiplateforme, avec un catalogue de films et séries, un espace sportif, des extensions compatibles et un lecteur vidéo intégré.
 
-## Plateformes ciblées
-- Android (téléphones et tablettes)
-- Windows (application de bureau)
-- Android TV / Google TV (navigation à la télécommande)
+## Plateformes
+
+- **Android Mobile** : téléphones et tablettes.
+- **Android TV / Google TV** : interface prévue pour une utilisation sur téléviseur et à la télécommande.
+- **Windows** : application de bureau.
+
+Les variantes Android sont construites séparément avec les flavors `mobile` et `tv`.
+
+## Fonctionnalités disponibles
+
+### Catalogue et découverte
+- Accueil avec contenus mis en avant, rangées de découverte et collections saisonnières disponibles selon la période.
+- Catalogues Films et Séries alimentés par TMDB pour les métadonnées, affiches, fiches, distributions, saisons et épisodes.
+- Recherche et consultation des fiches de contenu.
+- Saisons et épisodes pour les séries lorsque les métadonnées TMDB sont disponibles.
+- « Ma liste » pour ajouter et retirer des films et séries favoris.
+
+**Important :** TMDB fournit les métadonnées et les visuels, pas les fichiers vidéo ni les flux de lecture.
+
+### Extensions (add-ons)
+- Installation et gestion des extensions depuis le panneau d’administration.
+- Activation et désactivation des extensions dans les paramètres de l’application.
+- Agrégation des catalogues déclarés par les extensions compatibles.
+- Connecteurs Stremio HTTP pour les catalogues et les flux Films/Séries ou sportifs, selon les capacités annoncées par chaque manifeste.
+- Les extensions ne sont pas préinstallées : l’administrateur doit ajouter les manifestes des fournisseurs qu’il est autorisé à utiliser.
+
+Les extensions suivent le protocole décrit dans [docs/SOURCE_ENGINE_ARCHITECTURE.md](docs/SOURCE_ENGINE_ARCHITECTURE.md). Aucun code exécutable tiers n’est chargé dans l’application.
+
+### Ultimate Sports
+- Espace Sports distinct des catalogues Films et Séries.
+- Sections En direct, Résumés et Découvrir.
+- Filtres par sport ou compétition lorsque les catalogues des extensions les prennent en charge.
+- Ouverture des flux sportifs compatibles dans le lecteur intégré.
+
+La disponibilité des événements, rediffusions et flux dépend des extensions installées, de leurs catalogues et des droits/conditions des fournisseurs.
+
+### Lecteur vidéo
+- Lecteur intégré basé sur Media Kit.
+- Commandes de lecture, rechargement et réglage de vitesse.
+- Sélection des pistes audio et des sous-titres lorsqu’elles sont fournies par le flux.
+- Détection indicative de formats et protocoles courants : HLS/M3U8, MPEG-TS, MPEG-DASH, MP4, MKV, MOV, WebM, FLV, AVI, RTMP(S), RTSP, UDP/RTP, SRT et RIST, sous réserve du support de la compilation native et de la source.
+- Contrôle des URL et des hôtes côté serveur avant de proposer les sources de lecture.
+
+La compatibilité réelle dépend du codec, du conteneur, du protocole, du serveur distant et de la compilation FFmpeg/Media Kit. Une playlist M3U n’est pas elle-même un flux vidéo direct ; son importation est une fonction distincte.
 
 ## Architecture
-- `/` : application native Flutter.
-- `/admin-web` : site web privé d'administration, destiné à Render.
-- `admin-web/source-engine` : manifeste d'extension, transport HTTPS sécurisé, catalogue unifié et intégrations de métadonnées.
-- Supabase : registre des extensions installées et préférences d'activation par installation/profil.
-- TMDB : métadonnées, affiches, distributions, saisons et épisodes. TMDB ne fournit pas les flux vidéo.
 
-## Fonctionnement
-1. L'administrateur installe une extension compatible depuis son manifeste HTTPS dans le tableau de bord.
-2. L'utilisateur active les extensions disponibles dans Paramètres → Add-ons.
-3. Les films et séries fournis par les extensions actives apparaissent dans les mêmes rangées et catalogues.
-4. Une fiche présente les métadonnées disponibles ; le lecteur intégré ouvre un flux HTTPS autorisé retourné par le connecteur.
+- `/` : application Flutter.
+- `/admin-web` : serveur Node.js et panneau privé d’administration, destiné à Render.
+- `admin-web/source-engine` : validation des manifestes, transport sécurisé et intégrations des connecteurs.
+- **Supabase** : registre des extensions et préférences d’activation ; stockage des favoris selon les routes configurées.
+- **TMDB** : métadonnées, affiches, distribution, saisons et épisodes.
+- **Render** : hébergement du serveur d’administration et de l’API.
 
-Les extensions utilisent le protocole JSON documenté dans [docs/SOURCE_ENGINE_ARCHITECTURE.md](docs/SOURCE_ENGINE_ARCHITECTURE.md). Aucun code exécutable tiers n'est chargé. Les fournisseurs doivent autoriser l'accès aux catalogues et aux flux.
+Pour la configuration du service web, consulter [admin-web/README.md](admin-web/README.md).
 
-## Site d'administration
-Consulter [admin-web/README.md](admin-web/README.md) pour la configuration Render, les variables d'environnement et la création du hash administrateur.
+## Configuration et compilation
 
-## Sécurité
-- Les manifestes et réponses de connecteurs sont validés.
-- Le transport refuse les hôtes locaux/privés, revalide les redirections et limite taille/durée des réponses.
-- Les clés et jetons de fournisseurs restent côté serveur.
-- Les connecteurs doivent respecter les conditions d'utilisation et les droits des fournisseurs.
+Prérequis : Flutter stable, le SDK Android pour les APK, et Node.js/npm pour le serveur d’administration.
 
-## État
-Le registre des extensions, le protocole de connecteur, le catalogue unifié, l'interface d'administration et le lecteur source sont en cours d'intégration. Les profils complets et leur identité sécurisée restent à terminer. Aucun fournisseur tiers n'est préinstallé.
+### Application Flutter
 
-Voir [CHANGELOG.md](CHANGELOG.md) pour l'historique des ajouts, modifications et suppressions.
+Configurer l’URL de l’API et sa clé au moment de la compilation avec les paramètres Dart :
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+
+# Android Mobile
+flutter build apk --release --flavor mobile \
+  --dart-define=ULTIMATE_STREAM_API_URL=https://VOTRE-SERVICE.onrender.com \
+  --dart-define=ULTIMATE_STREAM_API_KEY=VOTRE_CLE_API
+
+# Android TV / Google TV
+flutter build apk --release --flavor tv \
+  --dart-define=ULTIMATE_STREAM_API_URL=https://VOTRE-SERVICE.onrender.com \
+  --dart-define=ULTIMATE_STREAM_API_KEY=VOTRE_CLE_API
+
+# Windows
+flutter build windows --release \
+  --dart-define=ULTIMATE_STREAM_API_URL=https://VOTRE-SERVICE.onrender.com \
+  --dart-define=ULTIMATE_STREAM_API_KEY=VOTRE_CLE_API
+```
+
+Ne publiez jamais de clé API, de mot de passe, de keystore ou de secret dans le dépôt. La clé intégrée à une application distribuée peut être extraite ; elle ne remplace donc pas une authentification individuelle.
+
+### Intégration continue
+
+Le workflow [Flutter builds](.github/workflows/flutter-build.yml) s’exécute sur les push vers `main`, les pull requests vers `main` et les lancements manuels. Il analyse le code et exécute les tests ; les builds Android de release sont prévus hors pull request, tandis que les pull requests produisent des APK debug. Le workflow construit également la version Windows release. Les APK et la version Windows sont publiés comme artefacts lorsque les étapes correspondantes réussissent.
+
+## État et limites connues
+
+- Le catalogue, les extensions, l’espace Sports, les favoris et le lecteur intégré sont présents dans le code.
+- Les profils complets avec identité sécurisée et séparation fiable des données par profil ne sont pas encore considérés comme terminés.
+- Aucun fournisseur de flux n’est préinstallé ; les résultats de lecture dépendent des extensions installées et activées.
+- La disponibilité et la qualité des flux ne sont pas garanties par Ultimate Stream et dépendent des fournisseurs.
+- Les vérifications, builds et déploiements doivent être confirmés par leurs journaux respectifs ; la présence d’une fonction dans le code ne signifie pas qu’un déploiement récent est déjà opérationnel.
+
+## Historique
+
+Voir [CHANGELOG.md](CHANGELOG.md) pour le détail chronologique des ajouts, corrections, améliorations et suppressions.
