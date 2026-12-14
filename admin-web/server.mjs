@@ -571,7 +571,7 @@ const server = createServer(async (req, res) => {
     try {
       const [sources, preferences] = await Promise.all([
         sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", status: "eq.installed" }),
-        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled", installation_id: "eq." + installationId, profile_key: "eq.default" })
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled", installation_id: "eq." + installationId, profile_key: "eq." + profileKey })
       ]);
       const prefMap = new Map(preferences.map(item => [item.source_id, item.enabled]));
       const active = sources.filter(source => (prefMap.has(source.source_id) ? prefMap.get(source.source_id) === true : true) &&
@@ -609,7 +609,7 @@ const server = createServer(async (req, res) => {
     try {
       const [sources, preferences] = await Promise.all([
         sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", source_id: "eq." + sourceId, status: "eq.installed", limit: "1" }),
-        sourceRegistryRequest("profile_source_preferences", "GET", { select: "enabled", installation_id: "eq." + installationId, profile_key: "eq.default", source_id: "eq." + sourceId, limit: "1" })
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "enabled", installation_id: "eq." + installationId, profile_key: "eq." + profileKey, source_id: "eq." + sourceId, limit: "1" })
       ]);
       if (!sources.length || (preferences.length && preferences[0].enabled !== true)) return sendJson(res, 404, { error: "Cette source sportive n’est pas activée." });
       const source = sources[0];
@@ -672,7 +672,7 @@ const server = createServer(async (req, res) => {
     try {
       const [sources, preferences] = await Promise.all([
         sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", status: "eq.installed" }),
-        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled", installation_id: "eq." + installationId, profile_key: "eq.default" })
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "source_id,enabled", installation_id: "eq." + installationId, profile_key: "eq." + profileKey })
       ]);
       const prefMap = new Map(preferences.map(item => [item.source_id, item.enabled]));
       const active = sources.filter(source =>
@@ -750,7 +750,7 @@ const server = createServer(async (req, res) => {
       if (!/^[a-z][a-z0-9-]{2,47}$/.test(sourceId) || !itemId || itemId.length > 180) return sendJson(res, 400, { error: "Référence de lecture invalide." });
       const [sources, preferences] = await Promise.all([
         sourceRegistryRequest("source_connectors", "GET", { select: "source_id,name,manifest,status", source_id: "eq." + sourceId, status: "eq.installed", limit: "1" }),
-        sourceRegistryRequest("profile_source_preferences", "GET", { select: "enabled", installation_id: "eq." + installationId, profile_key: "eq.default", source_id: "eq." + sourceId, limit: "1" })
+        sourceRegistryRequest("profile_source_preferences", "GET", { select: "enabled", installation_id: "eq." + installationId, profile_key: "eq." + profileKey, source_id: "eq." + sourceId, limit: "1" })
       ]);
       if (!sources.length || (preferences.length && preferences[0].enabled !== true)) return sendJson(res, 404, { error: "Cette source n’est pas activée." });
       const source = sources[0];
