@@ -881,8 +881,8 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
       if (selected == null || !mounted) return;
       Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
         builder: (_) => _DirectSourcePlayerPage(
-          url: (selected!['url'] ?? '').toString(),
-          headers: selected!['headers'] is Map ? Map<String, String>.from(selected!['headers'] as Map) : const {},
+          url: (selected['url'] ?? '').toString(),
+          headers: selected['headers'] is Map ? Map<String, String>.from(selected['headers'] as Map) : const {},
           title: (episodeTitle ?? widget.item['title'] ?? 'Lecture').toString(),
           historyItemId: tmdbId.toInt().toString(),
           historyType: mediaType == 'movie' ? 'movie' : 'show',
