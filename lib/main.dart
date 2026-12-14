@@ -1631,12 +1631,12 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
             ),
             if (_opening)
               ColoredBox(
-                color: Color(0x88000000),
+                color: const Color(0x88000000),
                 child: Center(child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(width: 40, height: 40, child: CircularProgressIndicator(color: _red, strokeWidth: 3)),
-                    SizedBox(height: 14),
+                    const SizedBox(width: 40, height: 40, child: CircularProgressIndicator(color: _red, strokeWidth: 3)),
+                    const SizedBox(height: 14),
                     Text(_t('loading_stream'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
                   ],
                 )),
@@ -1711,7 +1711,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                 builder: (context, snapshot) => snapshot.data == true
                     ? Stack(
                         children: [
-                          Align(
+                          const Align(
                             alignment: Alignment.topCenter,
                             child: LinearProgressIndicator(
                               minHeight: 3,
@@ -1721,12 +1721,12 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                           ),
                           Center(
                             child: DecoratedBox(
-                              decoration: BoxDecoration(
+                              decoration: const BoxDecoration(
                                 color: Color(0xB8000000),
                                 borderRadius: BorderRadius.all(Radius.circular(12)),
                               ),
                               child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -1738,10 +1738,10 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                                         color: _red,
                                       ),
                                     ),
-                                    SizedBox(width: 12),
+                                    const SizedBox(width: 12),
                                     Text(
                                       'Reconnexion au flux…',
-                                      style: TextStyle(
+                                      style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -3290,7 +3290,7 @@ class _IptvPlaylistPageState extends State<IptvPlaylistPage> {
                     hintText: _t('search_channel'),
                     filled: true,
                     fillColor: _surface,
-                    border: OutlineInputBorder(borderSide: BorderSide.none),
+                    border: const OutlineInputBorder(borderSide: BorderSide.none),
                   ),
                 )),
                 const SizedBox(width: 10),
