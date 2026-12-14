@@ -25,7 +25,7 @@ final ValueNotifier<String> _appLanguageCode = ValueNotifier<String>('fr');
 String _t(String key) {
   const values = <String, Map<String, String>>{
     'fr': {
-      'search': 'Rechercher', 'back': 'Retour', 'audio': 'Audio', 'subtitles': 'Sous-titres', 'speed': 'Vitesse de lecture', 'normal': 'Normale', 'reload': 'Recharger', 'loading_stream': 'Connexion au flux…', 'playback_unavailable': 'Lecture indisponible', 'retry': 'Réessayer', 'reconnecting': 'Reconnexion au flux…',
+      'search': 'Rechercher', 'back': 'Retour', 'audio': 'Audio', 'subtitles': 'Sous-titres', 'speed': 'Vitesse de lecture', 'normal': 'Normale', 'reload': 'Recharger', 'loading_stream': 'Connexion au flux…', 'playback_unavailable': 'Lecture indisponible', 'retry': 'Réessayer', 'reconnecting': _t('reconnecting'),
       'home': 'Accueil', 'films': 'Films', 'series': 'Séries', 'sports': 'Sports', 'new': 'Nouveautés', 'my_list': 'Ma liste',
       'profiles': 'Profils', 'profiles_help': 'Créer, sélectionner ou renommer un profil sur cet appareil',
       'iptv': 'Playlists IPTV', 'iptv_help': 'Importer et parcourir vos fichiers M3U / M3U8',
@@ -1613,14 +1613,14 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
               controls: (state) => const SizedBox.shrink(),
             ),
             if (_opening)
-              const ColoredBox(
+              ColoredBox(
                 color: Color(0x88000000),
                 child: Center(child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(width: 40, height: 40, child: CircularProgressIndicator(color: _red, strokeWidth: 3)),
                     SizedBox(height: 14),
-                    Text('Connexion au flux…', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+                    Text(_t('loading_stream'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
                   ],
                 )),
               ),
@@ -1692,7 +1692,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                 stream: _player.stream.buffering,
                 initialData: false,
                 builder: (context, snapshot) => snapshot.data == true
-                    ? const Stack(
+                    ? Stack(
                         children: [
                           Align(
                             alignment: Alignment.topCenter,
