@@ -368,6 +368,10 @@ class _HomePageState extends State<HomePage> {
     final poster = (item['posterUrl'] ?? '').toString();
     return poster.isEmpty ? null : poster;
   }
+  String? _backdrop(Map<String, dynamic> item) {
+    final backdrop = (item['backdropUrl'] ?? '').toString();
+    return backdrop.isEmpty ? null : backdrop;
+  }
   void _details(Map<String, dynamic> item) {
     _openDetailsPage(context, item);
   }
@@ -378,7 +382,7 @@ class _HomePageState extends State<HomePage> {
       final shows = snapshot.data != null && snapshot.data!.length > 1 ? snapshot.data![1] : <Map<String, dynamic>>[];
       final featured = movies.isNotEmpty ? movies.first : (shows.isNotEmpty ? shows.first : null);
       return SingleChildScrollView(key: const PageStorageKey<String>('home-scroll'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (featured != null) _StreamingHero(item: featured, imageUrl: _image(featured), onDetails: () => _details(featured), onExplore: widget.onExploreFilms)
+        if (featured != null) _StreamingHero(item: featured, imageUrl: _backdrop(featured) ?? _image(featured), onDetails: () => _details(featured), onExplore: widget.onExploreFilms)
         else const _WelcomeHero(),
         const SizedBox(height: 26),
         if (snapshot.connectionState == ConnectionState.waiting && movies.isEmpty && shows.isEmpty) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: _red))),
@@ -1327,19 +1331,179 @@ class _WelcomeHero extends StatelessWidget {
 }
 
 class _StreamingHero extends StatelessWidget {
-  const _StreamingHero({required this.item, required this.imageUrl, required this.onDetails, required this.onExplore});
-  final Map<String, dynamic> item; final String? imageUrl; final VoidCallback onDetails; final VoidCallback onExplore;
-  @override Widget build(BuildContext context) => Container(height: 390, width: double.infinity, margin: const EdgeInsets.fromLTRB(12, 4, 12, 0), clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: _surface), child: Stack(fit: StackFit.expand, children: [
-      if (imageUrl != null) CachedNetworkImage(imageUrl: imageUrl!, httpHeaders: (item['posterUrl'] ?? '').toString().isNotEmpty ? null : {'Authorization': 'Bearer $_apiKey'}, fit: BoxFit.cover, alignment: Alignment.topCenter, errorWidget: (_, __, ___) => Container(color: _surface)),
-      const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x22000000), Color(0xFF080808)], stops: [0.15, 1]))),
-      Positioned(left: 22, right: 22, bottom: 22, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('À LA UNE', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 11)), const SizedBox(height: 8),
-        Text((item['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 29, height: 1.05, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black, blurRadius: 12)])),
-        const SizedBox(height: 8), Text((item['summary'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, height: 1.4)),
-        const SizedBox(height: 14), Wrap(spacing: 10, children: [FilledButton.icon(onPressed: onDetails, icon: const Icon(Icons.info_outline), label: const Text('Plus d’infos')), OutlinedButton.icon(onPressed: onExplore, icon: const Icon(Icons.grid_view_rounded), label: const Text('Catalogue'))]),
-      ])),
-    ]));
+  const _StreamingHero({
+    required this.item,
+    required this.imageUrl,
+    required this.onDetails,
+    required this.onExplore,
+  });
+
+  final Map<String, dynamic> item;
+  final String? imageUrl;
+  final VoidCallback onDetails;
+  final VoidCallback onExplore;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 850;
+    final heroHeight = wide ? 560.0 : 470.0;
+    final posterUrl = (item['posterUrl'] ?? '').toString();
+    final imageHeaders = posterUrl.isNotEmpty && imageUrl == posterUrl
+        ? null
+        : {'Authorization': 'Bearer $_apiKey'};
+    final title = (item['title'] ?? 'À découvrir').toString();
+    final summary = (item['summary'] ?? '').toString();
+    final year = (item['year'] ?? '').toString();
+    final type = (item['type'] ?? item['mediaType'] ?? '').toString();
+    final metadata = [
+      if (year.isNotEmpty) year,
+      if (type == 'movie' || type == 'film') 'Film',
+      if (type == 'show' || type == 'tv') 'Série',
+    ];
+
+    return SizedBox(
+      height: heroHeight,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (imageUrl != null)
+            CachedNetworkImage(
+              imageUrl: imageUrl!,
+              httpHeaders: imageHeaders,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorWidget: (_, __, ___) =>
+                  const ColoredBox(color: _surface),
+            )
+          else
+            const ColoredBox(color: _surface),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x99000000),
+                  Color(0x16000000),
+                  Color(0xF5080808),
+                ],
+                stops: [0, 0.42, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            left: wide ? 56 : 22,
+            right: wide ? 56 : 22,
+            bottom: wide ? 54 : 30,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: _red,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      const Text(
+                        'ULTIMATE STREAM  •  À LA UNE',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.5,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: wide ? 46 : 32,
+                      height: 1.02,
+                      fontWeight: FontWeight.w900,
+                      shadows: const [
+                        Shadow(color: Colors.black, blurRadius: 16),
+                      ],
+                    ),
+                  ),
+                  if (metadata.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      metadata.join('  •  '),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                  if (summary.isNotEmpty) ...[
+                    const SizedBox(height: 9),
+                    Text(
+                      summary,
+                      maxLines: wide ? 3 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        height: 1.4,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: onDetails,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Voir le titre'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: onExplore,
+                        icon: const Icon(Icons.grid_view_rounded),
+                        label: const Text('Explorer'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white54),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PosterRail extends StatelessWidget {
