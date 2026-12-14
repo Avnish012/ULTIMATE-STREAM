@@ -1,3 +1,10 @@
+## [0.10.64-dev] - 2026-12-14
+
+### Corrigé
+- Correction de la règle lint `curly_braces_in_flow_control_structures` dans le contrôle de l’état `mounted` avant la mise à jour de l’interface du lecteur.
+- Ajout d’un bloc explicite autour du `if` sans modifier le comportement de validation des URL ni l’ouverture des flux.
+- Analyse Flutter, tests et builds Android Mobile/TV et Windows à confirmer par GitHub Actions.
+
 ## [0.10.63-dev] - 2026-12-14
 
 ### Refonte du lecteur en plein écran
