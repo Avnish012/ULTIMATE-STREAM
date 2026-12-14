@@ -100,25 +100,25 @@ def configure_compile_sdk(path: Path, kotlin: bool) -> None:
     """Keep Android compile SDK aligned with the newest required plugin APIs."""
     content = path.read_text(encoding="utf-8")
     if kotlin:
-        pattern = r"(?m)^(\\s*)compileSdk\\s*=\\s*[^\\n]+$"
-        replacement = r"\\g<1>compileSdk = 36"
+        pattern = r"(?m)^(\s*)compileSdk\s*=\s*[^\n]+$"
+        replacement = r"\g<1>compileSdk = 36"
         if re.search(pattern, content):
             content = re.sub(pattern, replacement, content, count=1)
         else:
-            anchor = re.search(r"(?m)^\\s*android\\s*\\{", content)
+            anchor = re.search(r"(?m)^\s*android\s*\{", content)
             if not anchor:
                 raise SystemExit(f"Could not find android block in {path}")
-            content = content[:anchor.end()] + "\\n    compileSdk = 36" + content[anchor.end():]
+            content = content[:anchor.end()] + "\n    compileSdk = 36" + content[anchor.end():]
     else:
-        pattern = r"(?m)^(\\s*)compileSdkVersion\\s+[^\\n]+$"
-        replacement = r"\\g<1>compileSdkVersion 36"
+        pattern = r"(?m)^(\s*)compileSdkVersion\s+[^\n]+$"
+        replacement = r"\g<1>compileSdkVersion 36"
         if re.search(pattern, content):
             content = re.sub(pattern, replacement, content, count=1)
         else:
-            anchor = re.search(r"(?m)^\\s*android\\s*\\{", content)
+            anchor = re.search(r"(?m)^\s*android\s*\{", content)
             if not anchor:
                 raise SystemExit(f"Could not find android block in {path}")
-            content = content[:anchor.end()] + "\\n    compileSdkVersion 36" + content[anchor.end():]
+            content = content[:anchor.end()] + "\n    compileSdkVersion 36" + content[anchor.end():]
     path.write_text(content, encoding="utf-8")
     print(f"Configured Android compile SDK 36 in {path.name}.")
 
