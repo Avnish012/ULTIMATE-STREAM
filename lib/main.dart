@@ -2709,7 +2709,8 @@ class _IptvPlaylistPageState extends State<IptvPlaylistPage> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = ['Tous', ..._channels.map((item) => item['group'] ?? '').where((value) => value.isNotEmpty).toSet().toList()..sort()];
+    final groups = <String>{'Tous', ..._channels.map((item) => item['group'] ?? '').where((value) => value.isNotEmpty)}.toList()
+      ..sort((a, b) => a == 'Tous' ? -1 : b == 'Tous' ? 1 : a.compareTo(b));
     final query = _search.text.trim().toLowerCase();
     final filtered = _channels.where((channel) {
       final matchesGroup = _group == 'Tous' || channel['group'] == _group;
