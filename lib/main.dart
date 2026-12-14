@@ -2821,20 +2821,24 @@ class _WatchHistoryPageState extends State<WatchHistoryPage> {
         future: _history,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(color: _red));
-          if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.cloud_off_outlined, size: 46, color: _red),
-            const SizedBox(height: 12),
-            Text(snapshot.error.toString(), textAlign: TextAlign.center),
-            TextButton(onPressed: _refresh, child: const Text('Réessayer')),
-          ]));
+          if (snapshot.hasError) {
+            return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.cloud_off_outlined, size: 46, color: _red),
+              const SizedBox(height: 12),
+              Text(snapshot.error.toString(), textAlign: TextAlign.center),
+              TextButton(onPressed: _refresh, child: Text(_t('retry'))),
+            ]));
+          }
           final items = snapshot.data ?? [];
-          if (items.isEmpty) return const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.history_rounded, size: 54, color: _muted),
-            SizedBox(height: 12),
-            Text('Votre historique est vide', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            SizedBox(height: 6),
-            Text('Les films et séries regardés apparaîtront ici.', style: TextStyle(color: _muted)),
-          ]));
+          if (items.isEmpty) {
+            return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.history_rounded, size: 54, color: _muted),
+              const SizedBox(height: 12),
+              Text(_t('history_empty'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text(_t('history_empty_help'), style: const TextStyle(color: _muted)),
+            ]));
+          }
           return RefreshIndicator(
             color: _red,
             onRefresh: _refresh,
@@ -3007,10 +3011,12 @@ class _ProfileManagerDialogState extends State<_ProfileManagerDialog> {
           future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) return const SizedBox(height: 100, child: Center(child: CircularProgressIndicator(color: _red)));
-            if (snapshot.hasError) return Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(snapshot.error.toString()),
-              TextButton(onPressed: _refresh, child: const Text('Réessayer')),
-            ]);
+            if (snapshot.hasError) {
+              return Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(snapshot.error.toString()),
+                TextButton(onPressed: _refresh, child: Text(_t('retry'))),
+              ]);
+            }
             final raw = snapshot.data?['profiles'];
             final profiles = raw is List ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList() : <Map<String, dynamic>>[];
             return Column(
