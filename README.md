@@ -120,7 +120,7 @@ Ne publiez jamais de clé API, de mot de passe, de keystore ou de secret dans le
 
 ### Intégration continue
 
-Le workflow [Flutter builds](.github/workflows/flutter-build.yml) s’exécute sur les push vers `main`, les pull requests vers `main` et les lancements manuels. Il analyse le code et exécute les tests ; les builds Android de release sont prévus hors pull request, tandis que les pull requests produisent des APK debug. Le workflow construit également la version Windows release. Les APK et la version Windows sont publiés comme artefacts lorsque les étapes correspondantes réussissent.
+Le workflow [Flutter builds](.github/workflows/flutter-build.yml) s’exécute sur les push vers `main`, les pull requests vers `main` et les lancements manuels. Il vérifie la syntaxe Node.js, exécute les tests unitaires du serveur d’administration, analyse le code Flutter et exécute les tests widget ; les builds Android de release sont prévus hors pull request, tandis que les pull requests produisent des APK debug. Le workflow construit également la version Windows release. Les APK et la version Windows sont publiés comme artefacts lorsque les étapes correspondantes réussissent.
 
 ## État et limites connues
 
