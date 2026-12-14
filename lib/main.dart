@@ -882,6 +882,7 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
       Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
         builder: (_) => _DirectSourcePlayerPage(
           url: (selected!['url'] ?? '').toString(),
+          headers: selected!['headers'] is Map ? Map<String, String>.from(selected!['headers'] as Map) : const {},
           title: (episodeTitle ?? widget.item['title'] ?? 'Lecture').toString(),
           historyItemId: tmdbId.toInt().toString(),
           historyType: mediaType == 'movie' ? 'movie' : 'show',
@@ -1157,9 +1158,10 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
 }
 
 class _DirectSourcePlayerPage extends StatefulWidget {
-  const _DirectSourcePlayerPage({required this.url, required this.title, this.historyItemId, this.historyType, this.historySummary = '', this.historyYear = '', this.historyPosterUrl = ''});
+  const _DirectSourcePlayerPage({required this.url, required this.title, this.headers = const {}, this.historyItemId, this.historyType, this.historySummary = '', this.historyYear = '', this.historyPosterUrl = ''});
   final String url;
   final String title;
+  final Map<String, String> headers;
   final String? historyItemId;
   final String? historyType;
   final String historySummary;
@@ -1187,7 +1189,6 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   double _speed = 1.0;
   int _attempt = 0;
   Timer? _hideControlsTimer;
-  Timer? _startupPlaybackTimer;
   StreamSubscription<String>? _playerErrorSubscription;
   bool _isSeekingPlayback = false;
   Duration _pendingSeekPosition = Duration.zero;
@@ -1201,7 +1202,6 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     _playerErrorSubscription = _player.stream.error.listen((message) {
       final details = message.trim();
       if (details.isEmpty || !mounted) return;
-      _startupPlaybackTimer?.cancel();
       setState(() {
         _opening = false;
         _error = details;
@@ -1280,21 +1280,39 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
       // Stop the previous session before retrying or switching the source.
       await _player.stop();
       if (!mounted || attempt != _attempt) return;
-      await _player.open(Media(widget.url.trim()), play: true).timeout(
-        const Duration(seconds: 35),
-        onTimeout: () => throw TimeoutException('Le moteur n’a pas accepté la source après 35 secondes.'),
-      );
-      if (!mounted || attempt != _attempt) return;
-      // MediaKit peut accepter la commande d’ouverture avant que la lecture démarre réellement.
-      // On attend donc l’état playing au lieu de retirer immédiatement l’écran de chargement.
-      if (!_player.state.playing) {
-        await _player.stream.playing.firstWhere((playing) => playing).timeout(
-          const Duration(seconds: 30),
-          onTimeout: () => throw TimeoutException('La source a été ouverte, mais aucune lecture n’a démarré. Vérifie le lien ou la compatibilité du flux.'),
+      // Subscribe before opening: MediaKit can emit "playing" while open() is still completing.
+      final playbackStarted = Completer<void>();
+      final playingSubscription = _player.stream.playing.listen((playing) {
+        if (playing && !playbackStarted.isCompleted) playbackStarted.complete();
+      });
+      final errorSubscription = _player.stream.error.listen((message) {
+        final details = message.trim();
+        if (details.isNotEmpty && !playbackStarted.isCompleted) {
+          playbackStarted.completeError(StateError(details));
+        }
+      });
+      try {
+        final media = Media(
+          widget.url.trim(),
+          httpHeaders: widget.headers.isEmpty ? null : widget.headers,
         );
+        await _player.open(media, play: true).timeout(
+          const Duration(seconds: 35),
+          onTimeout: () => throw TimeoutException('Le moteur n’a pas accepté la source après 35 secondes.'),
+        );
+        if (!mounted || attempt != _attempt) return;
+        // Recheck after subscribing to avoid missing a fast "playing" event.
+        if (!_player.state.playing) {
+          await playbackStarted.future.timeout(
+            const Duration(seconds: 30),
+            onTimeout: () => throw TimeoutException('Le flux a été ouvert, mais le moteur n’a pas démarré la vidéo. La source peut être expirée, bloquée ou incompatible.'),
+          );
+        }
+      } finally {
+        await playingSubscription.cancel();
+        await errorSubscription.cancel();
       }
       if (mounted && attempt == _attempt) {
-        _startupPlaybackTimer?.cancel();
         setState(() => _opening = false);
         unawaited(_restoreWatchPosition());
         _startHistoryTracking();
