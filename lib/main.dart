@@ -878,10 +878,12 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
           ),
         );
       }
-      if (selected == null || !mounted) return;
+      final selectedSource = selected;
+      if (selectedSource == null || !mounted) return;
       Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
         builder: (_) => _DirectSourcePlayerPage(
-          url: (selected!['url'] ?? '').toString(),
+          url: (selectedSource['url'] ?? '').toString(),
+          headers: selectedSource['headers'] is Map ? Map<String, String>.from(selectedSource['headers'] as Map) : const {},
           title: (episodeTitle ?? widget.item['title'] ?? 'Lecture').toString(),
           historyItemId: tmdbId.toInt().toString(),
           historyType: mediaType == 'movie' ? 'movie' : 'show',
@@ -1157,9 +1159,10 @@ class _UnifiedDetailsSheetState extends State<_UnifiedDetailsSheet> {
 }
 
 class _DirectSourcePlayerPage extends StatefulWidget {
-  const _DirectSourcePlayerPage({required this.url, required this.title, this.historyItemId, this.historyType, this.historySummary = '', this.historyYear = '', this.historyPosterUrl = ''});
+  const _DirectSourcePlayerPage({required this.url, required this.title, this.headers = const {}, this.historyItemId, this.historyType, this.historySummary = '', this.historyYear = '', this.historyPosterUrl = ''});
   final String url;
   final String title;
+  final Map<String, String> headers;
   final String? historyItemId;
   final String? historyType;
   final String historySummary;
@@ -1187,6 +1190,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   double _speed = 1.0;
   int _attempt = 0;
   Timer? _hideControlsTimer;
+  StreamSubscription<String>? _playerErrorSubscription;
   bool _isSeekingPlayback = false;
   Duration _pendingSeekPosition = Duration.zero;
   Timer? _historySaveTimer;
@@ -1196,6 +1200,15 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   void initState() {
     super.initState();
     _enterFullscreen();
+    _playerErrorSubscription = _player.stream.error.listen((message) {
+      final details = message.trim();
+      if (details.isEmpty || !mounted) return;
+      setState(() {
+        _opening = false;
+        _error = details;
+        _controlsVisible = true;
+      });
+    });
     _openSource();
   }
 
@@ -1268,13 +1281,44 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
       // Stop the previous session before retrying or switching the source.
       await _player.stop();
       if (!mounted || attempt != _attempt) return;
-      await _player.open(Media(widget.url.trim())).timeout(
-        const Duration(seconds: 35),
-        onTimeout: () => throw TimeoutException('Le flux ne répond pas après 35 secondes.'),
-      );
+      // Subscribe before opening: MediaKit can emit "playing" while open() is still completing.
+      final playbackStarted = Completer<void>();
+      Object? playbackError;
+      final playingSubscription = _player.stream.playing.listen((playing) {
+        if (playing && !playbackStarted.isCompleted) playbackStarted.complete();
+      });
+      final errorSubscription = _player.stream.error.listen((message) {
+        final details = message.trim();
+        if (details.isNotEmpty && !playbackStarted.isCompleted) {
+          playbackError = StateError(details);
+          playbackStarted.complete();
+        }
+      });
+      try {
+        final media = Media(
+          widget.url.trim(),
+          httpHeaders: widget.headers.isEmpty ? null : widget.headers,
+        );
+        await _player.open(media, play: true).timeout(
+          const Duration(seconds: 35),
+          onTimeout: () => throw TimeoutException('Le moteur n’a pas accepté la source après 35 secondes.'),
+        );
+        if (!mounted || attempt != _attempt) return;
+        // Recheck after subscribing to avoid missing a fast "playing" event.
+        if (!_player.state.playing && !playbackStarted.isCompleted) {
+          await playbackStarted.future.timeout(
+            const Duration(seconds: 30),
+            onTimeout: () => throw TimeoutException('Le flux a été ouvert, mais le moteur n’a pas démarré la vidéo. La source peut être expirée, bloquée ou incompatible.'),
+          );
+        }
+        if (playbackError != null) throw playbackError!;
+      } finally {
+        await playingSubscription.cancel();
+        await errorSubscription.cancel();
+      }
       if (mounted && attempt == _attempt) {
         setState(() => _opening = false);
-        _restoreWatchPosition();
+        unawaited(_restoreWatchPosition());
         _startHistoryTracking();
         _scheduleControlsHide();
       }
@@ -1288,7 +1332,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
       }
       if (mounted && attempt == _attempt) {
         final message = error is TimeoutException
-            ? 'Le flux ne répond pas après 35 secondes. Vérifie la source ou réessaie.'
+            ? error.message ?? 'La lecture n’a pas démarré dans le délai prévu. Vérifie la source ou réessaie.'
             : error.toString();
         setState(() { _opening = false; _error = message; _controlsVisible = true; });
       }
@@ -1418,8 +1462,9 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                       inactiveTrackColor: Colors.white30,
                       thumbColor: _red,
                       overlayColor: _red.withValues(alpha: 0.18),
-                      trackHeight: 3,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                      trackHeight: 5,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
                     ),
                     child: Slider(
                       min: 0,
@@ -1604,6 +1649,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
   void dispose() {
     _attempt++;
     _hideControlsTimer?.cancel();
+    _playerErrorSubscription?.cancel();
     _historySaveTimer?.cancel();
     unawaited(_saveWatchState());
     _player.dispose();
@@ -1681,10 +1727,20 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                     child: StreamBuilder<bool>(
                       stream: _player.stream.playing,
                       initialData: _player.state.playing,
-                      builder: (context, snapshot) => IconButton(
-                        iconSize: 68,
-                        onPressed: _togglePlayback,
-                        icon: Icon(snapshot.data == true ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: Colors.white),
+                      builder: (context, snapshot) => Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _seekControl(Icons.replay_10_rounded, const Duration(seconds: -10)),
+                          const SizedBox(width: 28),
+                          IconButton(
+                            tooltip: snapshot.data == true ? 'Pause' : 'Lecture',
+                            iconSize: 76,
+                            onPressed: _togglePlayback,
+                            icon: Icon(snapshot.data == true ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: Colors.white),
+                          ),
+                          const SizedBox(width: 28),
+                          _seekControl(Icons.forward_10_rounded, const Duration(seconds: 10)),
+                        ],
                       ),
                     ),
                   ),
@@ -1759,6 +1815,17 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
         ),
         ),
       ),
+    );
+  }
+
+  Widget _seekControl(IconData icon, Duration offset) {
+    return IconButton(
+      tooltip: offset.isNegative ? 'Reculer de 10 secondes' : 'Avancer de 10 secondes',
+      onPressed: () => _seekBy(offset),
+      iconSize: 34,
+      color: Colors.white,
+      style: IconButton.styleFrom(backgroundColor: Colors.black45),
+      icon: Icon(icon),
     );
   }
 

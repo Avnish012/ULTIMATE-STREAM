@@ -1,3 +1,35 @@
+## [0.10.73-dev] - 2026-12-14
+
+### Correction de la nullabilité de la source sélectionnée
+- La sélection du flux est copiée dans une variable locale finale, puis vérifiée avant l'ouverture du lecteur.
+- Cette variable finale est utilisée dans le constructeur du lecteur, y compris dans sa fonction `builder`, afin de conserver la promotion de nullabilité de Dart sans assertion `!` redondante.
+- Analyse Flutter à relancer dans GitHub Actions.
+
+### Correction du démarrage réel des flux
+- Le lecteur s'abonne aux événements de lecture avant l'ouverture de la source et revérifie l'état Media Kit après l'ouverture afin de ne pas manquer le signal de démarrage.
+- Les erreurs moteur interrompent maintenant l'attente du démarrage et sont remontées immédiatement dans l'interface.
+- Transmission au lecteur des en-têtes HTTP de lecture annoncés par les add-ons Stremio et les connecteurs compatibles (User-Agent, Referer, Cookie, Authorization et en-têtes X-* validés).
+- Filtrage des noms/valeurs d'en-têtes et rejet des caractères CR/LF ; les en-têtes sensibles de transport comme Host ne sont pas acceptés.
+- Tests unitaires ajoutés pour la conservation des en-têtes autorisés et le rejet des en-têtes dangereux.
+- Analyse Flutter, tests backend et tests de compilation Android/TV à confirmer par CI.
+
+## [0.10.72-dev] - 2026-12-14
+
+### Correction de la compilation Android
+- Le script de génération/configuration Android fixe désormais `compileSdk` à 36 pour satisfaire les dépendances Android récentes, notamment `flutter_plugin_android_lifecycle`.
+- Le changement concerne uniquement le SDK de compilation ; `targetSdk` et `minSdk` restent déterminés par le projet Flutter.
+- Validation APK Mobile/TV à confirmer par GitHub Actions.
+
+## [0.10.71-dev] - 2026-12-14
+
+### Fiabilité et ergonomie du lecteur (en validation)
+- L’ouverture explicite d’une source demande maintenant au moteur de démarrer la lecture et attend l’état réel `playing` avant de masquer l’écran de chargement.
+- Les erreurs remontées par le flux d’événements Media Kit sont affichées dans l’interface au lieu de laisser indéfiniment un écran de chargement.
+- Le délai d’attente distingue l’acceptation de la source par le moteur et le démarrage effectif de la lecture ; les tentatives obsolètes restent ignorées.
+- Timeline plus visible avec une zone de manipulation agrandie, et commandes de saut de 10 secondes autour du bouton lecture/pause.
+- Les formats et le moteur Media Kit existants sont conservés ; la compatibilité effective dépend toujours de la source, des codecs et de la plateforme.
+- Analyse Flutter, tests, APK Android Mobile/TV et build Windows à confirmer par CI ; aucune mise en production n’est déclarée avant vérification.
+
 ## [0.10.70-dev] - 2026-12-14
 
 ### Documentation et cohérence

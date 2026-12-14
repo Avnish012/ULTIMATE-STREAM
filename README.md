@@ -8,7 +8,7 @@ Application de streaming personnelle et multiplateforme, avec un catalogue de fi
 - **Android TV / Google TV** : interface prévue pour une utilisation sur téléviseur et à la télécommande.
 - **Windows** : application de bureau.
 
-Les variantes Android sont construites séparément avec les flavors `mobile` et `tv`.
+Les variantes Android sont construites séparément avec les flavors `mobile` et `tv`. La compilation utilise Android API 36 ; cela ne change pas à lui seul les versions Android minimales prises en charge ni le comportement runtime ciblé.
 
 ## Fonctionnalités disponibles
 
@@ -57,7 +57,10 @@ La disponibilité des événements, rediffusions et flux dépend des extensions 
 
 ### Lecteur vidéo
 - Lecteur intégré basé sur Media Kit, affiché en plein écran immersif avec masquage des barres système sur Android.
-- Commandes superposées à la vidéo : lecture/pause au centre, audio, sous-titres, vitesse et rechargement ; les commandes peuvent se masquer pendant la lecture et réapparaître au toucher.
+- Commandes superposées à la vidéo : lecture/pause au centre, sauts de 10 secondes, audio, sous-titres, vitesse et rechargement ; les commandes peuvent se masquer pendant la lecture et réapparaître au toucher.
+- Ouverture de source avec écoute préalable de l’état de lecture pour éviter les événements manqués, remontée immédiate des erreurs Media Kit et transmission sécurisée des en-têtes HTTP requis par certains add-ons.
+- La source sélectionnée est validée dans une variable locale finale avant son utilisation par le lecteur, afin de respecter la nullabilité Dart dans les fonctions de construction.
+- Timeline avec curseur et zone de manipulation agrandie pour les sources VOD qui exposent une durée et prennent en charge la recherche temporelle.
 - Sélection des pistes audio et des sous-titres lorsqu’elles sont fournies par le flux.
 - Détection indicative de formats et protocoles courants : HLS/M3U8, MPEG-TS, MPEG-DASH, MP4, MKV, MOV, WebM, FLV, AVI, RTMP(S), RTSP, UDP/RTP, SRT et RIST, sous réserve du support de la compilation native et de la source.
 - Contrôle des URL et des hôtes côté serveur avant de proposer les sources de lecture.

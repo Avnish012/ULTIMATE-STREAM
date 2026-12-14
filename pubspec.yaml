@@ -1,7 +1,7 @@
 name: ultimate_stream
 description: Application de streaming multiplateforme avec catalogue par extensions.
 publish_to: "none"
-version: 0.10.70-dev+70
+version: 0.10.73-dev+73
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
