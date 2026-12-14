@@ -1,3 +1,13 @@
+## [0.10.73-dev] - 2026-12-14
+
+### Correction du démarrage réel des flux
+- Le lecteur s'abonne aux événements de lecture avant l'ouverture de la source et revérifie l'état Media Kit après l'ouverture afin de ne pas manquer le signal de démarrage.
+- Les erreurs moteur interrompent maintenant l'attente du démarrage et sont remontées immédiatement dans l'interface.
+- Transmission au lecteur des en-têtes HTTP de lecture annoncés par les add-ons Stremio et les connecteurs compatibles (User-Agent, Referer, Cookie, Authorization et en-têtes X-* validés).
+- Filtrage des noms/valeurs d'en-têtes et rejet des caractères CR/LF ; les en-têtes sensibles de transport comme Host ne sont pas acceptés.
+- Tests unitaires ajoutés pour la conservation des en-têtes autorisés et le rejet des en-têtes dangereux.
+- Analyse Flutter, tests backend et tests de compilation Android/TV à confirmer par CI.
+
 ## [0.10.72-dev] - 2026-12-14
 
 ### Correction de la compilation Android
