@@ -9,6 +9,7 @@
 ## [0.10.69-dev] - 2026-12-14
 
 ### Profils d’appareil, favoris et reprise de lecture
+- Complément : les vérifications d’activation des add-ons pour le sport et la lecture utilisent maintenant aussi le profil sélectionné, et non plus le profil principal par défaut.
 - Ajout d’une gestion de six profils maximum par installation : création, sélection, renommage et suppression ; le profil principal ne peut pas être supprimé.
 - Séparation des favoris et des préférences d’add-ons par profil actif.
 - Ajout de l’historique Films/Séries : progression enregistrée périodiquement, affichage de la progression, suppression d’une entrée et reprise à la dernière position connue.
