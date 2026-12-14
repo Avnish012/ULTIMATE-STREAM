@@ -98,7 +98,7 @@ function requestProfileKey(req) {
   return validProfileKey(value) ? value : "default";
 }
 
-async function supabaseFavoritesRequest(method, installationId, profileKey, payload = null) {
+async function supabaseFavoritesRequest(method, installationId, profileKey, payload = null, itemKey = null) {
   if (!supabaseUrl || !supabaseServiceRoleKey) throw new Error("Le stockage Supabase des favoris n'est pas configuré.");
   const endpoint = supabaseUrl + "/rest/v1/app_favorites";
   const headers = { ...supabaseStorageHeaders({ "Content-Type": "application/json", Accept: "application/json" }), Prefer: "return=representation" };
@@ -107,6 +107,7 @@ async function supabaseFavoritesRequest(method, installationId, profileKey, payl
     url.searchParams.set("installation_id", "eq." + installationId);
     url.searchParams.set("profile_key", "eq." + profileKey);
     url.searchParams.set("select", "item_key,item_type,item_id,title,summary,year,poster_url,created_at");
+    if (itemKey) url.searchParams.set("item_key", "eq." + itemKey);
     if (method === "GET") url.searchParams.set("order", "created_at.desc");
   }
   if (method === "POST") {
