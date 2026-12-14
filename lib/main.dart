@@ -1282,13 +1282,15 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
       if (!mounted || attempt != _attempt) return;
       // Subscribe before opening: MediaKit can emit "playing" while open() is still completing.
       final playbackStarted = Completer<void>();
+      Object? playbackError;
       final playingSubscription = _player.stream.playing.listen((playing) {
         if (playing && !playbackStarted.isCompleted) playbackStarted.complete();
       });
       final errorSubscription = _player.stream.error.listen((message) {
         final details = message.trim();
         if (details.isNotEmpty && !playbackStarted.isCompleted) {
-          playbackStarted.completeError(StateError(details));
+          playbackError = StateError(details);
+          playbackStarted.complete();
         }
       });
       try {
@@ -1302,12 +1304,13 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
         );
         if (!mounted || attempt != _attempt) return;
         // Recheck after subscribing to avoid missing a fast "playing" event.
-        if (!_player.state.playing) {
+        if (!_player.state.playing && !playbackStarted.isCompleted) {
           await playbackStarted.future.timeout(
             const Duration(seconds: 30),
             onTimeout: () => throw TimeoutException('Le flux a été ouvert, mais le moteur n’a pas démarré la vidéo. La source peut être expirée, bloquée ou incompatible.'),
           );
         }
+        if (playbackError != null) throw playbackError!;
       } finally {
         await playingSubscription.cancel();
         await errorSubscription.cancel();
