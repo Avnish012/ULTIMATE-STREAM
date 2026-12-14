@@ -498,8 +498,22 @@ Future<Map<String, dynamic>> _profileRequest(
   Map<String, dynamic>? data,
 }) async {
   if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw Exception('Configuration de l’API Ultimate Stream absente.');
-  final base = _apiBaseUrl.replaceFirst(RegExp(r'/+
-
+  final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  final suffix = profileKey == null ? '' : '/${Uri.encodeComponent(profileKey)}';
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+  try {
+    final request = await client.openUrl(method, Uri.parse('$base/api/app/profiles$suffix'));
+    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_apiKey');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    request.headers.set('X-Installation-Id', await _getInstallationId());
+    request.headers.set('X-Profile-Key', await _getActiveProfileKey());
+    if (data != null) { request.headers.contentType = ContentType.json; request.write(jsonEncode(data)); }
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    final decoded = jsonDecode(await response.transform(utf8.decoder).join());
+    if (response.statusCode < 200 || response.statusCode >= 300) throw Exception(decoded is Map ? decoded['error'] ?? 'Gestion des profils impossible.' : 'Gestion des profils impossible.');
+    return decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{};
+  } finally { client.close(force: true); }
+}
 Future<Map<String, dynamic>> _favoriteRequest(String method, {Map<String, dynamic>? data, String? itemId, String? type}) async {
   if (_apiBaseUrl.isEmpty || _apiKey.isEmpty) throw Exception('Configuration de l’API Ultimate Stream absente.');
   final base = _apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
