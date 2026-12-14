@@ -1,3 +1,21 @@
+## [0.10.69-dev] - 2026-12-14
+
+### Profils d’appareil, favoris et reprise de lecture
+- Ajout d’une gestion de six profils maximum par installation : création, sélection, renommage et suppression ; le profil principal ne peut pas être supprimé.
+- Séparation des favoris et des préférences d’add-ons par profil actif.
+- Ajout de l’historique Films/Séries : progression enregistrée périodiquement, affichage de la progression, suppression d’une entrée et reprise à la dernière position connue.
+- Migration Supabase additive avec tables `app_profiles`, `app_favorites` et `app_watch_state`, indexées par installation et profil.
+- Activation de RLS et accès aux nouvelles tables réservé au rôle serveur `service_role` ; aucun droit de lecture n’est accordé à `anon`.
+- Identifiant d’installation désormais conservé dans SharedPreferences, avec migration de l’ancien fichier local pour éviter de perdre les données existantes après une mise à jour.
+- Les profils actuels sont des profils d’appareil, pas des comptes utilisateurs : ils ne fournissent pas encore de connexion sécurisée ni de synchronisation entre appareils.
+
+### Playlists IPTV et commandes TV
+- Import local de playlists M3U/M3U8, recherche de chaînes, filtre par groupe et lancement dans le lecteur intégré.
+- Limite de 5 Mo par fichier, 5 000 chaînes par import et validation des protocoles réseau ; les URL locales et les logos non HTTPS sont ignorés.
+- Ajout de commandes clavier/télécommande dans le lecteur : Entrée/Espace pour lecture-pause, gauche/droite pour avancer ou reculer de 10 secondes, haut/bas pour afficher les commandes et Échap pour revenir.
+- Le menu Paramètres ouvre un réglage réel du délai de masquage des commandes, distinct de la gestion des add-ons.
+- Tests Flutter, analyse, APK Android Mobile/TV et build Windows à confirmer par GitHub Actions ; déploiement Render à confirmer séparément.
+
 ## [0.10.68-dev] - 2026-12-14
 
 ### Playlists IPTV et séparation des paramètres
