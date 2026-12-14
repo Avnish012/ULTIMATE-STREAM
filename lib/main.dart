@@ -1415,6 +1415,45 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     }
   }
 
+  Future<void> _seekBy(Duration offset) async {
+    final duration = _player.state.duration;
+    if (duration <= Duration.zero) return;
+    final target = _player.state.position + offset;
+    final clamped = target < Duration.zero ? Duration.zero : target > duration ? duration : target;
+    try {
+      await _player.seek(clamped);
+      _showControls();
+      unawaited(_saveWatchState());
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cette source ne permet pas de déplacer la lecture.')));
+    }
+  }
+
+  KeyEventResult _handlePlayerKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.space || key == LogicalKeyboardKey.enter) {
+      unawaited(_togglePlayback());
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      unawaited(_seekBy(const Duration(seconds: -10)));
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowRight) {
+      unawaited(_seekBy(const Duration(seconds: 10)));
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown) {
+      _showControls();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape) {
+      Navigator.maybePop(context);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
   Future<void> _chooseSpeed() async {
     const speeds = <double>[0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
     final selected = await showModalBottomSheet<double>(
@@ -1518,7 +1557,10 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
     final isLive = RegExp(r'\\b(live|direct)\\b', caseSensitive: false).hasMatch(widget.title);
     return Scaffold(
       backgroundColor: Colors.black,
-      body: GestureDetector(
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: _handlePlayerKey,
+        child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _showControls,
         child: Stack(
@@ -1655,6 +1697,7 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
                     : const SizedBox.shrink(),
               ),
           ],
+        ),
         ),
       ),
     );
