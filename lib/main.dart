@@ -495,6 +495,7 @@ Future<String> _getInstallationId() async {
   await prefs.setString('ultimate_stream_installation_id', id);
   try { await file.writeAsString(id, flush: true); } catch (_) {}
   return id;
+}
 
 Future<String> _getActiveProfileKey() async {
   final prefs = await SharedPreferences.getInstance();
