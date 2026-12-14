@@ -1056,11 +1056,13 @@ class _DirectSourcePlayerPageState extends State<_DirectSourcePlayerPage> {
 
   Future<void> _openSource() async {
     if (!_isSupportedNetworkUrl(widget.url)) {
-      if (mounted) setState(() {
-        _opening = false;
-        _error = 'Adresse de flux invalide ou protocole réseau non pris en charge.';
-        _controlsVisible = true;
-      });
+      if (mounted) {
+        setState(() {
+          _opening = false;
+          _error = 'Adresse de flux invalide ou protocole réseau non pris en charge.';
+          _controlsVisible = true;
+        });
+      }
       return;
     }
     final attempt = ++_attempt;
