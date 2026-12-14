@@ -1,4 +1,5 @@
 ## [0.10.70-dev] - 2026-12-14
+- Version Flutter portée à `0.10.70-dev+70` pour identifier les builds de cette étape.
 
 ### Langue créole mauricienne et vérification du code
 - Correction des erreurs de syntaxe détectées par l’analyse Flutter dans les réglages et l’import IPTV ; les pages d’historique/profils utilisent des branches de chargement explicites.
