@@ -44,6 +44,8 @@ La disponibilité des événements, rediffusions et flux dépend des extensions 
 - Sélection des pistes audio et des sous-titres lorsqu’elles sont fournies par le flux.
 - Détection indicative de formats et protocoles courants : HLS/M3U8, MPEG-TS, MPEG-DASH, MP4, MKV, MOV, WebM, FLV, AVI, RTMP(S), RTSP, UDP/RTP, SRT et RIST, sous réserve du support de la compilation native et de la source.
 - Contrôle des URL et des hôtes côté serveur avant de proposer les sources de lecture.
+- Reconnexion plus propre : arrêt de la session précédente avant une nouvelle tentative, abandon des tentatives obsolètes et délai maximal de 35 secondes pour l'ouverture d'un flux.
+- Indicateur central de mise en mémoire tampon/reconnexion, en complément de la barre de progression.
 - Le contrôle de l’état du widget avant la mise à jour de l’interface utilise des blocs explicites pour respecter les règles d’analyse Dart.
 
 La compatibilité réelle dépend du codec, du conteneur, du protocole, du serveur distant et de la compilation FFmpeg/Media Kit. Une playlist M3U n’est pas elle-même un flux vidéo direct ; son importation est une fonction distincte.
