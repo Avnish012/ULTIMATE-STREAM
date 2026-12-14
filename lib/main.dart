@@ -119,6 +119,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int selectedIndex = 0;
+  int _profileRefreshKey = 0;
 
   static const destinations = <NavigationDestination>[
     NavigationDestination(
@@ -180,7 +181,9 @@ class _HomeShellState extends State<HomeShell> {
             subtitle: const Text('Créer, sélectionner ou renommer un profil sur cet appareil'),
             onTap: () {
               Navigator.pop(sheetContext);
-              showDialog<void>(context: context, builder: (_) => const _ProfileManagerDialog());
+              showDialog<void>(context: context, builder: (_) => const _ProfileManagerDialog()).then((_) {
+                if (mounted) setState(() => _profileRefreshKey++);
+              });
             },
           ),
           ListTile(
@@ -260,30 +263,34 @@ class _HomeShellState extends State<HomeShell> {
   Widget _buildPage(double width) {
     switch (selectedIndex) {
       case 1:
-        return const SourceCatalogPage(
+        return SourceCatalogPage(
+          key: ValueKey('films-$_profileRefreshKey'),
           title: 'Films',
           type: 'movie',
           emptyMessage:
               'Les films des add-ons activés apparaîtront ici.',
         );
       case 2:
-        return const SourceCatalogPage(
+        return SourceCatalogPage(
+          key: ValueKey('series-$_profileRefreshKey'),
           title: 'Séries',
           type: 'show',
           emptyMessage:
               'Les séries et leurs épisodes apparaîtront ici après activation d’un add-on.',
         );
       case 3:
-        return const SportsPage();
+        return SportsPage(key: ValueKey('sports-$_profileRefreshKey'));
       case 4:
-        return const SourceCatalogPage(
+        return SourceCatalogPage(
+          key: ValueKey('new-$_profileRefreshKey'),
           title: 'Nouveautés',
           type: 'all',
           emptyMessage:
               'Les nouveautés des add-ons activés apparaîtront ici.',
         );
       case 5:
-        return const LibraryPage(
+        return LibraryPage(
+          key: ValueKey('library-$_profileRefreshKey'),
           title: 'Ma liste',
           subtitle: 'Gardez vos favoris à portée de main.',
           icon: Icons.bookmark_border_rounded,
