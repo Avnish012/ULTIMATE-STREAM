@@ -1,3 +1,10 @@
+## [0.10.61-dev] - 2026-12-14
+
+### Corrigé
+- Correction effective de la route de lecture Films/Séries Stremio : l’URL `/stream` utilise maintenant `videoId` (identifiant IMDb, avec saison/épisode si nécessaire) au lieu de la variable sportive `itemId`.
+- Cette régression empêchait les add-ons Stremio Films/Séries de renvoyer leurs flux ; les contrôles HTTPS et DNS public restent appliqués avant de proposer une source.
+- Vérifications CI et déploiement Render à confirmer.
+
 ## [0.10.60-dev] - 2026-12-14
 
 ### Corrigé
